@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Layers,
   Sparkles,
@@ -19,6 +19,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import Container from '../components/common/Container';
+import TrackMatcherWidget from '../components/ui/TrackMatcherWidget';
 import { RESEARCH_TRACKS } from '../utils/constants';
 
 const TRACK_ICON_ITEMS = [
@@ -33,6 +34,7 @@ const TRACK_ICON_ITEMS = [
 ];
 
 export default function TracksPage() {
+  const navigate = useNavigate();
   const [selectedTrackIdx, setSelectedTrackIdx] = useState(0);
 
   const activeTrack = RESEARCH_TRACKS[selectedTrackIdx] || RESEARCH_TRACKS[0];
@@ -77,6 +79,14 @@ export default function TracksPage() {
             <span>Submission Guidelines</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
+        </div>
+
+        {/* Smart Track Matcher Widget */}
+        <div className="mb-6 sm:mb-8">
+          <TrackMatcherWidget
+            compact
+            onSelectTrack={(trackId) => navigate(`/submission?track=${encodeURIComponent(trackId)}`)}
+          />
         </div>
 
         {/* Two-Column on Desktop; Interactive Accordion Dropdown on Mobile */}
@@ -178,7 +188,7 @@ export default function TracksPage() {
 
                       {/* Direct Submission CTA for Mobile */}
                       <Link
-                        to="/submission"
+                        to={`/submission?track=${encodeURIComponent(track.id)}`}
                         className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] py-2.5 text-xs font-bold text-white shadow-xs transition-all"
                       >
                         <FileText className="h-3.5 w-3.5" />
@@ -280,7 +290,7 @@ export default function TracksPage() {
                   <span>Oral & Poster Presentations &bull; 23–24 July 2027</span>
                 </div>
                 <Link
-                  to="/submission"
+                  to={`/submission?track=${encodeURIComponent(activeTrack.id)}`}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-5 py-2.5 text-xs font-bold text-white shadow-md transition-all active:scale-95"
                 >
                   <FileText className="h-3.5 w-3.5" />

@@ -14,8 +14,10 @@ import {
   User,
   Mail,
   Phone,
+  Printer,
 } from 'lucide-react';
 import { CONVENOR, PROVISIONAL_TRACKS } from '../../utils/constants';
+import { printSubmissionPass } from '../../utils/printPass';
 
 interface PaperSubmissionModalProps {
   isOpen: boolean;
@@ -230,7 +232,7 @@ CONVENOR SECRETARIAT CONTACT:
 Dr. Atif Hussain, Assistant Professor, Department of Civil Engineering
 Netaji Subhas Institute of Technology (NSIT), Bihta, Patna
 Email: ${CONVENOR.email} | Phone: ${CONVENOR.phone}
-Official Website: https://etims-2027.vercel.app (or https://etims2027.nsiterp.in)
+Official Website: https://etims2027.nsiterp.in
 =====================================================`;
 
     const blob = new Blob([slip], { type: 'text/plain;charset=utf-8' });
@@ -373,14 +375,23 @@ Official Website: https://etims-2027.vercel.app (or https://etims2027.nsiterp.in
                 </div>
 
                 {/* Actions */}
-                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                <div className="flex flex-col sm:flex-row flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => printSubmissionPass(submittedRecord)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-4 py-2.5 text-xs font-bold text-white shadow-xs cursor-pointer transition-all"
+                  >
+                    <Printer className="h-3.5 w-3.5 text-[#F3D993]" />
+                    <span>Print / Save PDF Pass</span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={downloadReceipt}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-4 py-2.5 text-xs font-bold text-white shadow-xs cursor-pointer transition-all"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#7B1123]/30 bg-white hover:bg-[#FAF8F5] px-3.5 py-2.5 text-xs font-bold text-[#7B1123] cursor-pointer transition-all"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    <span>Download Submission Slip (.txt)</span>
+                    <span>Slip (.txt)</span>
                   </button>
 
                   <button

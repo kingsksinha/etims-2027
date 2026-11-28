@@ -13,6 +13,7 @@ import {
   QrCode,
   Sparkles,
   Mail,
+  Printer,
 } from 'lucide-react';
 import {
   REGISTRATION_CATEGORIES,
@@ -20,6 +21,7 @@ import {
   HOST_INSTITUTION,
   CONVENOR,
 } from '../../utils/constants';
+import { printDelegatePass } from '../../utils/printPass';
 
 interface DelegateRegistrationModalProps {
   isOpen: boolean;
@@ -411,14 +413,23 @@ export default function DelegateRegistrationModal({
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+              <div className="flex flex-col sm:flex-row flex-wrap items-center justify-between gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => printDelegatePass(submittedRecord)}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-5 py-3 text-xs font-bold text-white shadow-md transition-all cursor-pointer"
+                >
+                  <Printer className="h-4 w-4 text-[#F3D993]" />
+                  <span>Print / Save PDF Pass</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={downloadPass}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-5 py-3 text-xs font-bold text-white shadow-md transition-all cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-[#7B1123]/30 bg-white hover:bg-[#FAF8F5] px-4 py-3 text-xs font-bold text-[#7B1123] shadow-xs transition-all cursor-pointer"
                 >
                   <Download className="h-4 w-4" />
-                  <span>Download Pass (.txt)</span>
+                  <span>Pass (.txt)</span>
                 </button>
 
                 <a

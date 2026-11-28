@@ -78,6 +78,16 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link
+                  to="/secretariat-desk"
+                  onClick={scrollToTop}
+                  className="text-xs text-[#F3D993] font-semibold transition-colors hover:underline cursor-pointer flex items-center gap-2"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#F3D993]" />
+                  <span>Secretariat Desk</span>
+                </Link>
+              </li>
             </ul>
           </div>
 

@@ -1,35 +1,42 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Layout from './components/layout/Layout';
-import HomePage from './pages/HomePage';
-import AboutPage from './pages/AboutPage';
-import CommitteesPage from './pages/CommitteesPage';
-import TracksPage from './pages/TracksPage';
-import DatesPage from './pages/DatesPage';
-import SubmissionPage from './pages/SubmissionPage';
-import RegistrationPage from './pages/RegistrationPage';
-import VenuePage from './pages/VenuePage';
-import ContactPage from './pages/ContactPage';
-import NotFoundPage from './pages/NotFoundPage';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import Loading from './components/common/Loading';
+
+const HomePage = lazy(() => import('./pages/HomePage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const CommitteesPage = lazy(() => import('./pages/CommitteesPage'));
+const TracksPage = lazy(() => import('./pages/TracksPage'));
+const DatesPage = lazy(() => import('./pages/DatesPage'));
+const SubmissionPage = lazy(() => import('./pages/SubmissionPage'));
+const RegistrationPage = lazy(() => import('./pages/RegistrationPage'));
+const VenuePage = lazy(() => import('./pages/VenuePage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const AdminPreviewPage = lazy(() => import('./pages/AdminPreviewPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 export default function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Layout />}>
-            <Route index element={<HomePage />} />
-            <Route path="about" element={<AboutPage />} />
-            <Route path="committees" element={<CommitteesPage />} />
-            <Route path="tracks" element={<TracksPage />} />
-            <Route path="dates" element={<DatesPage />} />
-            <Route path="submission" element={<SubmissionPage />} />
-            <Route path="registration" element={<RegistrationPage />} />
-            <Route path="venue" element={<VenuePage />} />
-            <Route path="contact" element={<ContactPage />} />
-          </Route>
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <Suspense fallback={<Loading message="Loading ETIMS 2027 portal..." className="min-h-[60vh]" />}>
+          <Routes>
+            <Route path="/" element={<Layout />}>
+              <Route index element={<HomePage />} />
+              <Route path="about" element={<AboutPage />} />
+              <Route path="committees" element={<CommitteesPage />} />
+              <Route path="tracks" element={<TracksPage />} />
+              <Route path="dates" element={<DatesPage />} />
+              <Route path="submission" element={<SubmissionPage />} />
+              <Route path="registration" element={<RegistrationPage />} />
+              <Route path="venue" element={<VenuePage />} />
+              <Route path="contact" element={<ContactPage />} />
+              <Route path="secretariat-desk" element={<AdminPreviewPage />} />
+            </Route>
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </ErrorBoundary>
   );

@@ -7,19 +7,24 @@ import { TAB_NAV_ITEMS, CONFERENCE, CONVENOR } from '../../utils/constants';
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const location = useLocation();
   const currentPath = location.pathname;
 
-  // Scroll detection for navbar background translucency
+  // Scroll detection for navbar background translucency & gold reading progress bar
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      const y = window.scrollY;
+      setScrolled(y > 20);
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (y / docHeight) * 100)) : 0;
+      setScrollProgress(pct);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [currentPath]);
 
   // Lock body scroll when mobile drawer is open
   useEffect(() => {
@@ -173,6 +178,13 @@ export default function Navbar() {
             <Menu className="h-6 w-6 text-[#F3D993]" />
           </button>
         </nav>
+
+        {/* Hairline Gold Reading Progress Bar */}
+        <div
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 h-[2.5px] bg-gradient-to-r from-[#BF982E] via-[#F3D993] to-[#BF982E] transition-[width] duration-100 pointer-events-none"
+          style={{ width: `${scrollProgress}%` }}
+        />
       </header>
 
       {/* Full-Height Futuristic Mobile Navigation Drawer */}

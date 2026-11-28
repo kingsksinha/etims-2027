@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import Container from '../components/common/Container';
 import HeroSection from '../sections/HeroSection';
+import CircularsTicker from '../components/ui/CircularsTicker';
+import ConferenceOutcomesStrip from '../components/sections/ConferenceOutcomesStrip';
 import OrbitalVenueRadar from '../components/ui/OrbitalVenueRadar';
 import {
   CONFERENCE,
@@ -34,6 +36,9 @@ export default function HomePage() {
     <>
       {/* Hero Section */}
       <HeroSection />
+
+      {/* Official Circulars & Announcements Ticker */}
+      <CircularsTicker />
 
       {/* Interactive Tabbed Summit Hub (Zero-Scroll Instant Switcher) */}
       <section className="relative py-16 sm:py-24 bg-gradient-to-b from-midnight via-navy/50 to-midnight border-b border-border-dark overflow-hidden">
@@ -588,6 +593,9 @@ export default function HomePage() {
           </div>
         </Container>
       </section>
+
+      {/* Conference Outcomes & Best Paper Awards Showcase */}
+      <ConferenceOutcomesStrip />
     </>
   );
 }

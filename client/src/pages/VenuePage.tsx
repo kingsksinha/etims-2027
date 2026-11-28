@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   MapPin,
   Plane,
@@ -7,12 +8,30 @@ import {
   Compass,
   Phone,
   ExternalLink,
+  ZoomIn,
 } from 'lucide-react';
 import Container from '../components/common/Container';
 import OrbitalVenueRadar from '../components/ui/OrbitalVenueRadar';
+import ImageLightbox, { type LightboxPhoto } from '../components/ui/ImageLightbox';
 import { HOST_INSTITUTION, CONVENOR } from '../utils/constants';
 
+const VENUE_PHOTOS: LightboxPhoto[] = [
+  {
+    src: '/assets/nsit-building-real.jpg',
+    alt: 'NSIT Bihta Official Campus',
+    caption: 'Netaji Subhas Institute of Technology — Amhara, Bihta, Patna (NH-922)',
+    tag: 'OFFICIAL HOST CAMPUS',
+  },
+  {
+    src: '/assets/nsit-auditorium-real.jpg',
+    alt: 'NSIT Central Conference Auditorium',
+    caption: 'Central Air-Conditioned Auditorium & Plenary Hall, NSIT Bihta',
+    tag: 'PLENARY HALL',
+  },
+];
+
 export default function VenuePage() {
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   return (
     <div className="relative min-h-screen bg-[#FAF8F5] text-[#1C1917] py-12 sm:py-16 overflow-hidden">
       {/* Background Lighting */}
@@ -79,17 +98,26 @@ export default function VenuePage() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="relative overflow-hidden rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-2 shadow-md">
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                className="group relative w-full text-left overflow-hidden rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-2 shadow-md cursor-pointer"
+                aria-label="Open NSIT Campus Photo Gallery"
+              >
                 <img
                   src="/assets/nsit-building-real.jpg"
                   alt="NSIT Bihta Official Campus"
-                  className="h-60 sm:h-72 w-full object-cover rounded-xl"
+                  className="h-60 sm:h-72 w-full object-cover rounded-xl transition-transform duration-500 group-hover:scale-105"
                 />
+                <span className="absolute top-4 right-4 inline-flex items-center gap-1 rounded-full bg-black/65 backdrop-blur-md border border-white/20 px-2.5 py-1 text-[10px] font-mono font-bold text-white">
+                  <ZoomIn className="h-3 w-3 text-[#F3D993]" />
+                  <span>View Gallery</span>
+                </span>
                 <div className="absolute bottom-4 left-4 right-4 rounded-xl bg-white/95 border border-[#E7E0D6] p-3 shadow-md backdrop-blur-md">
                   <span className="text-[10px] font-mono text-[#7B1123] font-bold uppercase block">Official Campus</span>
                   <p className="text-xs font-bold text-[#1C1917]">Netaji Subhas Institute of Technology, Bihta, Patna</p>
                 </div>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -138,6 +166,13 @@ export default function VenuePage() {
           </div>
         </div>
       </Container>
+
+      <ImageLightbox
+        photos={VENUE_PHOTOS}
+        initialIndex={0}
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+      />
     </div>
   );
 }

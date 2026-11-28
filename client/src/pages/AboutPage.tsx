@@ -16,8 +16,10 @@ import {
   Phone,
   Mail,
   BookOpen,
+  ZoomIn,
 } from 'lucide-react';
 import Container from '../components/common/Container';
+import ImageLightbox, { type LightboxPhoto } from '../components/ui/ImageLightbox';
 import {
   HOST_INSTITUTION,
   COLLEGE_DEPARTMENTS,
@@ -48,10 +50,26 @@ const SUB_TABS: SubTabItem[] = [
   { id: 'summit', label: 'About ETIMS 2027 Summit', icon: <Sparkles className="h-4 w-4" /> },
 ];
 
+const CAMPUS_GALLERY_PHOTOS: LightboxPhoto[] = [
+  {
+    src: '/assets/nsit-building-real.jpg',
+    alt: 'NSIT Bihta Official Academic Campus Building',
+    caption: 'Netaji Subhas Institute of Technology — 9.2-Acre Main Academic Campus, Bihta, Patna',
+    tag: 'OFFICIAL HOST CAMPUS',
+  },
+  {
+    src: '/assets/nsit-auditorium-real.jpg',
+    alt: 'NSIT Central Air-Conditioned Auditorium & Plenary Hall',
+    caption: 'Central Air-Conditioned Auditorium & Plenary Presentation Hall, NSIT Bihta',
+    tag: 'CONFERENCE VENUE',
+  },
+];
+
 export default function AboutPage() {
   const [activeSubTab, setActiveSubTab] = useState<SubTabId>('overview');
   const [activeDeptCode, setActiveDeptCode] = useState<string>('CSE');
   const [activePhotoIdx, setActivePhotoIdx] = useState<number>(0);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   const selectedDepartment =
     COLLEGE_DEPARTMENTS.find((d) => d.code === activeDeptCode) || COLLEGE_DEPARTMENTS[0];
@@ -153,13 +171,22 @@ export default function AboutPage() {
 
               {/* Campus Feature Frame */}
               <div className="lg:col-span-5">
-                <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#E7E0D6] bg-white p-1.5 sm:p-2.5 shadow-md">
+                <button
+                  type="button"
+                  onClick={() => setLightboxIdx(0)}
+                  className="group relative w-full text-left overflow-hidden rounded-2xl sm:rounded-3xl border border-[#E7E0D6] bg-white p-1.5 sm:p-2.5 shadow-md cursor-pointer"
+                  aria-label="Enlarge NSIT Campus Photo"
+                >
                   <div className="relative h-52 sm:h-80 md:h-96 w-full overflow-hidden rounded-xl sm:rounded-2xl">
                     <img
                       src="/assets/nsit-building-real.jpg"
                       alt="NSIT Bihta Sprawling Campus"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/65 backdrop-blur-md border border-white/20 px-2.5 py-1 text-[10px] font-mono font-bold text-white">
+                      <ZoomIn className="h-3 w-3 text-[#F3D993]" />
+                      <span>Click to Zoom</span>
+                    </span>
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-3 sm:p-4 pt-8 pointer-events-none">
                       <span className="text-[10px] font-mono text-[#F3D993] font-bold uppercase tracking-wider block">
                         Host Institution Campus
@@ -169,7 +196,7 @@ export default function AboutPage() {
                       </p>
                     </div>
                   </div>
-                </div>
+                </button>
               </div>
             </div>
 
@@ -593,12 +620,21 @@ export default function AboutPage() {
             <div className="grid gap-5 sm:gap-8 lg:grid-cols-12 lg:items-center">
               <div className="lg:col-span-7">
                 <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#E7E0D6] bg-white p-2 sm:p-3 shadow-md">
-                  <div className="relative h-60 sm:h-80 md:h-[24rem] w-full overflow-hidden rounded-xl sm:rounded-2xl bg-[#1C1917]">
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIdx(activePhotoIdx)}
+                    className="group relative block h-60 sm:h-80 md:h-[24rem] w-full overflow-hidden rounded-xl sm:rounded-2xl bg-[#1C1917] cursor-pointer text-left"
+                    aria-label="Open photo in full-screen lightbox"
+                  >
                     <img
                       src={activePhotoIdx === 1 ? "/assets/nsit-auditorium-real.jpg" : "/assets/nsit-building-real.jpg"}
                       alt={activePhotoIdx === 1 ? "NSIT Central Auditorium" : "NSIT Official Campus Building"}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/65 backdrop-blur-md border border-white/20 px-2.5 py-1 text-[10px] font-mono font-bold text-white">
+                      <ZoomIn className="h-3 w-3 text-[#F3D993]" />
+                      <span>Fullscreen</span>
+                    </span>
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
 
                     <div className="absolute bottom-2.5 left-2.5 right-2.5 sm:bottom-4 sm:left-4 sm:right-4 flex items-center justify-between rounded-xl bg-white/95 border border-[#E7E0D6] px-3 py-2 sm:px-4 sm:py-2.5 backdrop-blur-md shadow-xs">
@@ -614,7 +650,7 @@ export default function AboutPage() {
                         Verified Campus
                       </span>
                     </div>
-                  </div>
+                  </button>
 
                   {/* Real Photo Switcher Pills */}
                   <div className="mt-2.5 sm:mt-3 grid grid-cols-2 gap-2">
@@ -1017,6 +1053,13 @@ export default function AboutPage() {
           </motion.div>
         )}
       </Container>
+
+      <ImageLightbox
+        photos={CAMPUS_GALLERY_PHOTOS}
+        initialIndex={lightboxIdx ?? 0}
+        isOpen={lightboxIdx !== null}
+        onClose={() => setLightboxIdx(null)}
+      />
     </div>
   );
 }

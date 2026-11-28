@@ -3,35 +3,32 @@ import { Link } from 'react-router-dom';
 import Container from '../components/common/Container';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { CONFERENCE, CONFERENCE_TIMELINE } from '../utils/constants';
+import { downloadCalendarIcs } from '../utils/calendar';
 
 export default function DatesPage() {
   const downloadCalendarEvent = () => {
-    const icsContent = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//ETIMS 2027//NSIT Bihta//EN',
-      'BEGIN:VEVENT',
-      'UID:etims-2027-inauguration@nsiterp.in',
-      'DTSTAMP:20261113T000000Z',
-      'DTSTART:20270723T033000Z',
-      'DTEND:20270724T123000Z',
-      'SUMMARY:ETIMS 2027 - 1st National Conference at NSIT Bihta',
-      'DESCRIPTION:1st National Conference on Emerging Technologies, Innovation and Multidisciplinary Studies hosted at Netaji Subhas Institute of Technology, Bihta, Patna.',
-      'LOCATION:Netaji Subhas Institute of Technology, Bihta, Patna, Bihar, India',
-      'STATUS:CONFIRMED',
-      'END:VEVENT',
-      'END:VCALENDAR',
-    ].join('\r\n');
+    downloadCalendarIcs({
+      uid: 'etims-2027-inauguration',
+      startUtc: '20270723T033000Z',
+      endUtc: '20270724T123000Z',
+      summary: 'ETIMS 2027 - 1st National Conference at NSIT Bihta',
+      description:
+        '1st National Conference on Emerging Technologies, Innovation and Multidisciplinary Studies hosted at Netaji Subhas Institute of Technology, Bihta, Patna.',
+      location: 'Netaji Subhas Institute of Technology, Bihta, Patna, Bihar, India',
+      filename: 'ETIMS-2027-Conference.ics',
+    });
+  };
 
-    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', 'ETIMS-2027-Conference.ics');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+  const downloadMilestoneIcs = (idx: number, milestone: string, dateRaw: string, note: string) => {
+    const slug = milestone.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32);
+    downloadCalendarIcs({
+      uid: `etims-2027-milestone-${idx + 1}-${slug}`,
+      dateIso: dateRaw,
+      summary: `ETIMS 2027: ${milestone}`,
+      description: `${note} | Netaji Subhas Institute of Technology (NSIT), Bihta, Patna.`,
+      location: 'Netaji Subhas Institute of Technology, Bihta, Patna, Bihar, India',
+      filename: `ETIMS-2027-${slug}.ics`,
+    });
   };
 
   return (
@@ -139,6 +136,17 @@ export default function DatesPage() {
                 <p className="mt-3 text-xs text-[#57534E] leading-snug">
                   {item.note}
                 </p>
+
+                {item.dateRaw && (
+                  <button
+                    type="button"
+                    onClick={() => downloadMilestoneIcs(idx, item.milestone, item.dateRaw as string, item.note)}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[#E7E0D6] bg-[#FAF8F5] hover:border-[#7B1123]/40 hover:text-[#7B1123] px-3 py-1.5 text-[11px] font-mono font-bold text-[#57534E] transition-colors cursor-pointer"
+                  >
+                    <Download className="h-3 w-3" />
+                    <span>Add Milestone (.ics)</span>
+                  </button>
+                )}
               </div>
             ))}
           </div>

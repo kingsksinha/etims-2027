@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { CreditCard, CheckCircle2, ArrowRight, Calendar, Sparkles, QrCode } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CreditCard, CheckCircle2, ArrowRight, Calendar, Sparkles, QrCode, ShieldCheck } from 'lucide-react';
 import Container from '../components/common/Container';
 import DelegateRegistrationModal from '../components/modals/DelegateRegistrationModal';
 import { REGISTRATION_CATEGORIES, REGISTRATION_TERMS, CONVENOR } from '../utils/constants';
@@ -58,14 +59,23 @@ export default function RegistrationPage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => handleOpenModal('Faculty / Academicians')}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7B1123] hover:bg-[#5C1324] px-7 py-3.5 text-sm font-bold text-white shadow-md transition-all shrink-0 cursor-pointer self-start lg:self-center"
-            >
-              <Sparkles className="h-4 w-4 text-[#F3D993]" />
-              <span>Register as Delegate Online</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-3 shrink-0 self-start lg:self-center">
+              <Link
+                to="/secretariat-desk"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#BF982E]/50 bg-white hover:bg-[#FAF8F5] px-5 py-3.5 text-xs sm:text-sm font-bold text-[#7B1123] shadow-xs transition-all"
+              >
+                <ShieldCheck className="h-4 w-4 text-[#BF982E]" />
+                <span>Finance Desk</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => handleOpenModal('Faculty / Academicians')}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7B1123] hover:bg-[#5C1324] px-7 py-3.5 text-sm font-bold text-white shadow-md transition-all cursor-pointer"
+              >
+                <Sparkles className="h-4 w-4 text-[#F3D993]" />
+                <span>Register as Delegate Online</span>
+              </button>
+            </div>
           </div>
         </div>
 

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   FileText,
   Upload,
@@ -11,9 +12,11 @@ import {
   Clock,
   Loader2,
   Calendar,
+  ShieldCheck,
 } from 'lucide-react';
 import Container from '../components/common/Container';
 import PaperSubmissionModal from '../components/modals/PaperSubmissionModal';
+import TrackMatcherWidget from '../components/ui/TrackMatcherWidget';
 import {
   SUBMISSION_GUIDELINES,
   REVIEW_AND_PUBLICATION,
@@ -30,8 +33,11 @@ interface SavedSubmission {
 }
 
 export default function SubmissionPage() {
+  const [searchParams] = useSearchParams();
+  const initialTrack = searchParams.get('track') || undefined;
   const [activeTab, setActiveTab] = useState<'guidelines' | 'publication' | 'templates' | 'plagiarism' | 'faq' | 'status'>('guidelines');
-  const [modalOpen, setModalOpen] = useState(false);
+  const [defaultTrackId, setDefaultTrackId] = useState<string | undefined>(initialTrack);
+  const [modalOpen, setModalOpen] = useState(Boolean(initialTrack));
   const [recentSubmissions, setRecentSubmissions] = useState<SavedSubmission[]>([]);
   const [searchTrackingId, setSearchTrackingId] = useState('');
   const [trackedRecord, setTrackedRecord] = useState<SavedSubmission | null>(null);
@@ -131,14 +137,33 @@ export default function SubmissionPage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7B1123] hover:bg-[#5C1324] px-7 py-3.5 text-sm font-bold text-white shadow-md transition-all shrink-0 cursor-pointer self-start lg:self-center"
-            >
-              <Upload className="h-4 w-4" />
-              <span>Submit Manuscript Online</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-3 shrink-0 self-start lg:self-center">
+              <Link
+                to="/secretariat-desk"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#BF982E]/50 bg-white hover:bg-[#FAF8F5] px-5 py-3.5 text-xs sm:text-sm font-bold text-[#7B1123] shadow-xs transition-all"
+              >
+                <ShieldCheck className="h-4 w-4 text-[#BF982E]" />
+                <span>Secretariat Desk</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setModalOpen(true)}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7B1123] hover:bg-[#5C1324] px-7 py-3.5 text-sm font-bold text-white shadow-md transition-all cursor-pointer"
+              >
+                <Upload className="h-4 w-4" />
+                <span>Submit Manuscript Online</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-8">
+            <TrackMatcherWidget
+              compact
+              onSelectTrack={(trackId) => {
+                setDefaultTrackId(trackId);
+                setModalOpen(true);
+              }}
+            />
           </div>
 
           {/* Sub-Tabs */}
@@ -738,6 +763,7 @@ export default function SubmissionPage() {
         <PaperSubmissionModal
           isOpen={modalOpen}
           onClose={() => setModalOpen(false)}
+          defaultTrackId={defaultTrackId}
         />
       </Container>
     </div>
