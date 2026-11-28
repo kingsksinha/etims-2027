@@ -106,7 +106,8 @@ export default function VenuePage() {
               >
                 <img
                   src="/assets/nsit-building-real.jpg"
-                  alt="NSIT Bihta Official Campus"
+                  alt="Netaji Subhas Institute of Technology (NSIT) Bihta Official Campus"
+                  loading="lazy"
                   className="h-60 sm:h-72 w-full object-cover rounded-xl transition-transform duration-500 group-hover:scale-105"
                 />
                 <span className="absolute top-4 right-4 inline-flex items-center gap-1 rounded-full bg-black/65 backdrop-blur-md border border-white/20 px-2.5 py-1 text-[10px] font-mono font-bold text-white">

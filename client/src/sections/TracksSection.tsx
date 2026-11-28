@@ -157,7 +157,8 @@ export default function TracksSection() {
                     <div className="h-11 w-18 rounded-xl overflow-hidden border border-[#E7E0D6] shrink-0 shadow-xs">
                       <img
                         src={trackImg}
-                        alt={track.title}
+                        alt={`${track.title} - ETIMS 2027 Research Track`}
+                        loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
                         onError={(e) => {
                           // fallback to icon if image fails

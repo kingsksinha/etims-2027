@@ -144,7 +144,8 @@ export default function TracksPage() {
                       <div className="relative w-full h-44 sm:h-52 rounded-xl overflow-hidden border border-[#E7E0D6] bg-zinc-950 shadow-xs">
                         <img
                           src={`/assets/tracks/track_${idx + 1}.jpg`}
-                          alt={track.title}
+                          alt={`Track ${idx + 1}: ${track.title}`}
+                          loading="lazy"
                           className="w-full h-full object-cover object-center"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20 pointer-events-none" />

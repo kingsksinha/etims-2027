@@ -629,6 +629,7 @@ export default function AboutPage() {
                     <img
                       src={activePhotoIdx === 1 ? "/assets/nsit-auditorium-real.jpg" : "/assets/nsit-building-real.jpg"}
                       alt={activePhotoIdx === 1 ? "NSIT Central Auditorium" : "NSIT Official Campus Building"}
+                      loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/65 backdrop-blur-md border border-white/20 px-2.5 py-1 text-[10px] font-mono font-bold text-white">

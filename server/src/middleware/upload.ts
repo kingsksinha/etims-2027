@@ -1,40 +1,47 @@
-import multer from 'multer';
-import path from 'path';
-import { ApiError } from '../utils/ApiError.js';
+import path from 'node:path';
+import type { Request, Response, NextFunction } from 'express';
+import multer, { MulterError } from 'multer';
 
-// Allowed MIME types for academic document submissions (PDF, DOCX)
-const ALLOWED_MIME_TYPES = [
-  'application/pdf',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/msword',
-];
+const MAX_PDF_BYTES = 5 * 1024 * 1024; // 5 MB strict limit
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB limit
-
-// In-memory or temporary disk storage configuration
-const storage = multer.memoryStorage();
-
-export const uploadDocument = multer({
-  storage,
+const pdfUpload = multer({
+  storage: multer.memoryStorage(),
   limits: {
-    fileSize: MAX_FILE_SIZE,
+    fileSize: MAX_PDF_BYTES,
     files: 1,
   },
   fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
-      return cb(
-        new ApiError(
-          400,
-          'Invalid file type. Only PDF and Word documents (.pdf, .docx, .doc) are permitted.'
-        )
-      );
-    }
-
     const ext = path.extname(file.originalname).toLowerCase();
-    if (!['.pdf', '.docx', '.doc'].includes(ext)) {
-      return cb(new ApiError(400, 'Invalid file extension.'));
+    const isPdfMime = file.mimetype === 'application/pdf';
+    if (ext !== '.pdf' || !isPdfMime) {
+      cb(new Error('Only PDF (.pdf) manuscripts are accepted.'));
+      return;
     }
-
     cb(null, true);
   },
 });
+
+/**
+ * Handles single PDF manuscript upload under field name `manuscript`
+ * with graceful JSON error responses for size/type violations.
+ */
+export const uploadPaperPdf = (req: Request, res: Response, next: NextFunction): void => {
+  pdfUpload.single('manuscript')(req, res, (err: unknown) => {
+    if (!err) {
+      next();
+      return;
+    }
+
+    if (err instanceof MulterError) {
+      const message =
+        err.code === 'LIMIT_FILE_SIZE'
+          ? 'Manuscript file exceeds the 5 MB maximum size limit.'
+          : err.message;
+      res.status(400).json({ success: false, message });
+      return;
+    }
+
+    const message = err instanceof Error ? err.message : 'File upload failed.';
+    res.status(400).json({ success: false, message });
+  });
+};
