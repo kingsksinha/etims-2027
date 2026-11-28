@@ -1,9 +1,25 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, CheckCircle2, ArrowRight, Calendar, Sparkles, QrCode, ShieldCheck } from 'lucide-react';
+import { CreditCard, CheckCircle2, ArrowRight, Calendar, Sparkles, QrCode, ShieldCheck, Printer } from 'lucide-react';
 import Container from '../components/common/Container';
 import DelegateRegistrationModal from '../components/modals/DelegateRegistrationModal';
 import { REGISTRATION_CATEGORIES, REGISTRATION_TERMS, CONVENOR } from '../utils/constants';
+import { printDelegatePass } from '../utils/printPass';
+
+interface SavedDelegatePass {
+  delegateId: string;
+  fullName: string;
+  email?: string;
+  phone?: string;
+  institution?: string;
+  category: string;
+  badge?: string;
+  feeAmount?: string;
+  presentationType?: string;
+  paymentMode?: string;
+  utrNumber?: string;
+  registeredAt: string;
+}
 
 const INCLUSIONS = [
   'Access to all Keynote Lectures & Parallel Technical Sessions',
@@ -17,7 +33,7 @@ const INCLUSIONS = [
 export default function RegistrationPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('Faculty');
-  const [recentPasses, setRecentPasses] = useState<Array<{ delegateId: string; fullName: string; category: string; registeredAt: string }>>([]);
+  const [recentPasses, setRecentPasses] = useState<SavedDelegatePass[]>([]);
 
   useEffect(() => {
     try {
@@ -198,18 +214,56 @@ export default function RegistrationPage() {
                 {recentPasses.length} Confirmed Seat(s)
               </span>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
               {recentPasses.map((pass, i) => (
-                <div key={i} className="rounded-xl border border-[#E7E0D6] bg-white p-3 shadow-2xs">
-                  <span className="font-mono text-[10px] text-[#7B1123] font-bold block">
-                    {pass.delegateId}
-                  </span>
-                  <p className="font-heading text-xs font-bold text-[#1C1917] mt-0.5 truncate">
-                    {pass.fullName}
-                  </p>
-                  <span className="text-[10px] text-[#57534E] block">
-                    {pass.category}
-                  </span>
+                <div key={pass.delegateId || i} className="rounded-xl border border-[#E7E0D6] bg-white p-3.5 shadow-2xs flex flex-col justify-between gap-2.5">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] text-[#7B1123] font-bold">
+                        {pass.delegateId}
+                      </span>
+                      {pass.feeAmount && (
+                        <span className="font-mono text-[10px] font-bold text-[#8C6D1F]">
+                          {pass.feeAmount}
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-heading text-xs font-bold text-[#1C1917] mt-0.5 truncate">
+                      {pass.fullName}
+                    </p>
+                    <span className="text-[10px] text-[#57534E] block truncate">
+                      {pass.category}
+                    </span>
+                    {(pass.utrNumber || pass.paymentMode) && (
+                      <span className="mt-1.5 inline-block rounded-md bg-[#FAF8F5] border border-[#E7E0D6] px-2 py-0.5 font-mono text-[9.5px] font-bold text-[#1C1917]">
+                        {pass.utrNumber ? `UTR: ${pass.utrNumber}` : pass.paymentMode}
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      printDelegatePass({
+                        delegateId: pass.delegateId,
+                        fullName: pass.fullName,
+                        email: pass.email || 'Not Provided',
+                        phone: pass.phone || '',
+                        institution: pass.institution || 'Academic / Industry Delegate',
+                        category: pass.category,
+                        badge: pass.badge || 'Delegate',
+                        feeAmount: pass.feeAmount || 'As per tariff',
+                        presentationType: pass.presentationType || 'Conference Delegate',
+                        paymentMode: pass.paymentMode || 'Registration Desk',
+                        utrNumber: pass.utrNumber,
+                        registeredAt: pass.registeredAt,
+                      })
+                    }
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#7B1123]/30 bg-[#FAF8F5] hover:bg-[#7B1123] hover:text-white px-2.5 py-1.5 text-[10.5px] font-bold text-[#7B1123] transition-colors cursor-pointer"
+                  >
+                    <Printer className="h-3 w-3" />
+                    <span>View / Print QR Pass</span>
+                  </button>
                 </div>
               ))}
             </div>

@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import QRCode from 'qrcode';
 import {
   X,
   CreditCard,
@@ -14,6 +15,8 @@ import {
   Sparkles,
   Mail,
   Printer,
+  Landmark,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   REGISTRATION_CATEGORIES,
@@ -40,7 +43,24 @@ interface SubmittedDelegateRecord {
   feeAmount: string;
   presentationType: string;
   paymentMode: string;
+  utrNumber?: string;
   registeredAt: string;
+}
+
+const ETIMS_UPI_ID = 'etims2027@nsitbihta.sbi';
+
+function buildUpiQrModules(payload: string): { size: number; rects: Array<{ x: number; y: number }> } {
+  const qr = QRCode.create(payload, { errorCorrectionLevel: 'M' });
+  const { size, data } = qr.modules;
+  const rects: Array<{ x: number; y: number }> = [];
+  for (let r = 0; r < size; r += 1) {
+    for (let c = 0; c < size; c += 1) {
+      if (data[r * size + c]) {
+        rects.push({ x: c + 2, y: r + 2 });
+      }
+    }
+  }
+  return { size: size + 4, rects };
 }
 
 const matchCategoryIndex = (catName?: string): number => {
@@ -76,6 +96,8 @@ export default function DelegateRegistrationModal({
   const [institution, setInstitution] = useState('');
   const [presentationType, setPresentationType] = useState<'presenting' | 'attendee'>('presenting');
   const [paymentMode, setPaymentMode] = useState<'upi' | 'neft' | 'desk'>('upi');
+  const [utrNumber, setUtrNumber] = useState('');
+  const [copiedUpi, setCopiedUpi] = useState(false);
   const [termsAgreed, setTermsAgreed] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
@@ -114,6 +136,18 @@ export default function DelegateRegistrationModal({
 
   const selectedCat = REGISTRATION_CATEGORIES[selectedCategoryIdx] || REGISTRATION_CATEGORIES[0];
 
+  const numericFee = selectedCat.earlyFormatted.replace(/[^0-9]/g, '') || '1500';
+  const upiPayload = `upi://pay?pa=${ETIMS_UPI_ID}&pn=${encodeURIComponent(
+    'NSIT ETIMS 2027'
+  )}&am=${numericFee}&cu=INR&tn=${encodeURIComponent(`ETIMS2027 ${selectedCat.badge}`)}`;
+  const upiQr = useMemo(() => buildUpiQrModules(upiPayload), [upiPayload]);
+
+  const handleCopyUpi = () => {
+    navigator.clipboard.writeText(ETIMS_UPI_ID);
+    setCopiedUpi(true);
+    setTimeout(() => setCopiedUpi(false), 2000);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setValidationError(null);
@@ -126,6 +160,16 @@ export default function DelegateRegistrationModal({
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setValidationError('Please enter a valid delegate email address.');
       return;
+    }
+
+    const cleanUtr = utrNumber.trim().toUpperCase();
+    if (paymentMode === 'upi' || paymentMode === 'neft') {
+      if (!/^[A-Z0-9]{12}$/.test(cleanUtr)) {
+        setValidationError(
+          'Please enter an exact 12-character UTR / Transaction Reference number (no more, no less) for UPI/NEFT verification.'
+        );
+        return;
+      }
     }
 
     if (!termsAgreed) {
@@ -160,10 +204,11 @@ export default function DelegateRegistrationModal({
         presentationType === 'presenting' ? 'Presenting Author (Oral / Poster)' : 'Attendee Observer',
       paymentMode:
         paymentMode === 'upi'
-          ? 'Online Verification (Instant Pass)'
+          ? 'UPI QR Transfer'
           : paymentMode === 'neft'
           ? 'Institutional NEFT / RTGS'
           : 'Payment at NSIT Registration Desk',
+      utrNumber: paymentMode === 'desk' ? undefined : cleanUtr,
       registeredAt: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
     };
 
@@ -215,6 +260,7 @@ export default function DelegateRegistrationModal({
       `Registration Tariff   : ${submittedRecord.feeAmount} (Early Bird)`,
       `Role                  : ${submittedRecord.presentationType}`,
       `Payment Verification  : ${submittedRecord.paymentMode}`,
+      ...(submittedRecord.utrNumber ? [`UTR / Ref Number      : ${submittedRecord.utrNumber}`] : []),
       '',
       '------------------------------------------------------------------------',
       'OFFICIAL DELEGATE ENTITLEMENTS:',
@@ -250,6 +296,7 @@ export default function DelegateRegistrationModal({
     setEmail('');
     setPhone('');
     setInstitution('');
+    setUtrNumber('');
     setTermsAgreed(false);
   };
 
@@ -375,13 +422,24 @@ export default function DelegateRegistrationModal({
                     </div>
                     <div>
                       <span className="text-[10px] font-mono uppercase text-[#78716C] block">
-                        DATES & VENUE
+                        DATES &amp; VENUE
                       </span>
                       <span className="font-medium text-[#1C1917] text-[11px]">
                         23–24 July 2027 &bull; NSIT Bihta
                       </span>
                     </div>
                   </div>
+
+                  {submittedRecord.utrNumber && (
+                    <div className="pt-2 border-t border-[#E7E0D6] flex items-center justify-between text-xs">
+                      <span className="text-[10px] font-mono uppercase text-[#78716C]">
+                        UTR / PAYMENT REF
+                      </span>
+                      <span className="font-mono font-bold text-[#7B1123] bg-[#7B1123]/8 px-2.5 py-0.5 rounded-md border border-[#7B1123]/20">
+                        {submittedRecord.utrNumber}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Bottom Bar: Barcode / QR Simulation */}
@@ -446,6 +504,8 @@ export default function DelegateRegistrationModal({
                     `ROLE / PARTICIPATION  : ${submittedRecord.presentationType}\n` +
                     `CONFERENCE DATES      : 23–24 July 2027 (Provisional)\n` +
                     `VENUE                 : NSIT Campus, Amhara, Bihta, Patna, Bihar\n` +
+                    `PAYMENT MODE          : ${submittedRecord.paymentMode}\n` +
+                    (submittedRecord.utrNumber ? `UTR / REF NUMBER      : ${submittedRecord.utrNumber}\n` : '') +
                     `PAYMENT STATUS        : Provisional Pass (Verification at Desk)\n\n` +
                     `CONFERENCE CONVENOR SECRETARIAT:\n` +
                     `Dr. Atif Hussain (Assistant Professor, Dept of Civil Engineering)\n` +
@@ -617,12 +677,139 @@ export default function DelegateRegistrationModal({
                       onChange={(e) => setPaymentMode(e.target.value as 'upi' | 'neft' | 'desk')}
                       className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3 py-2 text-xs text-[#1C1917] focus:border-[#7B1123] focus:bg-white focus:outline-none"
                     >
-                      <option value="upi">Instant UPI / Digital Verification (Demo)</option>
+                      <option value="upi">UPI QR Scan &amp; 12-Digit UTR</option>
                       <option value="neft">NEFT / RTGS Institutional Transfer</option>
                       <option value="desk">Pay at NSIT Bihta Registration Desk</option>
                     </select>
                   </div>
                 </div>
+
+                {/* Live UPI QR / NEFT Account & 12-Digit UTR Capture Box */}
+                {(paymentMode === 'upi' || paymentMode === 'neft') && (
+                  <div className="rounded-2xl border border-[#BF982E]/45 bg-[#FAF8F5] p-4 space-y-3">
+                    {paymentMode === 'upi' ? (
+                      <div className="flex flex-col sm:flex-row items-center gap-4">
+                        <div className="shrink-0 rounded-xl border border-[#BF982E]/50 bg-white p-2 shadow-xs text-center">
+                          <svg
+                            viewBox={`0 0 ${upiQr.size} ${upiQr.size}`}
+                            className="h-24 w-24"
+                            shapeRendering="crispEdges"
+                            role="img"
+                            aria-label="ETIMS 2027 UPI Payment QR Code"
+                          >
+                            <rect width={upiQr.size} height={upiQr.size} fill="#FFFFFF" rx="1.5" />
+                            {upiQr.rects.map((pt, i) => (
+                              <rect key={i} x={pt.x} y={pt.y} width="1" height="1" fill="#1C1917" />
+                            ))}
+                          </svg>
+                          <span className="mt-1 block font-mono text-[9px] font-bold text-[#7B1123]">
+                            PAY {selectedCat.earlyFormatted}
+                          </span>
+                        </div>
+
+                        <div className="flex-1 min-w-0 space-y-2 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#7B1123]">
+                              <QrCode className="h-3.5 w-3.5" />
+                              <span>Instant UPI Payment (NSIT Finance)</span>
+                            </span>
+                            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-700">
+                              DEMO / PREVIEW
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[#57534E] leading-relaxed">
+                            Scan with GPay, PhonePe, Paytm, or BHIM for <strong className="text-[#1C1917]">{selectedCat.earlyFormatted}</strong>, then enter your 12-digit UTR below.
+                          </p>
+                          <div className="flex items-center justify-between gap-2 rounded-lg border border-[#E7E0D6] bg-white px-2.5 py-1.5">
+                            <span className="font-mono text-[11px] font-bold text-[#1C1917] truncate">
+                              {ETIMS_UPI_ID}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={handleCopyUpi}
+                              className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-[#7B1123] hover:underline shrink-0 cursor-pointer"
+                            >
+                              {copiedUpi ? (
+                                <>
+                                  <Check className="h-3 w-3 text-emerald-600" />
+                                  <span className="text-emerald-600">Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  <span>Copy UPI</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#7B1123]">
+                            <Landmark className="h-3.5 w-3.5" />
+                            <span>NSIT Institutional NEFT / RTGS Details</span>
+                          </span>
+                          <span className="font-mono text-[11px] font-black text-[#7B1123]">
+                            {selectedCat.earlyFormatted}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-[#E7E0D6] bg-white p-2.5 text-[11px]">
+                          <div>
+                            <span className="text-[#78716C] block text-[10px] font-mono">ACCOUNT NAME</span>
+                            <span className="font-bold text-[#1C1917]">NSIT ETIMS 2027 Conference</span>
+                          </div>
+                          <div>
+                            <span className="text-[#78716C] block text-[10px] font-mono">BANK &amp; BRANCH</span>
+                            <span className="font-bold text-[#1C1917]">SBI, Bihta Campus, Patna</span>
+                          </div>
+                          <div>
+                            <span className="text-[#78716C] block text-[10px] font-mono">IFSC CODE</span>
+                            <span className="font-mono font-bold text-[#7B1123]">SBIN0006378</span>
+                          </div>
+                          <div>
+                            <span className="text-[#78716C] block text-[10px] font-mono">ACCOUNT TYPE</span>
+                            <span className="font-bold text-[#1C1917]">Current (Conference Desk)</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 12-Digit UTR Input */}
+                    <div className="pt-2 border-t border-[#E7E0D6]">
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-[11px] font-mono font-bold text-[#1C1917]">
+                          12-Character UTR / Transaction Reference <span className="text-[#7B1123]">*</span>
+                        </label>
+                        <span
+                          className={`inline-flex items-center gap-1 font-mono text-[10px] font-bold ${
+                            /^[A-Z0-9]{12}$/.test(utrNumber.trim().toUpperCase())
+                              ? 'text-emerald-700'
+                              : 'text-[#78716C]'
+                          }`}
+                        >
+                          {/^[A-Z0-9]{12}$/.test(utrNumber.trim().toUpperCase()) && (
+                            <ShieldCheck className="h-3 w-3 text-emerald-600" />
+                          )}
+                          <span>{utrNumber.trim().length}/12</span>
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        required
+                        minLength={12}
+                        maxLength={12}
+                        value={utrNumber}
+                        onChange={(e) =>
+                          setUtrNumber(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 12))
+                        }
+                        placeholder={paymentMode === 'upi' ? 'e.g. 432819045612' : 'e.g. SBIN26327891'}
+                        className="w-full rounded-xl border border-[#E7E0D6] bg-white px-3.5 py-2 font-mono text-xs font-bold tracking-wider text-[#1C1917] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Terms Checkbox */}

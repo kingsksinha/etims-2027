@@ -48,6 +48,7 @@ interface StoredDelegate {
   feeAmount: string;
   presentationType: string;
   paymentMode: string;
+  utrNumber?: string;
   registeredAt: string;
   utrVerified?: boolean;
 }
@@ -94,7 +95,8 @@ const DEMO_DELEGATES: StoredDelegate[] = [
     badge: 'Faculty Delegate',
     feeAmount: '₹ 2,500',
     presentationType: 'Presenting Author (Oral / Poster)',
-    paymentMode: 'Online Verification (Instant Pass)',
+    paymentMode: 'UPI QR Transfer',
+    utrNumber: '432819045612',
     registeredAt: '20 Nov 2026, 11:20 am',
     utrVerified: true,
   },
@@ -109,6 +111,7 @@ const DEMO_DELEGATES: StoredDelegate[] = [
     feeAmount: '₹ 1,500',
     presentationType: 'Presenting Author (Oral / Poster)',
     paymentMode: 'Institutional NEFT / RTGS',
+    utrNumber: 'SBIN26327891',
     registeredAt: '22 Nov 2026, 04:05 pm',
     utrVerified: false,
   },
@@ -281,7 +284,7 @@ export default function AdminPreviewPage() {
   const handleExportDelegatesCsv = () => {
     downloadCsv(
       'ETIMS2027_Delegates_Finance_Export.csv',
-      ['Delegate ID', 'Full Name', 'Category', 'Tariff (INR)', 'Role', 'Email', 'Payment Mode', 'Finance Verified', 'Registered At'],
+      ['Delegate ID', 'Full Name', 'Category', 'Tariff (INR)', 'Role', 'Email', 'Payment Mode', 'UTR / Ref Number', 'Finance Verified', 'Registered At'],
       delegates.map((d) => [
         d.delegateId,
         d.fullName,
@@ -290,6 +293,7 @@ export default function AdminPreviewPage() {
         d.presentationType,
         d.email,
         d.paymentMode,
+        d.utrNumber || 'N/A',
         (verifiedMap[d.delegateId] ?? d.utrVerified ?? false) ? 'Verified' : 'Pending Check',
         d.registeredAt,
       ])
@@ -668,27 +672,32 @@ export default function AdminPreviewPage() {
                           <div className="text-[11px] text-[#57534E]">{del.badge}</div>
                         </td>
                         <td className="px-5 py-3.5">
-                          <button
-                            type="button"
-                            onClick={() => toggleUtr(del.delegateId, isVerified)}
-                            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10.5px] font-mono font-bold border cursor-pointer transition-all ${
-                              isVerified
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-amber-50 text-amber-800 border-amber-200'
-                            }`}
-                          >
-                            {isVerified ? (
-                              <>
-                                <CheckCircle2 className="h-3 w-3" />
-                                <span>UTR Verified</span>
-                              </>
-                            ) : (
-                              <>
-                                <Clock className="h-3 w-3" />
-                                <span>Pending Check</span>
-                              </>
-                            )}
-                          </button>
+                          <div className="space-y-1.5">
+                            <div className="font-mono text-[11px] font-bold text-[#1C1917]">
+                              {del.utrNumber ? `UTR: ${del.utrNumber}` : del.paymentMode}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => toggleUtr(del.delegateId, isVerified)}
+                              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10.5px] font-mono font-bold border cursor-pointer transition-all ${
+                                isVerified
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                              }`}
+                            >
+                              {isVerified ? (
+                                <>
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  <span>UTR Verified</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Clock className="h-3 w-3" />
+                                  <span>Pending Check</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </td>
                         <td className="px-5 py-3.5 text-right">
                           <button
@@ -705,6 +714,7 @@ export default function AdminPreviewPage() {
                                 feeAmount: del.feeAmount,
                                 presentationType: del.presentationType,
                                 paymentMode: del.paymentMode,
+                                utrNumber: del.utrNumber,
                                 registeredAt: del.registeredAt,
                               })
                             }

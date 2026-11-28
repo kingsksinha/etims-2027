@@ -188,6 +188,7 @@ export function printDelegatePass(record: {
   feeAmount: string;
   presentationType: string;
   paymentMode: string;
+  utrNumber?: string;
   registeredAt: string;
 }): void {
   const html = renderPassDocument({
@@ -195,7 +196,7 @@ export function printDelegatePass(record: {
     badge: record.badge,
     refLabel: 'Delegate Pass ID',
     refId: record.delegateId,
-    qrPayload: `ETIMS 2027 | PASS: ${record.delegateId} | Name: ${record.fullName} | Tier: ${record.badge} (${record.feeAmount}) | Org: ${record.institution} | NSIT Bihta (23-24 Jul 2027)`,
+    qrPayload: `ETIMS 2027 | PASS: ${record.delegateId} | Name: ${record.fullName} | Tier: ${record.badge} (${record.feeAmount})${record.utrNumber ? ` | UTR: ${record.utrNumber}` : ''} | Org: ${record.institution} | NSIT Bihta (23-24 Jul 2027)`,
     status: 'PROVISIONAL SEAT CONFIRMED',
     rows: [
       ['Delegate Name', record.fullName],
@@ -206,6 +207,7 @@ export function printDelegatePass(record: {
       ['Email', record.email],
       ['Contact Phone', record.phone || 'Not Provided'],
       ['Payment Verification', record.paymentMode],
+      ...(record.utrNumber ? [['UTR / Transaction Ref', record.utrNumber] as [string, string]] : []),
       ['Issued Timestamp', record.registeredAt],
     ],
     footerNote:
