@@ -1,6 +1,6 @@
 import { useState, useCallback, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Sparkles, ExternalLink } from 'lucide-react';
 import Container from '../components/common/Container';
 import HeroSection from '../sections/HeroSection';
@@ -72,9 +72,15 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl sm:rounded-3xl border border-[#BF982E]/30 bg-white p-4 sm:p-8 md:p-10 shadow-xl max-w-5xl mx-auto backdrop-blur-md">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-100px' }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+            className="rounded-2xl sm:rounded-3xl border border-[#BF982E]/30 bg-white p-4 sm:p-8 md:p-10 shadow-xl max-w-5xl mx-auto backdrop-blur-md"
+          >
             <AnimatePresence mode="wait">{tabContent[activeTab]}</AnimatePresence>
-          </div>
+          </motion.div>
 
           <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {TAB_NAV_ITEMS.filter((t) => t.id !== 'home').map((item) => (
@@ -97,8 +103,22 @@ export default function HomePage() {
         </Container>
       </section>
 
-      <HostConvenorSpotlight onReadProfile={() => goToTab('about')} />
-      <ConferenceOutcomesStrip />
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-100px' }}
+        transition={{ duration: 0.6, ease: 'easeOut' }}
+      >
+        <HostConvenorSpotlight onReadProfile={() => goToTab('about')} />
+      </motion.div>
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-100px' }}
+        transition={{ duration: 0.6, ease: 'easeOut' }}
+      >
+        <ConferenceOutcomesStrip />
+      </motion.div>
     </>
   );
 }

@@ -38,6 +38,8 @@ export default function CommitteeSection() {
               <img
                 src={ORGANISING_STRUCTURE.chiefPatron.photo}
                 alt={ORGANISING_STRUCTURE.chiefPatron.name}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full rounded-full object-cover bg-white"
               />
             </div>
@@ -67,6 +69,8 @@ export default function CommitteeSection() {
               <img
                 src={ORGANISING_STRUCTURE.patron.photo}
                 alt={ORGANISING_STRUCTURE.patron.name}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full rounded-full object-cover bg-white"
               />
             </div>
@@ -96,6 +100,8 @@ export default function CommitteeSection() {
               <img
                 src={ORGANISING_STRUCTURE.coPatron.photo}
                 alt={ORGANISING_STRUCTURE.coPatron.name}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full rounded-full object-cover bg-white"
               />
             </div>
@@ -137,6 +143,8 @@ export default function CommitteeSection() {
                 <img
                   src={ORGANISING_STRUCTURE.convenor.photo}
                   alt={CONVENOR.name}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full rounded-full object-cover bg-white"
                 />
               </div>
@@ -193,6 +201,8 @@ export default function CommitteeSection() {
                       <img
                         src={c.photo}
                         alt={c.name}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full rounded-full object-cover bg-white"
                       />
                     </div>
@@ -246,6 +256,8 @@ export default function CommitteeSection() {
                         <img
                           src={member.photo}
                           alt={member.name}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full rounded-full object-cover bg-white"
                         />
                       ) : (

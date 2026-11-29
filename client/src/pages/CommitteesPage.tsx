@@ -75,6 +75,7 @@ export default function CommitteesPage() {
                     src={CONVENOR.photo || "/assets/committee/atif-hussain.png"}
                     alt={`${CONVENOR.name} - ETIMS 2027 Conference Convenor`}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                   <span className="absolute bottom-1 right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white border border-[#7B1123]">
@@ -215,6 +216,7 @@ export default function CommitteesPage() {
                           src={team.photo}
                           alt={`${team.leadName} - ${team.taskTitle}`}
                           loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                           onError={(e) => {
                             (e.target as HTMLImageElement).src = '/assets/nsit-seal.png';

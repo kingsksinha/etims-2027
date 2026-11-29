@@ -362,6 +362,7 @@ export default function DelegateRegistrationModal({
                     <img
                       src="/assets/etims-logo.png"
                       alt="ETIMS Logo"
+                      decoding="async"
                       className="h-10 w-10 object-contain rounded-full border border-[#BF982E]/40 p-0.5 bg-white"
                     />
                     <div>

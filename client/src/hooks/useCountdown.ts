@@ -8,36 +8,47 @@ interface CountdownResult {
   isExpired: boolean;
 }
 
+function computeRemaining(targetDate: string): CountdownResult {
+  const diff = new Date(targetDate).getTime() - Date.now();
+
+  if (diff <= 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true };
+  }
+
+  return {
+    days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+    minutes: Math.floor((diff / (1000 * 60)) % 60),
+    seconds: Math.floor((diff / 1000) % 60),
+    isExpired: false,
+  };
+}
+
 /**
- * Countdown hook that calculates time remaining until a target date.
- * @param targetDate  ISO-8601 date string (e.g. "2027-07-23T03:30:00Z" for 09:00 IST)
+ * Countdown hook that calculates time remaining until a target date,
+ * skipping state updates unless the displayed values actually changed.
  */
 export function useCountdown(targetDate: string): CountdownResult {
-  const computeRemaining = (): CountdownResult => {
-    const diff = new Date(targetDate).getTime() - Date.now();
-
-    if (diff <= 0) {
-      return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true };
-    }
-
-    return {
-      days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-      hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-      minutes: Math.floor((diff / (1000 * 60)) % 60),
-      seconds: Math.floor((diff / 1000) % 60),
-      isExpired: false,
-    };
-  };
-
-  const [remaining, setRemaining] = useState<CountdownResult>(computeRemaining);
+  const [remaining, setRemaining] = useState<CountdownResult>(() => computeRemaining(targetDate));
 
   useEffect(() => {
     const id = setInterval(() => {
-      setRemaining(computeRemaining());
+      const next = computeRemaining(targetDate);
+      setRemaining((prev) => {
+        if (
+          prev.seconds === next.seconds &&
+          prev.minutes === next.minutes &&
+          prev.hours === next.hours &&
+          prev.days === next.days &&
+          prev.isExpired === next.isExpired
+        ) {
+          return prev;
+        }
+        return next;
+      });
     }, 1_000);
 
     return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetDate]);
 
   return remaining;

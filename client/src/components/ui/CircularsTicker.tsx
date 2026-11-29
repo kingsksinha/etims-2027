@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
@@ -79,17 +79,34 @@ const OFFICIAL_CIRCULARS: ConferenceCircular[] = [
 ];
 
 export default function CircularsTicker() {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
-    if (paused || modalOpen) return;
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!isVisible || paused || modalOpen) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % OFFICIAL_CIRCULARS.length);
     }, 4500);
     return () => window.clearInterval(timer);
-  }, [paused, modalOpen]);
+  }, [isVisible, paused, modalOpen]);
 
   useEffect(() => {
     if (!modalOpen) return;
@@ -118,6 +135,7 @@ export default function CircularsTicker() {
   return (
     <>
       <section
+        ref={sectionRef}
         aria-label="Official Conference Circulars"
         className="relative border-b border-[#E7E0D6] bg-white py-3"
         onMouseEnter={() => setPaused(true)}

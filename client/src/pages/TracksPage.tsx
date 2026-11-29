@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -98,25 +98,34 @@ export default function TracksPage() {
               return (
                 <div
                   key={track.id}
-                  className={`rounded-2xl border transition-all overflow-hidden bg-white ${
+                  style={{ '--track-color': track.color } as CSSProperties}
+                  className={`group rounded-2xl border transition-all duration-300 overflow-hidden bg-white ${
                     isSelected
-                      ? 'border-[#7B1123] shadow-md ring-1 ring-[#7B1123]/25'
-                      : 'border-[#E7E0D6] hover:border-[#7B1123]/40'
+                      ? 'border-[var(--track-color)] shadow-md ring-1 ring-[var(--track-color)]/25'
+                      : 'border-[#E7E0D6] hover:border-[var(--track-color)] hover:shadow-[0_8px_24px_-8px_var(--track-color)]'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => setSelectedTrackIdx(idx)}
                     className={`w-full text-left p-3.5 sm:p-4 transition-all cursor-pointer flex items-start justify-between gap-3 ${
-                      isSelected ? 'bg-[#7B1123]/5' : 'hover:bg-[#FAF8F5]'
+                      isSelected ? 'bg-[var(--track-color)]/8' : 'group-hover:bg-[var(--track-color)]/5'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono text-[#7B1123] uppercase font-bold tracking-wider">
+                        <span
+                          className={`text-[10px] font-mono uppercase font-bold tracking-wider transition-colors ${
+                            isSelected ? 'text-[var(--track-color)]' : 'text-[#7B1123] group-hover:text-[var(--track-color)]'
+                          }`}
+                        >
                           {track.code} // {track.number}
                         </span>
-                        <span className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-[#7B1123]' : 'bg-[#E7E0D6]'}`} />
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full transition-colors ${
+                            isSelected ? 'bg-[var(--track-color)]' : 'bg-[#E7E0D6] group-hover:bg-[var(--track-color)]'
+                          }`}
+                        />
                       </div>
                       <h3 className="font-heading text-sm sm:text-base font-bold text-[#1C1917] mt-1">
                         {track.title}
@@ -146,6 +155,7 @@ export default function TracksPage() {
                           src={`/assets/tracks/track_${idx + 1}.jpg`}
                           alt={`Track ${idx + 1}: ${track.title}`}
                           loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover object-center"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20 pointer-events-none" />
@@ -218,6 +228,7 @@ export default function TracksPage() {
                     key={activeTrack.id}
                     src={`/assets/tracks/track_${selectedTrackIdx + 1}.jpg`}
                     alt={activeTrack.title}
+                    decoding="async"
                     initial={{ opacity: 0, scale: 1.03 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}

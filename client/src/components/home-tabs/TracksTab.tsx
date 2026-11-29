@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 
@@ -7,6 +7,7 @@ interface TrackItem {
   number: string;
   title: string;
   tagline: string;
+  color: string;
 }
 
 interface TracksTabProps {
@@ -47,12 +48,13 @@ const TracksTab = memo(function TracksTab({ tracks, onExplore }: TracksTabProps)
         {tracks.map((tr) => (
           <div
             key={tr.id}
-            className="rounded-2xl border border-border-dark bg-midnight/80 p-4 space-y-1.5"
+            style={{ '--track-color': tr.color } as CSSProperties}
+            className="group rounded-2xl border border-border-dark bg-midnight/80 p-4 space-y-1.5 transition-all duration-300 hover:border-[var(--track-color)] hover:shadow-[0_8px_24px_-8px_var(--track-color)]"
           >
-            <span className="text-[10px] font-mono text-cyan uppercase font-bold">
+            <span className="text-[10px] font-mono text-cyan uppercase font-bold transition-colors group-hover:text-[var(--track-color)]">
               {tr.number}
             </span>
-            <h4 className="font-heading text-sm font-bold text-light-text">
+            <h4 className="font-heading text-sm font-bold text-light-text transition-colors group-hover:text-[var(--track-color)]">
               {tr.title}
             </h4>
             <p className="text-[11px] text-secondary-text line-clamp-2">

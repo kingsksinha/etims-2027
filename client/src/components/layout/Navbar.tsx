@@ -84,6 +84,7 @@ export default function Navbar() {
                 <img
                   src="/assets/nsit-seal.png"
                   alt="NSIT Official Seal"
+                  decoding="async"
                   className="h-full w-full object-contain"
                 />
               </div>
@@ -91,6 +92,7 @@ export default function Navbar() {
                 <img
                   src="/assets/etims-logo.png"
                   alt="ETIMS 2027 Conference Emblem"
+                  decoding="async"
                   className="h-full w-full object-contain"
                 />
               </div>
@@ -217,6 +219,7 @@ export default function Navbar() {
                     <img
                       src="/assets/nsit-seal.png"
                       alt="NSIT Official Seal"
+                      decoding="async"
                       className="h-full w-full object-contain"
                     />
                   </div>
@@ -224,6 +227,7 @@ export default function Navbar() {
                     <img
                       src="/assets/etims-logo.png"
                       alt="ETIMS 2027 Official Logo"
+                      decoding="async"
                       className="h-full w-full object-contain"
                     />
                   </div>

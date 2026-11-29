@@ -159,6 +159,7 @@ export default function TracksSection() {
                         src={trackImg}
                         alt={`${track.title} - ETIMS 2027 Research Track`}
                         loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
                         onError={(e) => {
                           // fallback to icon if image fails

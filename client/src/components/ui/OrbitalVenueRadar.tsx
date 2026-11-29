@@ -227,6 +227,7 @@ export default function OrbitalVenueRadar() {
                     src="/assets/nsit-building-real.jpg"
                     alt="NSIT Bihta Main Campus Building"
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent pointer-events-none" />
@@ -380,6 +381,7 @@ export default function OrbitalVenueRadar() {
                       src={activeFacility.image}
                       alt={`${activeFacility.name} at NSIT Bihta`}
                       loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                     <div className="absolute bottom-2.5 left-2.5 rounded-lg bg-black/75 px-3 py-1 text-[11px] font-mono text-white">

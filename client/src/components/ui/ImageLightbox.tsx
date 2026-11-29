@@ -97,6 +97,7 @@ export default function ImageLightbox({
           <img
             src={current.src}
             alt={current.alt}
+            decoding="async"
             className="max-h-[75vh] w-full object-contain mx-auto bg-black"
           />
 

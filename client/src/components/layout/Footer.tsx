@@ -23,6 +23,7 @@ export default function Footer() {
                 <img
                   src="/assets/nsit-seal.png"
                   alt="NSIT Official Seal"
+                  decoding="async"
                   className="h-full w-full object-contain"
                 />
               </div>
@@ -30,6 +31,7 @@ export default function Footer() {
                 <img
                   src="/assets/etims-logo.png"
                   alt="ETIMS 2027 Official Emblem"
+                  decoding="async"
                   className="h-full w-full object-contain"
                 />
               </div>

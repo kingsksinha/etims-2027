@@ -33,6 +33,7 @@ export default function App() {
               <Route path="venue" element={<VenuePage />} />
               <Route path="contact" element={<ContactPage />} />
               <Route path="secretariat-desk" element={<AdminPreviewPage />} />
+              <Route path="admin-preview" element={<AdminPreviewPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

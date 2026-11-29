@@ -1,4 +1,5 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { memo } from 'react';
+import { motion } from 'framer-motion';
 import { useCountdown } from '../../hooks/useCountdown';
 import { CONFERENCE } from '../../utils/constants';
 import { padZero } from '../../utils/formatters';
@@ -12,29 +13,27 @@ interface TimeBoxProps {
   label: string;
 }
 
-function TimeBox({ value, label }: TimeBoxProps) {
+const TimeBox = memo(function TimeBox({ value, label }: TimeBoxProps) {
   return (
     <div className="flex flex-col items-center">
-      <div className="relative flex h-12 w-12 sm:h-14 sm:w-14 md:h-16 md:w-16 items-center justify-center rounded-xl bg-[#FAF8F5] border border-[#BF982E]/40 text-[#7B1123] shadow-xs">
-        <AnimatePresence mode="popLayout">
-          <motion.span
-            key={value}
-            initial={{ y: -6, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 6, opacity: 1 }}
-            transition={{ duration: 0.18 }}
-            className="font-heading text-lg sm:text-2xl md:text-3xl font-black tracking-tight text-[#7B1123]"
-          >
-            {padZero(value)}
-          </motion.span>
-        </AnimatePresence>
+      <div className="relative flex h-12 w-12 sm:h-14 sm:w-14 md:h-16 md:w-16 items-center justify-center overflow-hidden rounded-xl bg-[#FAF8F5] border border-[#BF982E]/40 text-[#7B1123] shadow-xs">
+        <motion.span
+          key={value}
+          layout
+          initial={{ y: -4, opacity: 0.7 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.14, ease: 'easeOut' }}
+          className="font-heading text-lg sm:text-2xl md:text-3xl font-black tracking-tight text-[#7B1123] tabular-nums"
+        >
+          {padZero(value)}
+        </motion.span>
       </div>
       <span className="mt-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#57534E]">
         {label}
       </span>
     </div>
   );
-}
+});
 
 export default function CountdownTimer({
   targetDate = CONFERENCE.countdownTarget,

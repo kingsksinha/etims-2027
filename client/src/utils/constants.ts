@@ -219,6 +219,7 @@ export interface ResearchTrackItem {
   number: string;
   title: string;
   tagline: string;
+  color: string;
   isProvisional: boolean;
   illustrativeTopics: string[];
 }
@@ -230,6 +231,7 @@ export const RESEARCH_TRACKS: ResearchTrackItem[] = [
     number: 'Track 01',
     title: 'Computer Science and Artificial Intelligence',
     tagline: 'AI, machine learning, data science, HPC, cybersecurity, computer vision & software engineering',
+    color: '#0E7490',
     isProvisional: false,
     illustrativeTopics: [
       'AI, machine learning and deep learning',
@@ -246,6 +248,7 @@ export const RESEARCH_TRACKS: ResearchTrackItem[] = [
     number: 'Track 02',
     title: 'Civil Engineering and Infrastructure',
     tagline: 'Structural, geotechnical, transportation, environmental engineering, materials & geospatial tech',
+    color: '#B45309',
     isProvisional: false,
     illustrativeTopics: [
       'Structural, geotechnical, transportation and railway engineering',
@@ -262,6 +265,7 @@ export const RESEARCH_TRACKS: ResearchTrackItem[] = [
     number: 'Track 03',
     title: 'Electrical Engineering',
     tagline: 'Renewable energy, power systems, smart grids, drives, energy storage, EVs & energy management',
+    color: '#C2410C',
     isProvisional: false,
     illustrativeTopics: [
       'Renewable energy',
@@ -279,6 +283,7 @@ export const RESEARCH_TRACKS: ResearchTrackItem[] = [
     number: 'Track 04',
     title: 'Mechanical and Manufacturing Engineering',
     tagline: 'Additive manufacturing, Industry 4.0, robotics, thermal & fluid, automotive & mechanics',
+    color: '#7B1123',
     isProvisional: false,
     illustrativeTopics: [
       'Advanced and additive manufacturing',
@@ -295,6 +300,7 @@ export const RESEARCH_TRACKS: ResearchTrackItem[] = [
     number: 'Track 05',
     title: 'Electronics and Communication Engineering',
     tagline: 'Wireless & 5G/6G, IoT & embedded, VLSI, signal & image processing, antennas, sensors & optical',
+    color: '#1D4ED8',
     isProvisional: false,
     illustrativeTopics: [
       'Wireless and 5G/6G communication',
@@ -312,6 +318,7 @@ export const RESEARCH_TRACKS: ResearchTrackItem[] = [
     number: 'Track 06',
     title: 'Applied Science',
     tagline: 'Applied physics, photonics, nanomaterials, electrochemistry, green chemistry, modeling & cryptography',
+    color: '#047857',
     isProvisional: false,
     illustrativeTopics: [
       'Applied and condensed-matter physics',
@@ -330,6 +337,7 @@ export const RESEARCH_TRACKS: ResearchTrackItem[] = [
     number: 'Track 07',
     title: 'Management',
     tagline: 'Technology & innovation, supply chain, project mgmt, entrepreneurship, analytics, FinTech & ESG',
+    color: '#6D28D9',
     isProvisional: false,
     illustrativeTopics: [
       'Technology and innovation management',
@@ -348,6 +356,7 @@ export const RESEARCH_TRACKS: ResearchTrackItem[] = [
     number: 'Track 08',
     title: 'Humanities and Library Science',
     tagline: 'Linguistics, technical communication, ethics & society, digital humanities, libraries & research metrics',
+    color: '#BE123C',
     isProvisional: false,
     illustrativeTopics: [
       'English language, literature and linguistics',

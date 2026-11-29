@@ -94,6 +94,8 @@ export default function AboutNsitSection() {
                     key={activePhoto.id}
                     src={activePhoto.src}
                     alt={activePhoto.title}
+                    loading="lazy"
+                    decoding="async"
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
@@ -139,6 +141,8 @@ export default function AboutNsitSection() {
                       <img
                         src={photo.src}
                         alt={photo.title}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                         style={photo.style}
                       />
@@ -157,6 +161,8 @@ export default function AboutNsitSection() {
                 <img
                   src="/assets/nsit-seal.png"
                   alt="NSIT Official Seal"
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-contain"
                 />
               </div>

@@ -134,6 +134,7 @@ export default function AboutPage() {
                     <img
                       src="/assets/nsit-seal.png"
                       alt="NSIT Official Seal"
+                      decoding="async"
                       className="h-full w-full object-contain drop-shadow-xs"
                     />
                   </div>
@@ -181,6 +182,8 @@ export default function AboutPage() {
                     <img
                       src="/assets/nsit-building-real.jpg"
                       alt="NSIT Bihta Sprawling Campus"
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/65 backdrop-blur-md border border-white/20 px-2.5 py-1 text-[10px] font-mono font-bold text-white">
@@ -630,6 +633,7 @@ export default function AboutPage() {
                       src={activePhotoIdx === 1 ? "/assets/nsit-auditorium-real.jpg" : "/assets/nsit-building-real.jpg"}
                       alt={activePhotoIdx === 1 ? "NSIT Central Auditorium" : "NSIT Official Campus Building"}
                       loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/65 backdrop-blur-md border border-white/20 px-2.5 py-1 text-[10px] font-mono font-bold text-white">
@@ -667,6 +671,8 @@ export default function AboutPage() {
                       <img
                         src="/assets/nsit-building-real.jpg"
                         alt="NSIT Building"
+                        loading="lazy"
+                        decoding="async"
                         className="h-10 w-14 rounded-lg object-cover shrink-0"
                       />
                       <div className="min-w-0">
@@ -687,6 +693,8 @@ export default function AboutPage() {
                       <img
                         src="/assets/nsit-auditorium-real.jpg"
                         alt="NSIT Auditorium"
+                        loading="lazy"
+                        decoding="async"
                         className="h-10 w-14 rounded-lg object-cover shrink-0"
                       />
                       <div className="min-w-0">

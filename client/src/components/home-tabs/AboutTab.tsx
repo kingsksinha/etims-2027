@@ -67,6 +67,7 @@ const AboutTab = memo(function AboutTab({ institutionName, onExplore }: AboutTab
             src="/assets/nsit-building-real.jpg"
             alt="Netaji Subhas Institute of Technology (NSIT) Bihta Campus Building"
             loading="lazy"
+            decoding="async"
             className="h-48 sm:h-64 w-full object-cover rounded-xl"
           />
           <div className="p-2 text-center text-[11px] text-[#57534E] font-mono">
