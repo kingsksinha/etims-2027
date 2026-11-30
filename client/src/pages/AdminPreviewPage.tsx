@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ShieldCheck,
@@ -17,9 +17,12 @@ import {
   EyeOff,
   AlertCircle,
   Monitor,
+  Mail,
+  BellRing,
+  X,
 } from 'lucide-react';
 import Container from '../components/common/Container';
-import { RESEARCH_TRACKS, REGISTRATION_CATEGORIES } from '../utils/constants';
+import { RESEARCH_TRACKS, REGISTRATION_CATEGORIES, CONVENOR } from '../utils/constants';
 import { printSubmissionPass, printDelegatePass } from '../utils/printPass';
 
 interface StoredSubmission {
@@ -52,6 +55,48 @@ interface StoredDelegate {
   utrNumber?: string;
   registeredAt: string;
   utrVerified?: boolean;
+  utrVerifiedAt?: string;
+}
+
+function buildDelegateEmailHref(del: StoredDelegate, isVerified: boolean): string {
+  const statusLine = isVerified
+    ? 'UTR VERIFIED & PASS CONFIRMED'
+    : 'Provisional Pass (Awaiting UTR Verification)';
+  const subject = isVerified
+    ? `ETIMS 2027 Confirmed Delegate Pass - ${del.delegateId} (UTR Verified)`
+    : `ETIMS 2027 Delegate Registration Update - ${del.delegateId}`;
+  const body = [
+    `Dear ${del.fullName},`,
+    '',
+    isVerified
+      ? 'Greetings from the ETIMS 2027 Organizing Secretariat at NSIT Bihta, Patna! Your registration payment / UTR has been VERIFIED by the Finance Desk, and your Official Delegate Pass is now confirmed.'
+      : 'Greetings from the ETIMS 2027 Organizing Secretariat at NSIT Bihta, Patna! Here are your current delegate registration details:',
+    '',
+    '========================================================================',
+    '          ETIMS 2027 - OFFICIAL CONFERENCE DELEGATE PASS',
+    '    Netaji Subhas Institute of Technology (NSIT), Bihta, Patna',
+    '========================================================================',
+    `DELEGATE PASS ID      : ${del.delegateId}`,
+    `DELEGATE NAME         : ${del.fullName}`,
+    `INSTITUTION           : ${del.institution}`,
+    `CATEGORY              : ${del.category} (${del.badge})`,
+    `TARIFF AMOUNT         : ${del.feeAmount} (INR)`,
+    `PARTICIPATION ROLE    : ${del.presentationType}`,
+    `PAYMENT MODE          : ${del.paymentMode}`,
+    ...(del.utrNumber ? [`UTR / REF NUMBER      : ${del.utrNumber}`] : []),
+    `VERIFICATION STATUS   : ${statusLine}`,
+    `CONFERENCE DATES      : 23–24 July 2027 (Physical Mode)`,
+    `VENUE                 : NSIT Campus, Amhara, Bihta, Patna, Bihar`,
+    '========================================================================',
+    '',
+    'Please present this pass (digital or printed) at the NSIT Registration Desk on 23–24 July 2027 to collect your delegate kit and badge.',
+    '',
+    'Warm regards,',
+    `${CONVENOR.name} (Conference Convenor)`,
+    `Email: ${CONVENOR.email} | Phone: ${CONVENOR.phone}`,
+  ].join('\n');
+
+  return `mailto:${encodeURIComponent(del.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 const DEMO_SUBMISSIONS: StoredSubmission[] = [
@@ -189,7 +234,37 @@ export default function AdminPreviewPage() {
   const [activeView, setActiveView] = useState<'submissions' | 'delegates'>('submissions');
   const [statusMap, setStatusMap] = useState<Record<string, 'Submitted' | 'Under Review' | 'Accepted'>>({});
   const [verifiedMap, setVerifiedMap] = useState<Record<string, boolean>>({});
+  const [verifiedBanner, setVerifiedBanner] = useState<StoredDelegate | null>(null);
+  const [cloudDelegates, setCloudDelegates] = useState<StoredDelegate[]>([]);
+  const [cloudSynced, setCloudSynced] = useState<boolean>(false);
+  const [syncingCloud, setSyncingCloud] = useState<boolean>(false);
   const [demoSeeded, setDemoSeeded] = useState<boolean>(false);
+
+  const fetchCloudDelegates = useCallback(async () => {
+    setSyncingCloud(true);
+    try {
+      const res = await fetch('/api/registrations', {
+        headers: { 'X-Admin-Secret': DEMO_ADMIN_PASS },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.cloudSynced && Array.isArray(data.delegates)) {
+          setCloudSynced(true);
+          setCloudDelegates(data.delegates);
+        }
+      }
+    } catch {
+      // Ignore network errors when offline
+    } finally {
+      setSyncingCloud(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && isDesktop) {
+      fetchCloudDelegates();
+    }
+  }, [isAuthenticated, isDesktop, fetchCloudDelegates]);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -237,11 +312,12 @@ export default function AdminPreviewPage() {
   }, [initialSubmissions, demoSeeded]);
 
   const delegates = useMemo(() => {
-    const base = demoSeeded || initialDelegates.length === 0 ? [...initialDelegates, ...DEMO_DELEGATES] : initialDelegates;
+    const merged = [...cloudDelegates, ...initialDelegates];
+    const base = demoSeeded || merged.length === 0 ? [...merged, ...DEMO_DELEGATES] : merged;
     return base.filter(
       (item, idx, arr) => arr.findIndex((x) => x.delegateId === item.delegateId) === idx
     );
-  }, [initialDelegates, demoSeeded]);
+  }, [cloudDelegates, initialDelegates, demoSeeded]);
 
   const totalRevenue = useMemo(
     () => delegates.reduce((sum, d) => sum + parseFeeNumeric(d.feeAmount), 0),
@@ -274,8 +350,51 @@ export default function AdminPreviewPage() {
     setStatusMap((prev) => ({ ...prev, [id]: next }));
   };
 
-  const toggleUtr = (id: string, current: boolean) => {
-    setVerifiedMap((prev) => ({ ...prev, [id]: !current }));
+  const toggleUtr = (del: StoredDelegate, current: boolean) => {
+    const next = !current;
+    setVerifiedMap((prev) => ({ ...prev, [del.delegateId]: next }));
+
+    const verifiedAt = next
+      ? new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
+      : undefined;
+
+    // Persist verification status back to localStorage so the delegate sees it on /registration
+    try {
+      const stored = safeReadArray<StoredDelegate>('etims_delegates');
+      if (stored.length > 0) {
+        const updated = stored.map((item) =>
+          item.delegateId === del.delegateId
+            ? { ...item, utrVerified: next, utrVerifiedAt: verifiedAt }
+            : item
+        );
+        localStorage.setItem('etims_delegates', JSON.stringify(updated));
+        window.dispatchEvent(new CustomEvent('etims-delegates-updated'));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    // Persist verification to Secretariat Cloud API when configured
+    fetch('/api/registrations', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Secret': DEMO_ADMIN_PASS,
+      },
+      body: JSON.stringify({
+        delegateId: del.delegateId,
+        utrVerified: next,
+        utrVerifiedAt: verifiedAt,
+      }),
+    }).catch(() => {
+      // Ignore offline errors
+    });
+
+    if (next) {
+      setVerifiedBanner(del);
+    } else if (verifiedBanner?.delegateId === del.delegateId) {
+      setVerifiedBanner(null);
+    }
   };
 
   const handleExportSubmissionsCsv = () => {
@@ -467,6 +586,16 @@ export default function AdminPreviewPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={fetchCloudDelegates}
+              disabled={syncingCloud}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E7E0D6] bg-white px-3.5 py-2 text-xs font-bold text-[#1C1917] hover:border-[#7B1123] cursor-pointer shadow-xs disabled:opacity-60"
+              title={cloudSynced ? 'Cloud Sync Active — Refresh from Server' : 'Check Cloud Registrations'}
+            >
+              <span className={`h-2 w-2 rounded-full ${cloudSynced ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+              <span>{syncingCloud ? 'Syncing...' : cloudSynced ? 'Refresh Cloud' : 'Sync Cloud'}</span>
+            </button>
             {!demoSeeded && (
               <button
                 type="button"
@@ -551,6 +680,42 @@ export default function AdminPreviewPage() {
             <span className="text-[11px] text-[#57534E]">Awaiting Finance reconciliation</span>
           </div>
         </div>
+
+        {/* Verification Notification Toast Banner */}
+        {verifiedBanner && (
+          <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
+                <BellRing className="h-4 w-4" />
+              </div>
+              <div className="text-xs">
+                <p className="font-bold text-emerald-950">
+                  UTR Verified for {verifiedBanner.fullName} ({verifiedBanner.delegateId})
+                </p>
+                <p className="text-emerald-800 mt-0.5">
+                  Pass status is now saved as verified on this device. Send an email confirmation with the pass details below.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={buildDelegateEmailHref(verifiedBanner, true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                <span>Email Verified Pass</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setVerifiedBanner(null)}
+                aria-label="Dismiss notification"
+                className="rounded-lg p-1.5 text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Track Breakdown Strip */}
         <div className="rounded-2xl border border-[#E7E0D6] bg-white p-5 shadow-xs space-y-3">
@@ -720,7 +885,7 @@ export default function AdminPreviewPage() {
                             </div>
                             <button
                               type="button"
-                              onClick={() => toggleUtr(del.delegateId, isVerified)}
+                              onClick={() => toggleUtr(del, isVerified)}
                               className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10.5px] font-mono font-bold border cursor-pointer transition-all ${
                                 isVerified
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -742,28 +907,43 @@ export default function AdminPreviewPage() {
                           </div>
                         </td>
                         <td className="px-5 py-3.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              printDelegatePass({
-                                delegateId: del.delegateId,
-                                fullName: del.fullName,
-                                email: del.email,
-                                phone: del.phone || '',
-                                institution: del.institution,
-                                category: del.category,
-                                badge: del.badge,
-                                feeAmount: del.feeAmount,
-                                presentationType: del.presentationType,
-                                paymentMode: del.paymentMode,
-                                utrNumber: del.utrNumber,
-                                registeredAt: del.registeredAt,
-                              })
-                            }
-                            className="rounded-lg border border-[#E7E0D6] bg-white hover:border-[#7B1123] px-2.5 py-1 text-[11px] font-bold text-[#7B1123] cursor-pointer"
-                          >
-                            Print Pass
-                          </button>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <a
+                              href={buildDelegateEmailHref(del, isVerified)}
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                                isVerified
+                                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white'
+                                  : 'border-[#E7E0D6] bg-white text-[#57534E] hover:border-[#7B1123] hover:text-[#7B1123]'
+                              }`}
+                              title={isVerified ? 'Email UTR Verified Pass to Delegate' : 'Email Registration Status to Delegate'}
+                            >
+                              <Mail className="h-3 w-3" />
+                              <span>Email Pass</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                printDelegatePass({
+                                  delegateId: del.delegateId,
+                                  fullName: del.fullName,
+                                  email: del.email,
+                                  phone: del.phone || '',
+                                  institution: del.institution,
+                                  category: del.category,
+                                  badge: del.badge,
+                                  feeAmount: del.feeAmount,
+                                  presentationType: del.presentationType,
+                                  paymentMode: del.paymentMode,
+                                  utrNumber: del.utrNumber,
+                                  utrVerified: isVerified,
+                                  registeredAt: del.registeredAt,
+                                })
+                              }
+                              className="rounded-lg border border-[#E7E0D6] bg-white hover:border-[#7B1123] px-2.5 py-1 text-[11px] font-bold text-[#7B1123] cursor-pointer"
+                            >
+                              Print Pass
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );

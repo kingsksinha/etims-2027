@@ -189,6 +189,7 @@ export function printDelegatePass(record: {
   presentationType: string;
   paymentMode: string;
   utrNumber?: string;
+  utrVerified?: boolean;
   registeredAt: string;
 }): void {
   const html = renderPassDocument({
@@ -196,8 +197,8 @@ export function printDelegatePass(record: {
     badge: record.badge,
     refLabel: 'Delegate Pass ID',
     refId: record.delegateId,
-    qrPayload: `ETIMS 2027 | PASS: ${record.delegateId} | Name: ${record.fullName} | Tier: ${record.badge} (${record.feeAmount})${record.utrNumber ? ` | UTR: ${record.utrNumber}` : ''} | Org: ${record.institution} | NSIT Bihta (23-24 Jul 2027)`,
-    status: 'PROVISIONAL SEAT CONFIRMED',
+    qrPayload: `ETIMS 2027 | PASS: ${record.delegateId} | Name: ${record.fullName} | Tier: ${record.badge} (${record.feeAmount})${record.utrNumber ? ` | UTR: ${record.utrNumber}` : ''}${record.utrVerified ? ' | Status: UTR VERIFIED' : ''} | Org: ${record.institution} | NSIT Bihta (23-24 Jul 2027)`,
+    status: record.utrVerified ? 'UTR VERIFIED • CONFIRMED DELEGATE PASS' : 'PROVISIONAL SEAT CONFIRMED',
     rows: [
       ['Delegate Name', record.fullName],
       ['Institution / Org', record.institution],

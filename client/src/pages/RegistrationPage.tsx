@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, CheckCircle2, ArrowRight, Calendar, Sparkles, QrCode, ShieldCheck, Printer } from 'lucide-react';
+import { CreditCard, CheckCircle2, ArrowRight, Calendar, Sparkles, QrCode, ShieldCheck, Printer, BellRing, Clock } from 'lucide-react';
 import Container from '../components/common/Container';
 import DelegateRegistrationModal from '../components/modals/DelegateRegistrationModal';
 import { REGISTRATION_CATEGORIES, REGISTRATION_TERMS, CONVENOR } from '../utils/constants';
@@ -18,6 +18,8 @@ interface SavedDelegatePass {
   presentationType?: string;
   paymentMode?: string;
   utrNumber?: string;
+  utrVerified?: boolean;
+  utrVerifiedAt?: string;
   registeredAt: string;
 }
 
@@ -35,7 +37,7 @@ export default function RegistrationPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('Faculty');
   const [recentPasses, setRecentPasses] = useState<SavedDelegatePass[]>([]);
 
-  useEffect(() => {
+  const loadSavedPasses = useCallback(() => {
     try {
       const stored = localStorage.getItem('etims_delegates');
       if (stored) {
@@ -47,7 +49,51 @@ export default function RegistrationPage() {
     } catch {
       // Ignore storage errors
     }
-  }, [modalOpen]);
+  }, []);
+
+  useEffect(() => {
+    loadSavedPasses();
+    const onUpdate = () => loadSavedPasses();
+    window.addEventListener('storage', onUpdate);
+    window.addEventListener('etims-delegates-updated', onUpdate);
+
+    // Check cloud verification status for any locally saved passes
+    try {
+      const stored = localStorage.getItem('etims_delegates');
+      const parsed = stored ? JSON.parse(stored) : [];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        Promise.all(
+          parsed.slice(0, 5).map(async (p: SavedDelegatePass) => {
+            try {
+              const res = await fetch(`/api/registrations?delegateId=${encodeURIComponent(p.delegateId)}`);
+              if (!res.ok) return p;
+              const data = await res.json();
+              if (data?.cloudSynced && data.delegate) {
+                return {
+                  ...p,
+                  utrVerified: data.delegate.utrVerified,
+                  utrVerifiedAt: data.delegate.utrVerifiedAt,
+                };
+              }
+            } catch {
+              // Ignore network errors
+            }
+            return p;
+          })
+        ).then((synced) => {
+          localStorage.setItem('etims_delegates', JSON.stringify([...synced, ...parsed.slice(5)]));
+          setRecentPasses([...synced, ...parsed.slice(5)]);
+        });
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    return () => {
+      window.removeEventListener('storage', onUpdate);
+      window.removeEventListener('etims-delegates-updated', onUpdate);
+    };
+  }, [modalOpen, loadSavedPasses]);
 
   const handleOpenModal = (catName: string) => {
     setSelectedCategory(catName);
@@ -204,8 +250,17 @@ export default function RegistrationPage() {
 
         {/* Saved Passes Banner (If any) */}
         {recentPasses.length > 0 && (
-          <div className="mt-8 rounded-2xl border border-[#BF982E]/40 bg-[#FAF8F5] p-5 shadow-xs">
-            <div className="flex items-center justify-between mb-3 border-b border-[#E7E0D6] pb-2">
+          <div className="mt-8 rounded-2xl border border-[#BF982E]/40 bg-[#FAF8F5] p-5 shadow-xs space-y-3">
+            {recentPasses.some((p) => p.utrVerified) && (
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 flex items-start sm:items-center gap-3 text-xs text-emerald-900">
+                <BellRing className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5 sm:mt-0" />
+                <div>
+                  <span className="font-bold">Payment &amp; UTR Verified!</span> Your registration has been confirmed by the NSIT Finance Desk. You can view or print your updated verified QR pass below.
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between border-b border-[#E7E0D6] pb-2">
               <span className="font-mono text-xs font-bold uppercase text-[#7B1123] flex items-center gap-1.5">
                 <QrCode className="h-4 w-4 text-[#7B1123]" />
                 <span>Recent Delegate Passes Issued on this Device</span>
@@ -234,11 +289,32 @@ export default function RegistrationPage() {
                     <span className="text-[10px] text-[#57534E] block truncate">
                       {pass.category}
                     </span>
-                    {(pass.utrNumber || pass.paymentMode) && (
-                      <span className="mt-1.5 inline-block rounded-md bg-[#FAF8F5] border border-[#E7E0D6] px-2 py-0.5 font-mono text-[9.5px] font-bold text-[#1C1917]">
-                        {pass.utrNumber ? `UTR: ${pass.utrNumber}` : pass.paymentMode}
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {(pass.utrNumber || pass.paymentMode) && (
+                        <span className="inline-block rounded-md bg-[#FAF8F5] border border-[#E7E0D6] px-2 py-0.5 font-mono text-[9.5px] font-bold text-[#1C1917]">
+                          {pass.utrNumber ? `UTR: ${pass.utrNumber}` : pass.paymentMode}
+                        </span>
+                      )}
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[9.5px] font-bold border ${
+                          pass.utrVerified
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
+                      >
+                        {pass.utrVerified ? (
+                          <>
+                            <CheckCircle2 className="h-2.5 w-2.5" />
+                            <span>UTR Verified</span>
+                          </>
+                        ) : (
+                          <>
+                            <Clock className="h-2.5 w-2.5" />
+                            <span>Pending Check</span>
+                          </>
+                        )}
                       </span>
-                    )}
+                    </div>
                   </div>
 
                   <button
@@ -256,6 +332,7 @@ export default function RegistrationPage() {
                         presentationType: pass.presentationType || 'Conference Delegate',
                         paymentMode: pass.paymentMode || 'Registration Desk',
                         utrNumber: pass.utrNumber,
+                        utrVerified: pass.utrVerified,
                         registeredAt: pass.registeredAt,
                       })
                     }

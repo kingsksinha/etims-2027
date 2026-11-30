@@ -223,6 +223,17 @@ export default function DelegateRegistrationModal({
       // Ignore storage errors
     }
 
+    // Sync to Secretariat Cloud API when configured (e.g., phone -> laptop Admin Panel)
+    try {
+      await fetch('/api/registrations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newRecord),
+      });
+    } catch {
+      // Graceful offline/local fallback
+    }
+
     setSubmitting(false);
     setSubmittedRecord(newRecord);
   };
