@@ -10,6 +10,7 @@ interface CommitteesTabProps {
     email: string;
     phone: string;
     phoneTel: string;
+    photo?: string;
   };
   onExplore: () => void;
 }
@@ -47,8 +48,14 @@ const CommitteesTab = memo(function CommitteesTab({ memberCount, convenor, onExp
       {/* Convenor Snapshot */}
       <div className="rounded-2xl border border-cyan/30 bg-midnight/90 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 w-full min-w-0">
         <div className="flex items-center gap-3.5 sm:gap-4 w-full min-w-0">
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-xl bg-cyan/20 border border-cyan/40 text-cyan font-bold text-lg sm:text-xl">
-            AH
+          <div className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border border-[#BF982E]/50 bg-white shadow-xs">
+            <img
+              src={convenor.photo || '/assets/committee/atif-hussain.png'}
+              alt={`${convenor.name} - Conference Convenor`}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
           </div>
           <div className="min-w-0 flex-1">
             <span className="text-[10px] font-mono text-cyan uppercase block">
