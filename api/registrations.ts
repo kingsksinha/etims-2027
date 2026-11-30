@@ -27,8 +27,14 @@ function isAuthorizedAdmin(req: any): boolean {
   return typeof provided === 'string' && provided === getAdminSecret();
 }
 
+interface FetchOpts {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+}
+
 // ── Cloud Storage Adapter (Vercel KV / Upstash Redis OR Supabase REST) ───────
-async function kvRequest(path: string, init?: RequestInit): Promise<any> {
+async function kvRequest(path: string, init?: FetchOpts): Promise<any> {
   const baseUrl = process.env.KV_REST_API_URL?.replace(/\/$/, '');
   const token = process.env.KV_REST_API_TOKEN;
   if (!baseUrl || !token) return null;
@@ -45,7 +51,7 @@ async function kvRequest(path: string, init?: RequestInit): Promise<any> {
   return res.json();
 }
 
-async function supabaseRequest(path: string, init?: RequestInit): Promise<any> {
+async function supabaseRequest(path: string, init?: FetchOpts): Promise<any> {
   const baseUrl = process.env.SUPABASE_URL?.replace(/\/$/, '');
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!baseUrl || !serviceKey) return null;
