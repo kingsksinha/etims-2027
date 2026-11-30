@@ -114,7 +114,7 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Navigation Links with Warm Gold Indicator */}
-          <ul className="hidden items-center gap-0.5 xl:gap-1.5 lg:flex">
+          <ul className="hidden items-center gap-1 xl:gap-1.5 xl:flex">
             {TAB_NAV_ITEMS.map((tab) => {
               const isActive =
                 tab.path === '/'
@@ -147,7 +147,7 @@ export default function Navbar() {
           </ul>
 
           {/* Desktop Header CTA Buttons (Brochure PDF & Paper Submission) */}
-          <div className="hidden lg:flex items-center gap-2 xl:gap-2.5 shrink-0">
+          <div className="hidden xl:flex items-center gap-2 xl:gap-2.5 shrink-0">
             <a
               href="/NSIT_Conference_Brochure_Final.pdf"
               target="_blank"
@@ -173,7 +173,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="flex items-center justify-center rounded-xl p-2.5 text-white hover:bg-white/10 border border-[#BF982E]/30 lg:hidden transition-colors cursor-pointer"
+            className="flex items-center justify-center rounded-xl p-2.5 text-white hover:bg-white/10 border border-[#BF982E]/30 xl:hidden transition-colors cursor-pointer"
             aria-label="Open Navigation Menu"
             aria-expanded={mobileOpen}
           >
@@ -192,7 +192,7 @@ export default function Navbar() {
       {/* Full-Height Futuristic Mobile Navigation Drawer */}
       <AnimatePresence>
         {mobileOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Mobile Navigation Menu">
+          <div className="fixed inset-0 z-50 xl:hidden" role="dialog" aria-modal="true" aria-label="Mobile Navigation Menu">
             {/* Backdrop Blur Overlay */}
             <motion.div
               initial={{ opacity: 0 }}

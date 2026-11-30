@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 
 const PHRASES = [
   'SCIENCE',
@@ -11,23 +11,25 @@ const PHRASES = [
 
 export default function TypewriterSubtitle() {
   const shouldReduceMotion = useReducedMotion();
-  const [isDesktop, setIsDesktop] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia('(min-width: 768px)').matches;
-  });
+  const containerRef = useRef<HTMLSpanElement | null>(null);
+  const [isVisible, setIsVisible] = useState(true);
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [charCount, setCharCount] = useState(0);
   const [phase, setPhase] = useState<'typing' | 'pausing' | 'deleting'>('typing');
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(min-width: 768px)');
-    const onChange = () => setIsDesktop(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsVisible(entry.isIntersecting),
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
-  const animateEnabled = isDesktop && !shouldReduceMotion;
+  const animateEnabled = isVisible && !shouldReduceMotion;
 
   useEffect(() => {
     if (!animateEnabled) return;
@@ -57,7 +59,7 @@ export default function TypewriterSubtitle() {
     return () => clearTimeout(timer);
   }, [animateEnabled, charCount, phase, phraseIdx]);
 
-  if (!animateEnabled) {
+  if (shouldReduceMotion) {
     return (
       <span
         aria-label="Science, Engineering, Management, and Humanities"
@@ -72,26 +74,16 @@ export default function TypewriterSubtitle() {
 
   return (
     <span
+      ref={containerRef}
       aria-label="Science, Engineering, Management, and Humanities"
-      className="inline-flex items-center font-subheading text-xs sm:text-sm font-bold tracking-widest text-[#BF982E] uppercase min-h-[1.25rem]"
+      className="font-subheading text-xs sm:text-sm font-bold tracking-widest text-[#BF982E] uppercase min-h-[1.25rem] inline-block"
     >
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span
-          key={phraseIdx}
-          aria-hidden="true"
-          initial={{ opacity: 0.7 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0.5 }}
-          transition={{ duration: 0.2 }}
-        >
-          {visibleText}
-        </motion.span>
-      </AnimatePresence>
+      <span aria-hidden="true">{visibleText}</span>
       <motion.span
         aria-hidden="true"
         animate={{ opacity: [1, 0, 1] }}
         transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
-        className="ml-0.5 inline-block h-3.5 w-[2px] bg-[#7B1123]"
+        className="ml-0.5 inline-block align-middle h-3.5 w-[2px] bg-[#7B1123]"
       />
     </span>
   );
