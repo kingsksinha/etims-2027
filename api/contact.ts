@@ -1,5 +1,17 @@
 const KV_KEY = 'etims2027:delegates';
 
+function getQueryParam(req: any, key: string): string {
+  const direct = req.query?.[key];
+  if (typeof direct === 'string') return direct.trim();
+  if (Array.isArray(direct) && typeof direct[0] === 'string') return direct[0].trim();
+  try {
+    const url = new URL(req.url || '/', 'http://localhost');
+    return (url.searchParams.get(key) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
 function getAdminSecret(): string {
   return process.env.ADMIN_API_SECRET || 'ETIMS@2027';
 }
@@ -173,7 +185,7 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       return;
     }
 
-    const delegateIdQuery = req.query?.delegateId ? String(req.query.delegateId).trim() : '';
+    const delegateIdQuery = getQueryParam(req, 'delegateId');
     if (delegateIdQuery) {
       const all = await listDelegates();
       const found = all.find((d) => d.delegateId === delegateIdQuery);
@@ -244,7 +256,7 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  if (req.query?.resource === 'registrations') {
+  if (getQueryParam(req, 'resource') === 'registrations') {
     try {
       await handleRegistrations(req, res);
     } catch (err) {
