@@ -140,7 +140,7 @@ export default function SubmissionPage() {
             <div className="flex flex-wrap items-center gap-3 shrink-0 self-start lg:self-center">
               <Link
                 to="/secretariat-desk"
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#BF982E]/50 bg-white hover:bg-[#FAF8F5] px-5 py-3.5 text-xs sm:text-sm font-bold text-[#7B1123] shadow-xs transition-all"
+                className="hidden lg:inline-flex items-center justify-center gap-2 rounded-2xl border border-[#BF982E]/50 bg-white hover:bg-[#FAF8F5] px-5 py-3.5 text-xs sm:text-sm font-bold text-[#7B1123] shadow-xs transition-all"
               >
                 <ShieldCheck className="h-4 w-4 text-[#BF982E]" />
                 <span>Secretariat Desk</span>
