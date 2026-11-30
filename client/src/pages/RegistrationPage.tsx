@@ -65,7 +65,7 @@ export default function RegistrationPage() {
         Promise.all(
           parsed.slice(0, 5).map(async (p: SavedDelegatePass) => {
             try {
-              const res = await fetch(`/api/registrations?delegateId=${encodeURIComponent(p.delegateId)}`);
+              const res = await fetch(`/api/contact?resource=registrations&delegateId=${encodeURIComponent(p.delegateId)}`);
               if (!res.ok) return p;
               const data = await res.json();
               if (data?.cloudSynced && data.delegate) {

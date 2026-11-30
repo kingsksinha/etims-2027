@@ -243,7 +243,7 @@ export default function AdminPreviewPage() {
   const fetchCloudDelegates = useCallback(async () => {
     setSyncingCloud(true);
     try {
-      const res = await fetch('/api/registrations', {
+      const res = await fetch('/api/contact?resource=registrations', {
         headers: { 'X-Admin-Secret': DEMO_ADMIN_PASS },
       });
       if (res.ok) {
@@ -375,7 +375,7 @@ export default function AdminPreviewPage() {
     }
 
     // Persist verification to Secretariat Cloud API when configured
-    fetch('/api/registrations', {
+    fetch('/api/contact?resource=registrations', {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',

@@ -225,7 +225,7 @@ export default function DelegateRegistrationModal({
 
     // Sync to Secretariat Cloud API when configured (e.g., phone -> laptop Admin Panel)
     try {
-      await fetch('/api/registrations', {
+      await fetch('/api/contact?resource=registrations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newRecord),
