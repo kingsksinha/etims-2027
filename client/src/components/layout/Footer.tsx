@@ -80,7 +80,7 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
-              <li>
+              <li className="hidden lg:block">
                 <Link
                   to="/secretariat-desk"
                   onClick={scrollToTop}

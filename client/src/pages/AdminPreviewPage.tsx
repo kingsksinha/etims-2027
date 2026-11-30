@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ShieldCheck,
@@ -16,6 +16,7 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
+  Monitor,
 } from 'lucide-react';
 import Container from '../components/common/Container';
 import { RESEARCH_TRACKS, REGISTRATION_CATEGORIES } from '../utils/constants';
@@ -160,6 +161,19 @@ const DEMO_ADMIN_PASS = 'ETIMS@2027';
 const SESSION_KEY = 'etims_secretariat_auth';
 
 export default function AdminPreviewPage() {
+  const [isDesktop, setIsDesktop] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return window.matchMedia('(min-width: 1024px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem(SESSION_KEY) === '1';
@@ -310,6 +324,34 @@ export default function AdminPreviewPage() {
       // Ignore storage errors
     }
   };
+
+  if (!isDesktop) {
+    return (
+      <div className="relative min-h-[75vh] bg-[#FAF8F5] text-[#1C1917] flex items-center justify-center py-12 px-4">
+        <div className="w-full max-w-md rounded-3xl border border-[#BF982E]/45 bg-white p-6 shadow-xl text-center space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#7B1123]/10 text-[#7B1123] border border-[#7B1123]/25">
+            <Monitor className="h-6 w-6" />
+          </div>
+          <span className="inline-block rounded-full bg-[#7B1123]/10 px-3 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#7B1123]">
+            Desktop / Laptop Only
+          </span>
+          <h1 className="font-heading text-xl font-black text-[#1C1917]">
+            Secretariat Desk Unavailable on Mobile
+          </h1>
+          <p className="text-xs text-[#57534E] leading-relaxed">
+            The Organizing Committee Secretariat &amp; Finance Desk is disabled on phone screens. Please open this portal on a desktop or laptop (1024px+) to review manuscripts, verify UTRs, or export CSV rosters.
+          </p>
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-5 py-2.5 text-xs font-bold text-white shadow-md transition-all"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Return to Conference Portal</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return (
