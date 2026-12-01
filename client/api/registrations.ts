@@ -17,16 +17,6 @@ interface DelegateRecord {
 
 const KV_KEY = 'etims2027:delegates';
 
-function getAdminSecret(): string {
-  return process.env.ADMIN_API_SECRET || 'ETIMS@2027';
-}
-
-function isAuthorizedAdmin(req: any): boolean {
-  const header = req.headers?.['x-admin-secret'];
-  const provided = Array.isArray(header) ? header[0] : header;
-  return typeof provided === 'string' && provided === getAdminSecret();
-}
-
 interface FetchOpts {
   method?: string;
   headers?: Record<string, string>;
@@ -91,17 +81,19 @@ async function listDelegates(): Promise<DelegateRecord[]> {
   return [];
 }
 
-async function saveDelegate(record: DelegateRecord): Promise<void> {
+async function saveDelegateIfNew(record: DelegateRecord): Promise<{ conflict: boolean }> {
   const provider = hasCloudConfig();
   if (provider === 'kv') {
     const existing = await listDelegates();
-    const filtered = existing.filter((d) => d.delegateId !== record.delegateId);
-    const updated = [record, ...filtered].slice(0, 500);
+    if (existing.some((d) => d.delegateId === record.delegateId)) {
+      return { conflict: true };
+    }
+    const updated = [record, ...existing].slice(0, 500);
     await kvRequest(`/set/${encodeURIComponent(KV_KEY)}`, {
       method: 'POST',
       body: JSON.stringify(updated),
     });
-    return;
+    return { conflict: false };
   }
   if (provider === 'supabase') {
     await supabaseRequest('etims_delegates', {
@@ -109,50 +101,16 @@ async function saveDelegate(record: DelegateRecord): Promise<void> {
       body: JSON.stringify(record),
     });
   }
-}
-
-async function updateDelegateVerification(
-  delegateId: string,
-  utrVerified: boolean,
-  utrVerifiedAt?: string
-): Promise<DelegateRecord | null> {
-  const provider = hasCloudConfig();
-  if (provider === 'kv') {
-    const existing = await listDelegates();
-    let matched: DelegateRecord | null = null;
-    const updated = existing.map((item) => {
-      if (item.delegateId !== delegateId) return item;
-      matched = { ...item, utrVerified, utrVerifiedAt };
-      return matched;
-    });
-    if (matched) {
-      await kvRequest(`/set/${encodeURIComponent(KV_KEY)}`, {
-        method: 'POST',
-        body: JSON.stringify(updated),
-      });
-    }
-    return matched;
-  }
-  if (provider === 'supabase') {
-    const rows = await supabaseRequest(
-      `etims_delegates?delegateId=eq.${encodeURIComponent(delegateId)}`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify({ utrVerified, utrVerifiedAt: utrVerifiedAt || null }),
-      }
-    );
-    return Array.isArray(rows) && rows[0] ? rows[0] : null;
-  }
-  return null;
+  return { conflict: false };
 }
 
 export default async function handler(req: any, res: any) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,POST');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'Content-Type, X-Admin-Secret, X-Requested-With'
+    'Content-Type, X-Requested-With'
   );
 
   if (req.method === 'OPTIONS') {
@@ -202,68 +160,40 @@ export default async function handler(req: any, res: any) {
         return;
       }
 
-      await saveDelegate(record);
+      const { conflict } = await saveDelegateIfNew(record);
+      if (conflict) {
+        res.status(409).json({ success: false, message: 'Delegate ID already exists.' });
+        return;
+      }
       res.status(201).json({ success: true, cloudSynced: true, delegate: record });
       return;
     }
 
     if (req.method === 'GET') {
       if (!provider) {
-        res.status(200).json({ success: true, cloudSynced: false, delegates: [] });
+        res.status(200).json({ success: true, cloudSynced: false, delegate: null });
         return;
       }
 
       const delegateIdQuery = req.query?.delegateId ? String(req.query.delegateId).trim() : '';
-      if (delegateIdQuery) {
-        const all = await listDelegates();
-        const found = all.find((d) => d.delegateId === delegateIdQuery);
-        res.status(200).json({
-          success: true,
-          cloudSynced: true,
-          delegate: found
-            ? {
-                delegateId: found.delegateId,
-                utrVerified: Boolean(found.utrVerified),
-                utrVerifiedAt: found.utrVerifiedAt,
-              }
-            : null,
-        });
+      if (!delegateIdQuery) {
+        res.status(400).json({ success: false, message: 'delegateId query parameter is required.' });
         return;
       }
 
-      if (!isAuthorizedAdmin(req)) {
-        res.status(401).json({ success: false, message: 'Unauthorized Secretariat access.' });
-        return;
-      }
-
-      const delegates = await listDelegates();
-      res.status(200).json({ success: true, cloudSynced: true, delegates });
-      return;
-    }
-
-    if (req.method === 'PATCH') {
-      if (!isAuthorizedAdmin(req)) {
-        res.status(401).json({ success: false, message: 'Unauthorized Secretariat access.' });
-        return;
-      }
-
-      if (!provider) {
-        res.status(200).json({ success: true, cloudSynced: false });
-        return;
-      }
-
-      const { delegateId, utrVerified, utrVerifiedAt } = req.body || {};
-      if (!delegateId || typeof utrVerified !== 'boolean') {
-        res.status(400).json({ success: false, message: 'delegateId and utrVerified boolean required.' });
-        return;
-      }
-
-      const updated = await updateDelegateVerification(
-        String(delegateId).trim(),
-        utrVerified,
-        utrVerifiedAt ? String(utrVerifiedAt) : undefined
-      );
-      res.status(200).json({ success: true, cloudSynced: true, delegate: updated });
+      const all = await listDelegates();
+      const found = all.find((d) => d.delegateId === delegateIdQuery);
+      res.status(200).json({
+        success: true,
+        cloudSynced: true,
+        delegate: found
+          ? {
+              delegateId: found.delegateId,
+              utrVerified: Boolean(found.utrVerified),
+              utrVerifiedAt: found.utrVerifiedAt,
+            }
+          : null,
+      });
       return;
     }
 
