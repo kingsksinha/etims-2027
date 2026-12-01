@@ -13,16 +13,6 @@ function getQueryParam(req: any, key: string): string {
   }
 }
 
-function getAdminSecret(): string {
-  return process.env.ADMIN_API_SECRET || 'ETIMS@2027';
-}
-
-function isAuthorizedAdmin(req: any): boolean {
-  const header = req.headers?.['x-admin-secret'];
-  const provided = Array.isArray(header) ? header[0] : header;
-  return typeof provided === 'string' && provided === getAdminSecret();
-}
-
 function hasCloudConfig(): 'kv' | 'supabase' | null {
   if (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN) return 'kv';
   if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) return 'supabase';
@@ -78,17 +68,24 @@ async function listKvArray(kvKey: string, supaTable: string): Promise<any[]> {
   return [];
 }
 
-async function upsertKvItem(kvKey: string, supaTable: string, idField: string, record: any): Promise<void> {
+async function insertKvItemIfNew(
+  kvKey: string,
+  supaTable: string,
+  idField: string,
+  record: any
+): Promise<{ conflict: boolean }> {
   const provider = hasCloudConfig();
   if (provider === 'kv') {
     const existing = await listKvArray(kvKey, supaTable);
-    const filtered = existing.filter((d) => d[idField] !== record[idField]);
-    const updated = [record, ...filtered].slice(0, 500);
+    if (existing.some((d) => d[idField] === record[idField])) {
+      return { conflict: true };
+    }
+    const updated = [record, ...existing].slice(0, 500);
     await kvRequest(`/set/${encodeURIComponent(kvKey)}`, {
       method: 'POST',
       body: JSON.stringify(updated),
     });
-    return;
+    return { conflict: false };
   }
   if (provider === 'supabase') {
     await supabaseRequest(supaTable, {
@@ -96,43 +93,7 @@ async function upsertKvItem(kvKey: string, supaTable: string, idField: string, r
       body: JSON.stringify(record),
     });
   }
-}
-
-async function patchKvItem(
-  kvKey: string,
-  supaTable: string,
-  idField: string,
-  idValue: string,
-  patch: Record<string, any>
-): Promise<any | null> {
-  const provider = hasCloudConfig();
-  if (provider === 'kv') {
-    const existing = await listKvArray(kvKey, supaTable);
-    let matched: any = null;
-    const updated = existing.map((item) => {
-      if (item[idField] !== idValue) return item;
-      matched = { ...item, ...patch };
-      return matched;
-    });
-    if (matched) {
-      await kvRequest(`/set/${encodeURIComponent(kvKey)}`, {
-        method: 'POST',
-        body: JSON.stringify(updated),
-      });
-    }
-    return matched;
-  }
-  if (provider === 'supabase') {
-    const rows = await supabaseRequest(
-      `${supaTable}?${idField}=eq.${encodeURIComponent(idValue)}`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify(patch),
-      }
-    );
-    return Array.isArray(rows) && rows[0] ? rows[0] : null;
-  }
-  return null;
+  return { conflict: false };
 }
 
 async function handleRegistrations(req: any, res: any): Promise<void> {
@@ -177,70 +138,40 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       return;
     }
 
-    await upsertKvItem(KV_DELEGATES_KEY, 'etims_delegates', 'delegateId', record);
+    const { conflict } = await insertKvItemIfNew(KV_DELEGATES_KEY, 'etims_delegates', 'delegateId', record);
+    if (conflict) {
+      res.status(409).json({ success: false, message: 'Delegate ID already exists.' });
+      return;
+    }
     res.status(201).json({ success: true, cloudSynced: true, delegate: record });
     return;
   }
 
   if (req.method === 'GET') {
     if (!provider) {
-      res.status(200).json({ success: true, cloudSynced: false, delegates: [] });
+      res.status(200).json({ success: true, cloudSynced: false, delegate: null });
       return;
     }
 
     const delegateIdQuery = getQueryParam(req, 'delegateId');
-    if (delegateIdQuery) {
-      const all = await listKvArray(KV_DELEGATES_KEY, 'etims_delegates');
-      const found = all.find((d) => d.delegateId === delegateIdQuery);
-      res.status(200).json({
-        success: true,
-        cloudSynced: true,
-        delegate: found
-          ? {
-              delegateId: found.delegateId,
-              utrVerified: Boolean(found.utrVerified),
-              utrVerifiedAt: found.utrVerifiedAt,
-            }
-          : null,
-      });
+    if (!delegateIdQuery) {
+      res.status(400).json({ success: false, message: 'delegateId query parameter is required.' });
       return;
     }
 
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, message: 'Unauthorized Secretariat access.' });
-      return;
-    }
-
-    const delegates = await listKvArray(KV_DELEGATES_KEY, 'etims_delegates');
-    res.status(200).json({ success: true, cloudSynced: true, delegates });
-    return;
-  }
-
-  if (req.method === 'PATCH') {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, message: 'Unauthorized Secretariat access.' });
-      return;
-    }
-
-    if (!provider) {
-      res.status(200).json({ success: true, cloudSynced: false });
-      return;
-    }
-
-    const { delegateId, utrVerified, utrVerifiedAt } = req.body || {};
-    if (!delegateId || typeof utrVerified !== 'boolean') {
-      res.status(400).json({ success: false, message: 'delegateId and utrVerified boolean required.' });
-      return;
-    }
-
-    const updated = await patchKvItem(
-      KV_DELEGATES_KEY,
-      'etims_delegates',
-      'delegateId',
-      String(delegateId).trim(),
-      { utrVerified, utrVerifiedAt: utrVerifiedAt ? String(utrVerifiedAt) : undefined }
-    );
-    res.status(200).json({ success: true, cloudSynced: true, delegate: updated });
+    const all = await listKvArray(KV_DELEGATES_KEY, 'etims_delegates');
+    const found = all.find((d) => d.delegateId === delegateIdQuery);
+    res.status(200).json({
+      success: true,
+      cloudSynced: true,
+      delegate: found
+        ? {
+            delegateId: found.delegateId,
+            utrVerified: Boolean(found.utrVerified),
+            utrVerifiedAt: found.utrVerifiedAt,
+          }
+        : null,
+    });
     return;
   }
 
@@ -283,66 +214,36 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
       return;
     }
 
-    await upsertKvItem(KV_SUBMISSIONS_KEY, 'etims_submissions', 'trackingId', record);
+    const { conflict } = await insertKvItemIfNew(KV_SUBMISSIONS_KEY, 'etims_submissions', 'trackingId', record);
+    if (conflict) {
+      res.status(409).json({ success: false, message: 'Tracking ID already exists.' });
+      return;
+    }
     res.status(201).json({ success: true, cloudSynced: true, submission: record });
     return;
   }
 
   if (req.method === 'GET') {
     if (!provider) {
-      res.status(200).json({ success: true, cloudSynced: false, submissions: [] });
+      res.status(200).json({ success: true, cloudSynced: false, submission: null });
       return;
     }
 
     const trackingIdQuery = getQueryParam(req, 'trackingId');
-    if (trackingIdQuery) {
-      const all = await listKvArray(KV_SUBMISSIONS_KEY, 'etims_submissions');
-      const found = all.find((s) => s.trackingId === trackingIdQuery);
-      res.status(200).json({
-        success: true,
-        cloudSynced: true,
-        submission: found
-          ? { trackingId: found.trackingId, reviewStatus: found.reviewStatus || 'Submitted' }
-          : null,
-      });
+    if (!trackingIdQuery) {
+      res.status(400).json({ success: false, message: 'trackingId query parameter is required.' });
       return;
     }
 
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, message: 'Unauthorized Secretariat access.' });
-      return;
-    }
-
-    const submissions = await listKvArray(KV_SUBMISSIONS_KEY, 'etims_submissions');
-    res.status(200).json({ success: true, cloudSynced: true, submissions });
-    return;
-  }
-
-  if (req.method === 'PATCH') {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, message: 'Unauthorized Secretariat access.' });
-      return;
-    }
-
-    if (!provider) {
-      res.status(200).json({ success: true, cloudSynced: false });
-      return;
-    }
-
-    const { trackingId, reviewStatus } = req.body || {};
-    if (!trackingId || !['Submitted', 'Under Review', 'Accepted'].includes(reviewStatus)) {
-      res.status(400).json({ success: false, message: 'Valid trackingId and reviewStatus required.' });
-      return;
-    }
-
-    const updated = await patchKvItem(
-      KV_SUBMISSIONS_KEY,
-      'etims_submissions',
-      'trackingId',
-      String(trackingId).trim(),
-      { reviewStatus }
-    );
-    res.status(200).json({ success: true, cloudSynced: true, submission: updated });
+    const all = await listKvArray(KV_SUBMISSIONS_KEY, 'etims_submissions');
+    const found = all.find((s) => s.trackingId === trackingIdQuery);
+    res.status(200).json({
+      success: true,
+      cloudSynced: true,
+      submission: found
+        ? { trackingId: found.trackingId, reviewStatus: found.reviewStatus || 'Submitted' }
+        : null,
+    });
     return;
   }
 
@@ -352,10 +253,10 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
 export default async function handler(req: any, res: any) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, X-Admin-Secret'
+    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
   );
 
   if (req.method === 'OPTIONS') {
