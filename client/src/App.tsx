@@ -13,7 +13,6 @@ const SubmissionPage = lazy(() => import('./pages/SubmissionPage'));
 const RegistrationPage = lazy(() => import('./pages/RegistrationPage'));
 const VenuePage = lazy(() => import('./pages/VenuePage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
-const AdminPreviewPage = lazy(() => import('./pages/AdminPreviewPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 export default function App() {
@@ -32,8 +31,6 @@ export default function App() {
               <Route path="registration" element={<RegistrationPage />} />
               <Route path="venue" element={<VenuePage />} />
               <Route path="contact" element={<ContactPage />} />
-              <Route path="secretariat-desk" element={<AdminPreviewPage />} />
-              <Route path="admin-preview" element={<AdminPreviewPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

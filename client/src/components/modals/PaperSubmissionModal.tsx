@@ -189,6 +189,17 @@ export default function PaperSubmissionModal({
     } catch {
       // safe fallback
     }
+
+    // Sync manuscript metadata to Secretariat Cloud API
+    try {
+      await fetch('/api/contact?resource=submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(record),
+      });
+    } catch {
+      // graceful offline fallback
+    }
   };
 
   const copyTrackingId = () => {
