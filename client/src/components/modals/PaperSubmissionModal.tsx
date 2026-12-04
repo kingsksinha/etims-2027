@@ -105,8 +105,8 @@ export default function PaperSubmissionModal({
         setValidationError('Please upload a valid PDF or Word document (.pdf, .docx, .doc).');
         return;
       }
-      if (file.size > 25 * 1024 * 1024) {
-        setValidationError('File size exceeds the 25 MB limit.');
+      if (file.size > 3 * 1024 * 1024) {
+        setValidationError('File size exceeds the 3 MB cloud upload limit.');
         return;
       }
       setSelectedFile(file);
@@ -190,12 +190,31 @@ export default function PaperSubmissionModal({
       // safe fallback
     }
 
-    // Sync manuscript metadata to Secretariat Cloud API
+    // Sync manuscript metadata + file binary to Secretariat Cloud API
     try {
+      let fileData: string | undefined;
+      let fileMimeType: string | undefined;
+      if (selectedFile) {
+        fileMimeType = selectedFile.type || 'application/pdf';
+        fileData = await new Promise<string | undefined>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = typeof reader.result === 'string' ? reader.result : '';
+            const idx = res.indexOf('base64,');
+            resolve(idx >= 0 ? res.slice(idx + 7) : undefined);
+          };
+          reader.onerror = () => resolve(undefined);
+          reader.readAsDataURL(selectedFile);
+        });
+      }
+
       await fetch('/api/contact?resource=submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(record),
+        body: JSON.stringify({
+          ...record,
+          ...(fileData ? { fileData, fileMimeType } : {}),
+        }),
       });
     } catch {
       // graceful offline fallback

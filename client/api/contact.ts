@@ -193,6 +193,18 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
       return;
     }
 
+    const fileDataRaw = typeof body.fileData === 'string' ? body.fileData.trim() : '';
+    const cleanBase64 = fileDataRaw.includes('base64,')
+      ? fileDataRaw.split('base64,')[1] || ''
+      : fileDataRaw;
+    if (cleanBase64 && cleanBase64.length > 4_400_000) {
+      res.status(413).json({ success: false, message: 'Uploaded file exceeds the 3 MB limit.' });
+      return;
+    }
+
+    const fileName = String(body.fileName || `${trackingId}_Manuscript.pdf`).trim();
+    const fileMimeType = String(body.fileMimeType || 'application/pdf').trim();
+
     const record = {
       trackingId,
       authorName,
@@ -203,8 +215,9 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
       trackTitle: String(body.trackTitle || 'General Track').trim(),
       paperTitle,
       abstract: String(body.abstract || '').trim(),
-      fileName: String(body.fileName || `${trackingId}_Manuscript.pdf`).trim(),
+      fileName,
       fileSize: String(body.fileSize || 'PDF').trim(),
+      hasFile: Boolean(cleanBase64),
       submittedAt: String(body.submittedAt || new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })),
       reviewStatus: 'Submitted',
     };
@@ -219,6 +232,18 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
       res.status(409).json({ success: false, message: 'Tracking ID already exists.' });
       return;
     }
+
+    if (cleanBase64 && provider === 'kv') {
+      await kvRequest(`/set/${encodeURIComponent(`etims2027:file:${trackingId}`)}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          fileName,
+          fileMimeType,
+          fileData: cleanBase64,
+        }),
+      });
+    }
+
     res.status(201).json({ success: true, cloudSynced: true, submission: record });
     return;
   }
