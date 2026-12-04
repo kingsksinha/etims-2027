@@ -178,9 +178,6 @@ export default function PaperSubmissionModal({
       submittedAt: dateFormatted,
     };
 
-    setSubmittedRecord(record);
-    setSubmitting(false);
-
     try {
       const raw = JSON.parse(localStorage.getItem('etims_submissions') || '[]');
       const existing = Array.isArray(raw) ? raw : [];
@@ -190,11 +187,12 @@ export default function PaperSubmissionModal({
       // safe fallback
     }
 
-    // Sync manuscript metadata + file binary to Secretariat Cloud API
+    // Sync manuscript metadata + file binary to Secretariat Cloud API before completing
     try {
       let fileData: string | undefined;
       let fileMimeType: string | undefined;
       if (selectedFile) {
+        setStatusMessage('Uploading manuscript file to Secretariat Cloud...');
         fileMimeType = selectedFile.type || 'application/pdf';
         fileData = await new Promise<string | undefined>((resolve) => {
           const reader = new FileReader();
@@ -219,6 +217,9 @@ export default function PaperSubmissionModal({
     } catch {
       // graceful offline fallback
     }
+
+    setSubmittedRecord(record);
+    setSubmitting(false);
   };
 
   const copyTrackingId = () => {
