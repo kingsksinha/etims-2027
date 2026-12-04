@@ -102,7 +102,8 @@ function renderPassDocument(opts: {
     .ftr { background: #FAF8F5; border-top: 1px solid #E7E0D6; padding: 14px 26px; font-size: 11.5px; color: #57534E; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
     .actions { text-align: center; margin-top: 18px; }
     .btn { background: #7B1123; color: #fff; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
-    @media print { body { background: #fff; padding: 0; } .card { box-shadow: none; } .actions { display: none; } }
+    @page { size: A4; margin: 0; }
+    @media print { body { background: #fff; padding: 12mm; } .card { box-shadow: none; } .actions { display: none; } }
   </style>
 </head>
 <body>
