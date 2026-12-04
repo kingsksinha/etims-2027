@@ -16,6 +16,7 @@ import {
 import Container from '../components/common/Container';
 import PaperSubmissionModal from '../components/modals/PaperSubmissionModal';
 import TrackMatcherWidget from '../components/ui/TrackMatcherWidget';
+import { guardedFetch } from '../utils/apiGuard';
 import {
   SUBMISSION_GUIDELINES,
   REVIEW_AND_PUBLICATION,
@@ -83,7 +84,7 @@ export default function SubmissionPage() {
 
     const localMatch = recentSubmissions.find((s) => s.trackingId.toUpperCase() === query);
     try {
-      const res = await fetch(`/api/contact?resource=submissions&trackingId=${encodeURIComponent(query)}`);
+      const res = await guardedFetch(`/api/contact?resource=submissions&trackingId=${encodeURIComponent(query)}`);
       const data = await res.json().catch(() => null);
       if (data?.submission) {
         setTrackedRecord({

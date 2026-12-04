@@ -1,6 +1,50 @@
 const KV_DELEGATES_KEY = 'etims2027:delegates';
 const KV_SUBMISSIONS_KEY = 'etims2027:submissions';
 
+const RATE_LIMIT_MAP = new Map<string, { count: number; resetAt: number }>();
+const RATE_LIMITS: Record<string, number> = {
+  POST: 10,
+  GET: 60,
+  PATCH: 20,
+};
+
+function getClientIp(req: any): string {
+  const fwd = req.headers?.['x-forwarded-for'];
+  const first = Array.isArray(fwd) ? fwd[0] : typeof fwd === 'string' ? fwd.split(',')[0] : '';
+  return (first || req.socket?.remoteAddress || 'unknown').trim();
+}
+
+function checkRateLimit(req: any): { allowed: boolean; retryAfter: number } {
+  const method = String(req.method || 'GET').toUpperCase();
+  const limit = RATE_LIMITS[method] ?? 60;
+  const ip = getClientIp(req);
+  const key = `${ip}:${method}`;
+  const now = Date.now();
+  const windowMs = 60_000;
+
+  // Lazy cleanup of expired entries
+  if (RATE_LIMIT_MAP.size > 200) {
+    for (const [k, v] of RATE_LIMIT_MAP.entries()) {
+      if (now >= v.resetAt) RATE_LIMIT_MAP.delete(k);
+    }
+  }
+
+  const existing = RATE_LIMIT_MAP.get(key);
+  if (!existing || now >= existing.resetAt) {
+    RATE_LIMIT_MAP.set(key, { count: 1, resetAt: now + windowMs });
+    return { allowed: true, retryAfter: 0 };
+  }
+
+  if (existing.count >= limit) {
+    const retryAfter = Math.max(1, Math.ceil((existing.resetAt - now) / 1000));
+    console.warn('[api/contact rate-limit]', { ip, method, limit, retryAfter });
+    return { allowed: false, retryAfter };
+  }
+
+  existing.count += 1;
+  return { allowed: true, retryAfter: 0 };
+}
+
 function getQueryParam(req: any, key: string): string {
   const direct = req.query?.[key];
   if (typeof direct === 'string') return direct.trim();
@@ -294,6 +338,17 @@ export default async function handler(req: any, res: any) {
 
   if (req.method === 'OPTIONS') {
     res.status(200).end();
+    return;
+  }
+
+  const rate = checkRateLimit(req);
+  if (!rate.allowed) {
+    res.setHeader('Retry-After', String(rate.retryAfter));
+    res.status(429).json({
+      success: false,
+      message: 'Rate limit exceeded. Try again shortly.',
+      retryAfter: rate.retryAfter,
+    });
     return;
   }
 

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { CONVENOR, PROVISIONAL_TRACKS } from '../../utils/constants';
 import { printSubmissionPass } from '../../utils/printPass';
+import { guardedFetch } from '../../utils/apiGuard';
 
 interface PaperSubmissionModalProps {
   isOpen: boolean;
@@ -206,7 +207,7 @@ export default function PaperSubmissionModal({
         });
       }
 
-      await fetch('/api/contact?resource=submissions', {
+      await guardedFetch('/api/contact?resource=submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

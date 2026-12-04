@@ -4,6 +4,7 @@ import Container from '../components/common/Container';
 import DelegateRegistrationModal from '../components/modals/DelegateRegistrationModal';
 import { REGISTRATION_CATEGORIES, REGISTRATION_TERMS, CONVENOR } from '../utils/constants';
 import { printDelegatePass } from '../utils/printPass';
+import { guardedFetch } from '../utils/apiGuard';
 
 interface SavedDelegatePass {
   delegateId: string;
@@ -64,7 +65,7 @@ export default function RegistrationPage() {
         Promise.all(
           parsed.slice(0, 5).map(async (p: SavedDelegatePass) => {
             try {
-              const res = await fetch(`/api/contact?resource=registrations&delegateId=${encodeURIComponent(p.delegateId)}`);
+              const res = await guardedFetch(`/api/contact?resource=registrations&delegateId=${encodeURIComponent(p.delegateId)}`);
               if (!res.ok) return p;
               const data = await res.json();
               if (data?.cloudSynced && data.delegate) {

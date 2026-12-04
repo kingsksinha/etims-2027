@@ -25,6 +25,7 @@ import {
   CONVENOR,
 } from '../../utils/constants';
 import { printDelegatePass } from '../../utils/printPass';
+import { guardedFetch } from '../../utils/apiGuard';
 
 interface DelegateRegistrationModalProps {
   isOpen: boolean;
@@ -225,7 +226,7 @@ export default function DelegateRegistrationModal({
 
     // Sync to Secretariat Cloud API when configured (e.g., phone -> laptop Admin Panel)
     try {
-      await fetch('/api/contact?resource=registrations', {
+      await guardedFetch('/api/contact?resource=registrations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newRecord),
