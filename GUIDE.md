@@ -8,11 +8,11 @@ This guide covers how the **ETIMS 2027 Public Conference Website** (`etims-2027`
 
 The conference system is split into **two independent repositories** sharing **one Upstash Redis database**:
 
-* **Public Website (`etims-2027`):** Conference pages, track details, delegate registration, manuscript submission, and single-ID status lookup (`GET /api/contact?delegateId=...` or `?trackingId=...`).
-* **Standalone Admin Portal (`etims-2027-admin`):** Password-protected Secretariat & Finance Desk (`https://github.com/kingsksinha/etims-2027-admin`) for verifying UTRs, reviewing manuscripts, QR check-in, and CSV exports.
-* **Shared Database (Upstash Redis):** Stores `etims2027:delegates`, `etims2027:submissions`, and `etims2027:audit_log`.
+* **Public Website (`etims-2027`):** Conference pages, track details, delegate registration, manuscript submission (files up to 3 MB stored in `etims2027:file:<trackingId>`), and live single-ID status lookup (`GET /api/contact?delegateId=...` or `?trackingId=...`) synced with the Admin/Reviewer Portal.
+* **Standalone Admin & Reviewer Portal (`etims-2027-admin`):** Role-separated console (`https://github.com/kingsksinha/etims-2027-admin`) — Finance Admins verify UTRs & manage QR Check-In, while TPC Reviewers inspect abstracts/files & update review stages (`Submitted → Under Review → Accepted`).
+* **Shared Database (Upstash Redis):** Stores `etims2027:delegates`, `etims2027:submissions`, `etims2027:file:<trackingId>`, `etims2027:audit_log`, and `etims2027:reviewer_audit_log`.
 
-> **Security Note:** All admin-only routes (`GET`-all, `PATCH`, and `X-Admin-Secret`) were removed from the public site's `/api/contact` and `/api/registrations` endpoints. Public `POST` rejects duplicate `delegateId` / `trackingId` values with `409 Conflict`.
+> **Security & Quota Note:** All admin-only routes (`GET`-all, `PATCH`, and `X-Admin-Secret`) were removed from the public site's `/api/contact` and `/api/registrations` endpoints. Public `POST` rejects duplicate IDs with `409 Conflict`, enforces per-IP rate limiting (`429`), and uses `guardedFetch` (zero background polling).
 
 ---
 
