@@ -23,12 +23,15 @@ import {
   CONVENOR,
 } from '../utils/constants';
 
+type ReviewStatus = 'Submitted' | 'Under Review' | 'Accepted';
+
 interface SavedSubmission {
   trackingId: string;
   paperTitle: string;
   authorName: string;
   trackTitle: string;
   submittedAt: string;
+  reviewStatus?: ReviewStatus;
 }
 
 export default function SubmissionPage() {
@@ -347,7 +350,8 @@ export default function SubmissionPage() {
                   ))}
                 </div>
               </div>
-            )}
+              );
+            })()}
           </div>
         )}
 
@@ -604,8 +608,7 @@ export default function SubmissionPage() {
                         type="button"
                         onClick={() => {
                           setSearchTrackingId(sub.trackingId);
-                          setTrackedRecord(sub);
-                          setSearchError(null);
+                          lookupSubmission(sub.trackingId);
                         }}
                         className={`rounded-lg px-3 py-1.5 text-xs font-mono transition-all cursor-pointer border ${
                           trackedRecord?.trackingId === sub.trackingId
@@ -622,7 +625,10 @@ export default function SubmissionPage() {
             </div>
 
             {/* Live Progress Timeline (When Record Selected) */}
-            {trackedRecord && (
+            {trackedRecord && (() => {
+              const status: ReviewStatus = trackedRecord.reviewStatus || 'Submitted';
+              const stageNum = status === 'Accepted' ? 4 : status === 'Under Review' ? 3 : 1;
+              return (
               <div className="rounded-3xl border border-[#E7E0D6] bg-white p-6 sm:p-9 shadow-md space-y-6">
                 {/* Header Status Strip */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E0D6] pb-4">
@@ -631,8 +637,14 @@ export default function SubmissionPage() {
                       <span className="font-mono text-base sm:text-lg font-black text-[#7B1123]">
                         {trackedRecord.trackingId}
                       </span>
-                      <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[10px] font-mono font-bold text-emerald-800">
-                        ACTIVE INTAKE
+                      <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-mono font-bold ${
+                        status === 'Accepted'
+                          ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
+                          : status === 'Under Review'
+                          ? 'bg-amber-100 border-amber-300 text-amber-800'
+                          : 'bg-[#7B1123]/10 border-[#7B1123]/30 text-[#7B1123]'
+                      }`}>
+                        {status.toUpperCase()}
                       </span>
                     </div>
                     <h4 className="font-heading text-lg sm:text-xl font-bold text-[#1C1917] mt-1">
@@ -644,7 +656,7 @@ export default function SubmissionPage() {
                   </div>
 
                   <span className="rounded-xl border border-[#BF982E]/40 bg-[#FAF8F5] px-3.5 py-2 text-right font-mono text-xs text-[#7B1123] font-bold shrink-0">
-                    STATUS: STAGE 3 OF 4
+                    STATUS: STAGE {stageNum} OF 4
                   </span>
                 </div>
 
@@ -656,78 +668,152 @@ export default function SubmissionPage() {
 
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {/* Stage 1 */}
-                    <div className="rounded-2xl border border-emerald-300 bg-emerald-50/50 p-4 space-y-2">
+                    <div className={`rounded-2xl p-4 space-y-2 ${
+                      stageNum === 1
+                        ? 'border-2 border-[#BF982E] bg-[#FAF8F5] shadow-xs ring-1 ring-[#BF982E]/30'
+                        : 'border border-emerald-300 bg-emerald-50/50'
+                    }`}>
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono font-bold text-emerald-700 uppercase">
+                        <span className={`text-[10px] font-mono font-bold uppercase ${
+                          stageNum === 1 ? 'text-[#7B1123]' : 'text-emerald-700'
+                        }`}>
                           STAGE 01 // INTAKE
                         </span>
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        {stageNum === 1 ? (
+                          <Clock className="h-4 w-4 text-[#BF982E]" />
+                        ) : (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        )}
                       </div>
                       <h5 className="font-heading text-sm font-bold text-[#1C1917]">
                         Format & Scope Verification
                       </h5>
                       <p className="text-[11px] text-[#57534E]">
-                        Masked for double-blind compliance. Page limit and PDF formatting verified against IEEE template.
+                        {stageNum === 1
+                          ? 'Manuscript received by Secretariat Desk and queued for double-blind format screening.'
+                          : 'Masked for double-blind compliance. Page limit and formatting verified.'}
                       </p>
-                      <span className="inline-block rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-mono text-emerald-800 font-bold">
-                        PASSED
+                      <span className={`inline-block rounded px-2 py-0.5 text-[10px] font-mono font-bold ${
+                        stageNum === 1
+                          ? 'bg-[#BF982E]/20 text-[#7B1123]'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}>
+                        {stageNum === 1 ? 'RECEIVED' : 'PASSED'}
                       </span>
                     </div>
 
                     {/* Stage 2 */}
-                    <div className="rounded-2xl border border-emerald-300 bg-emerald-50/50 p-4 space-y-2">
+                    <div className={`rounded-2xl p-4 space-y-2 ${
+                      stageNum >= 3
+                        ? 'border border-emerald-300 bg-emerald-50/50'
+                        : 'border border-[#E7E0D6] bg-white opacity-80'
+                    }`}>
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono font-bold text-emerald-700 uppercase">
+                        <span className={`text-[10px] font-mono font-bold uppercase ${
+                          stageNum >= 3 ? 'text-emerald-700' : 'text-[#78716C]'
+                        }`}>
                           STAGE 02 // SCREENING
                         </span>
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        {stageNum >= 3 ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        ) : (
+                          <Clock className="h-4 w-4 text-[#78716C]" />
+                        )}
                       </div>
                       <h5 className="font-heading text-sm font-bold text-[#1C1917]">
                         Plagiarism & Similarity
                       </h5>
                       <p className="text-[11px] text-[#57534E]">
-                        Automated screening confirmed similarity index at <strong>7.4%</strong> (strictly below 15% tolerance).
+                        {stageNum >= 3
+                          ? 'Similarity screening cleared within the 15% tolerance threshold.'
+                          : 'Awaiting TPC plagiarism and similarity index verification.'}
                       </p>
-                      <span className="inline-block rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-mono text-emerald-800 font-bold">
-                        CLEARED (&lt;15%)
+                      <span className={`inline-block rounded px-2 py-0.5 text-[10px] font-mono font-bold ${
+                        stageNum >= 3
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-zinc-100 text-zinc-600'
+                      }`}>
+                        {stageNum >= 3 ? 'CLEARED (<15%)' : 'QUEUED'}
                       </span>
                     </div>
 
                     {/* Stage 3 */}
-                    <div className="rounded-2xl border-2 border-[#BF982E] bg-[#FAF8F5] p-4 space-y-2 shadow-xs ring-1 ring-[#BF982E]/30">
+                    <div className={`rounded-2xl p-4 space-y-2 ${
+                      stageNum === 4
+                        ? 'border border-emerald-300 bg-emerald-50/50'
+                        : stageNum === 3
+                        ? 'border-2 border-[#BF982E] bg-[#FAF8F5] shadow-xs ring-1 ring-[#BF982E]/30'
+                        : 'border border-[#E7E0D6] bg-white opacity-80'
+                    }`}>
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono font-bold text-[#7B1123] uppercase">
+                        <span className={`text-[10px] font-mono font-bold uppercase ${
+                          stageNum === 4
+                            ? 'text-emerald-700'
+                            : stageNum === 3
+                            ? 'text-[#7B1123]'
+                            : 'text-[#78716C]'
+                        }`}>
                           STAGE 03 // PEER REVIEW
                         </span>
-                        <Clock className="h-4 w-4 text-[#BF982E] animate-spin-slow" />
+                        {stageNum === 4 ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        ) : stageNum === 3 ? (
+                          <Clock className="h-4 w-4 text-[#BF982E] animate-spin-slow" />
+                        ) : (
+                          <Clock className="h-4 w-4 text-[#78716C]" />
+                        )}
                       </div>
                       <h5 className="font-heading text-sm font-bold text-[#1C1917]">
                         Double-Blind TPC Evaluation
                       </h5>
                       <p className="text-[11px] text-[#57534E]">
-                        Assigned to <strong>2 independent domain referees</strong>. Evaluating novelty, experimental rigor, and multidisciplinary clarity.
+                        {stageNum >= 3
+                          ? 'Assigned to independent domain referees evaluating novelty, rigor, and clarity.'
+                          : 'Will be assigned to domain referees once Stage 02 screening completes.'}
                       </p>
-                      <span className="inline-block rounded bg-[#BF982E]/20 text-[#7B1123] px-2 py-0.5 text-[10px] font-mono font-bold">
-                        IN PROGRESS
+                      <span className={`inline-block rounded px-2 py-0.5 text-[10px] font-mono font-bold ${
+                        stageNum === 4
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : stageNum === 3
+                          ? 'bg-[#BF982E]/20 text-[#7B1123]'
+                          : 'bg-zinc-100 text-zinc-600'
+                      }`}>
+                        {stageNum === 4 ? 'COMPLETED' : stageNum === 3 ? 'IN PROGRESS' : 'PENDING'}
                       </span>
                     </div>
 
                     {/* Stage 4 */}
-                    <div className="rounded-2xl border border-[#E7E0D6] bg-white p-4 space-y-2 opacity-80">
+                    <div className={`rounded-2xl p-4 space-y-2 ${
+                      stageNum === 4
+                        ? 'border-2 border-emerald-500 bg-emerald-50/70 shadow-xs'
+                        : 'border border-[#E7E0D6] bg-white opacity-80'
+                    }`}>
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono font-bold text-[#78716C] uppercase">
+                        <span className={`text-[10px] font-mono font-bold uppercase ${
+                          stageNum === 4 ? 'text-emerald-700' : 'text-[#78716C]'
+                        }`}>
                           STAGE 04 // DECISION
                         </span>
-                        <Calendar className="h-4 w-4 text-[#78716C]" />
+                        {stageNum === 4 ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        ) : (
+                          <Calendar className="h-4 w-4 text-[#78716C]" />
+                        )}
                       </div>
                       <h5 className="font-heading text-sm font-bold text-[#1C1917]">
                         Acceptance Notification
                       </h5>
                       <p className="text-[11px] text-[#57534E]">
-                        Review scores aggregated by Track Chair. Official decision letter and camera-ready instructions dispatched.
+                        {stageNum === 4
+                          ? 'Manuscript accepted by the Technical Program Committee! Proceed to Delegate Registration.'
+                          : 'Review scores aggregated by Track Chair. Official decision letter dispatched on completion.'}
                       </p>
-                      <span className="inline-block rounded bg-zinc-100 px-2 py-0.5 text-[10px] font-mono text-zinc-600 font-bold">
-                        TARGET: 30 JUNE 2027
+                      <span className={`inline-block rounded px-2 py-0.5 text-[10px] font-mono font-bold ${
+                        stageNum === 4
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-zinc-100 text-zinc-600'
+                      }`}>
+                        {stageNum === 4 ? 'ACCEPTED' : 'TARGET: 30 JUNE 2027'}
                       </span>
                     </div>
                   </div>
@@ -747,7 +833,8 @@ export default function SubmissionPage() {
                   </a>
                 </div>
               </div>
-            )}
+              );
+            })()}
           </div>
         )}
 

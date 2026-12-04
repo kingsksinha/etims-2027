@@ -261,12 +261,20 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
     }
 
     const all = await listKvArray(KV_SUBMISSIONS_KEY, 'etims_submissions');
-    const found = all.find((s) => s.trackingId === trackingIdQuery);
+    const qUpper = trackingIdQuery.toUpperCase();
+    const found = all.find((s) => String(s.trackingId || '').toUpperCase() === qUpper);
     res.status(200).json({
       success: true,
       cloudSynced: true,
       submission: found
-        ? { trackingId: found.trackingId, reviewStatus: found.reviewStatus || 'Submitted' }
+        ? {
+            trackingId: found.trackingId,
+            reviewStatus: found.reviewStatus || 'Submitted',
+            paperTitle: found.paperTitle,
+            trackTitle: found.trackTitle,
+            authorName: found.authorName,
+            submittedAt: found.submittedAt,
+          }
         : null,
     });
     return;
