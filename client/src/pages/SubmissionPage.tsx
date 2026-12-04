@@ -71,9 +71,8 @@ export default function SubmissionPage() {
     }
   }, [modalOpen]);
 
-  const handleTrackSearch = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const query = searchTrackingId.trim().toUpperCase();
+  const lookupSubmission = async (rawId: string) => {
+    const query = rawId.trim().toUpperCase();
     if (!query) {
       setSearchError('Please enter a tracking ID (e.g. ETIMS27-TR01-4921)');
       return;
@@ -82,26 +81,38 @@ export default function SubmissionPage() {
     setSearching(true);
     setSearchError(null);
 
-    setTimeout(() => {
-      setSearching(false);
-      // Check in stored submissions
-      const found = recentSubmissions.find((s) => s.trackingId.toUpperCase() === query);
-      if (found) {
-        setTrackedRecord(found);
-      } else if (query.startsWith('ETIMS27') || query.length >= 8) {
-        // Mock demo record for valid-looking tracking ID
+    const localMatch = recentSubmissions.find((s) => s.trackingId.toUpperCase() === query);
+    try {
+      const res = await fetch(`/api/contact?resource=submissions&trackingId=${encodeURIComponent(query)}`);
+      const data = await res.json().catch(() => null);
+      if (data?.submission) {
         setTrackedRecord({
-          trackingId: query,
-          paperTitle: 'Deep Neural Approaches in Multidisciplinary Engineering Systems',
-          authorName: 'Conference Author / Research Scholar',
-          trackTitle: 'Track 01: Computer Science and Artificial Intelligence',
-          submittedAt: new Date().toLocaleDateString('en-IN'),
+          trackingId: data.submission.trackingId,
+          paperTitle: data.submission.paperTitle || localMatch?.paperTitle || 'Submitted Manuscript',
+          authorName: data.submission.authorName || localMatch?.authorName || 'Corresponding Author',
+          trackTitle: data.submission.trackTitle || localMatch?.trackTitle || 'ETIMS 2027 Track',
+          submittedAt: data.submission.submittedAt || localMatch?.submittedAt || '',
+          reviewStatus: (data.submission.reviewStatus as ReviewStatus) || 'Submitted',
         });
-      } else {
-        setSearchError('No manuscript found matching this tracking ID. Please verify and retry.');
-        setTrackedRecord(null);
+        setSearching(false);
+        return;
       }
-    }, 450);
+    } catch {
+      // fall through to local cache
+    }
+
+    if (localMatch) {
+      setTrackedRecord({ ...localMatch, reviewStatus: localMatch.reviewStatus || 'Submitted' });
+    } else {
+      setSearchError('No manuscript found matching this tracking ID. Please verify and retry.');
+      setTrackedRecord(null);
+    }
+    setSearching(false);
+  };
+
+  const handleTrackSearch = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    lookupSubmission(searchTrackingId);
   };
 
   const handleSampleTrack = () => {
@@ -114,6 +125,7 @@ export default function SubmissionPage() {
       authorName: 'Dr. Priya Sharma & Co-Authors',
       trackTitle: 'Track 01: Computer Science and Artificial Intelligence',
       submittedAt: '19/11/2026, 8:45 PM IST',
+      reviewStatus: 'Under Review',
     });
     setActiveTab('status');
   };
@@ -350,8 +362,7 @@ export default function SubmissionPage() {
                   ))}
                 </div>
               </div>
-              );
-            })()}
+            )}
           </div>
         )}
 
