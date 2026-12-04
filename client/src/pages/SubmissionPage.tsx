@@ -98,8 +98,30 @@ export default function SubmissionPage() {
         setSearching(false);
         return;
       }
+
+      // If cloud is connected and explicitly returned null, remove stale deleted record from localStorage
+      if (data?.cloudSynced && data.submission === null) {
+        setRecentSubmissions((prev) => prev.filter((s) => s.trackingId.toUpperCase() !== query));
+        try {
+          for (const key of ['etims_submissions', 'etims2027_submissions']) {
+            const raw = JSON.parse(localStorage.getItem(key) || '[]');
+            if (Array.isArray(raw)) {
+              localStorage.setItem(
+                key,
+                JSON.stringify(raw.filter((s: SavedSubmission) => String(s?.trackingId || '').toUpperCase() !== query))
+              );
+            }
+          }
+        } catch {
+          // ignore storage errors
+        }
+        setSearchError('No manuscript found matching this tracking ID (it may have been removed).');
+        setTrackedRecord(null);
+        setSearching(false);
+        return;
+      }
     } catch {
-      // fall through to local cache
+      // fall through to local cache only when offline
     }
 
     if (localMatch) {
