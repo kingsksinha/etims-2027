@@ -11,13 +11,20 @@ function hasKvConfig(): boolean {
   return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
 }
 
+function isDemoMode(): boolean {
+  const flag = process.env.OTP_DEMO_MODE?.trim().toLowerCase();
+  if (flag === 'true') return true;
+  if (flag === 'false') return false;
+  return !process.env.RESEND_API_KEY?.trim();
+}
+
 function getOtpPepper(): string {
   const pepper = process.env.OTP_PEPPER?.trim();
   if (pepper) return pepper;
-  if (isProductionEnv()) {
+  if (isProductionEnv() && !isDemoMode()) {
     throw new Error('OTP_PEPPER environment variable is required in production.');
   }
-  return 'etims2027-local-dev-otp-pepper-change-in-vercel';
+  return 'etims2027-demo-otp-pepper-set-OTP_PEPPER-for-prod';
 }
 
 function getClientIp(req: any): string {
@@ -270,8 +277,9 @@ export default async function handler(req: any, res: any) {
         return;
       }
 
+      const demoMode = isDemoMode();
       const resendKey = process.env.RESEND_API_KEY?.trim();
-      if (!resendKey && isProductionEnv()) {
+      if (!demoMode && !resendKey && isProductionEnv()) {
         res.status(503).json({
           success: false,
           message: 'Verification service unavailable. Contact secretariat.',
@@ -291,6 +299,17 @@ export default async function handler(req: any, res: any) {
         },
         300
       );
+
+      if (demoMode) {
+        res.status(200).json({
+          success: true,
+          expiresIn: 300,
+          cooldown: 30,
+          demoMode: true,
+          demoOtp: otp,
+        });
+        return;
+      }
 
       if (!resendKey) {
         console.info(`[DEV OTP] ${email} -> ${otp}`);

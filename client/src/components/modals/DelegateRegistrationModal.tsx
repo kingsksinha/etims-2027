@@ -121,6 +121,7 @@ export default function DelegateRegistrationModal({
   const [resendsUsed, setResendsUsed] = useState(0);
   const [verificationToken, setVerificationToken] = useState('');
   const [verifiedEmail, setVerifiedEmail] = useState('');
+  const [demoOtp, setDemoOtp] = useState<string | null>(null);
 
   // Step 3 Payment & Submission state
   const [paymentMode, setPaymentMode] = useState<'upi' | 'neft' | 'desk'>('upi');
@@ -256,6 +257,7 @@ export default function DelegateRegistrationModal({
 
       setOtpDigits(['', '', '', '', '', '']);
       setOtpLocked(false);
+      setDemoOtp(data?.demoMode && data?.demoOtp ? String(data.demoOtp) : null);
       setOtpExpiresSec(typeof data?.expiresIn === 'number' ? data.expiresIn : 300);
       setCooldownSec(typeof data?.cooldown === 'number' ? data.cooldown : 30);
       if (isResend) setResendsUsed((n) => n + 1);
@@ -900,6 +902,37 @@ export default function DelegateRegistrationModal({
                       </span>
                     </p>
                   </div>
+
+                  {demoOtp && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-[#BF982E]/50 bg-[#BF982E]/10 px-4 py-3 text-xs">
+                      <div className="space-y-0.5">
+                        <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7B1123]">
+                          Demo Simulation Active
+                        </p>
+                        <p className="text-[#44403C]">
+                          Simulated OTP code:{' '}
+                          <span className="font-mono text-sm font-black tracking-widest text-[#1C1917]">
+                            {demoOtp}
+                          </span>
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={otpVerifying || otpLocked || otpExpiresSec === 0}
+                        onClick={() => {
+                          const chars = demoOtp.slice(0, 6).split('');
+                          if (chars.length === 6) {
+                            setOtpDigits(chars);
+                            setOtpError(null);
+                            void submitVerifyOtp(demoOtp);
+                          }
+                        }}
+                        className="shrink-0 rounded-lg bg-[#7B1123] hover:bg-[#5C1324] px-3 py-1.5 font-mono text-[11px] font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        Auto-fill & Verify
+                      </button>
+                    </div>
+                  )}
 
                   {otpError && (
                     <div
