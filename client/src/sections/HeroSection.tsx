@@ -75,7 +75,7 @@ export default function HeroSection() {
     <section
       ref={heroRef}
       onMouseMove={handleMouseMove}
-      className="relative min-h-[88vh] flex items-center overflow-hidden bg-[#FAF8F5] pt-8 pb-14 sm:pt-12 sm:pb-20 lg:pt-14 lg:pb-22 border-b border-[#E7E0D6]"
+      className="relative lg:min-h-[88vh] flex items-center overflow-hidden bg-[#FAF8F5] pt-5 pb-10 sm:pt-12 sm:pb-20 lg:pt-14 lg:pb-22 border-b border-[#E7E0D6]"
     >
       {/* Animated Gradient Mesh (3-4% opacity maroon/gold/cream + desktop mouse parallax) */}
       <div
@@ -236,7 +236,7 @@ export default function HeroSection() {
             </motion.div>
 
             {/* Prominent Action CTAs (3D Elevated Cards + Spring Micro-Interaction) */}
-            <div className="mt-7 flex flex-wrap items-center gap-3 w-full sm:w-auto">
+            <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
               <motion.button
                 type="button"
                 whileTap={shouldReduceMotion ? undefined : { scale: 1.02 }}
@@ -310,12 +310,12 @@ export default function HeroSection() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/40 pointer-events-none" />
 
                 {/* Top Badge: Physical Summit & Campus Tag */}
-                <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 pointer-events-none">
-                  <span className="inline-flex items-center gap-1.5 bg-black/60 backdrop-blur-sm text-white border border-white/10 shadow-md px-3 py-1 rounded-full text-[10px] font-bold tracking-wider">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                    <span>NSIT CAMPUS &bull; BIHTA, PATNA</span>
+                <div className="absolute top-3 left-3 right-3 sm:top-3.5 sm:left-3.5 sm:right-3.5 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
+                  <span className="inline-flex items-center gap-1.5 bg-black/60 backdrop-blur-sm text-white border border-white/10 shadow-md px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider">
+                    <span className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                    <span>NSIT CAMPUS &bull; BIHTA</span>
                   </span>
-                  <span className="bg-black/60 backdrop-blur-sm text-white border border-white/10 shadow-md px-3 py-1 rounded-full text-[10px] font-bold tracking-wider shrink-0">
+                  <span className="bg-black/60 backdrop-blur-sm text-white border border-white/10 shadow-md px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider shrink-0">
                     PHYSICAL SUMMIT
                   </span>
                 </div>
@@ -340,7 +340,7 @@ export default function HeroSection() {
 
               {/* Embedded Glassmorphism Countdown Panel */}
               <div className="w-full rounded-2xl bg-[#FAF8F5]/90 backdrop-blur-md border border-white/20 p-3.5 sm:p-4 text-center shadow-inner">
-                <div className="flex items-center justify-between mb-2.5 border-b border-[#E7E0D6]/80 pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-1 mb-2.5 border-b border-[#E7E0D6]/80 pb-2">
                   <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-[#7B1123] font-bold">
                     Conference Inauguration Countdown
                   </span>

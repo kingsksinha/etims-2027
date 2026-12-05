@@ -91,9 +91,9 @@ export default function TrackShowcase() {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   return (
-    <section aria-label="Research Tracks Showcase" className="relative py-16 sm:py-22 bg-[#FAF8F5]">
+    <section aria-label="Research Tracks Showcase" className="relative py-10 sm:py-22 bg-[#FAF8F5]">
       <Container>
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-10">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BF982E]/50 bg-white px-3.5 py-1 text-[11px] font-mono font-bold text-[#7B1123] shadow-xs mb-3">
               <Sparkles className="h-3.5 w-3.5 text-[#BF982E]" />
@@ -114,8 +114,8 @@ export default function TrackShowcase() {
           </button>
         </div>
 
-        {/* Mobile horizontal scroll-snap; Desktop staggered masonry grid */}
-        <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto sm:overflow-visible snap-x snap-mandatory pb-4 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0">
+        {/* Responsive grid: 1-col auto-fit on phones, 2-col tablet, 4-col staggered masonry on desktop */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
           {tracks.map((track, idx) => {
             const isHovered = hoveredId === track.id;
             const badge = TRACK_BADGES[track.code];
@@ -143,7 +143,7 @@ export default function TrackShowcase() {
                 style={{
                   backgroundColor: isHovered ? `${track.color}14` : '#FFFFFF',
                 }}
-                className={`snap-start shrink-0 w-[82vw] sm:w-auto group relative flex flex-col justify-between rounded-3xl border border-[#E7E0D6] hover:border-[#7B1123]/40 p-5 shadow-xs hover:shadow-lg transition-all duration-300 cursor-pointer ${staggerClass}`}
+                className={`w-full group relative flex flex-col justify-between rounded-2xl sm:rounded-3xl border border-[#E7E0D6] hover:border-[#7B1123]/40 p-4 sm:p-5 shadow-xs hover:shadow-lg transition-all duration-300 cursor-pointer ${staggerClass}`}
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
@@ -177,10 +177,10 @@ export default function TrackShowcase() {
 
                   <p className="text-xs text-[#57534E] leading-relaxed">{track.tagline}</p>
 
-                  {/* Expanded topics on hover / focus (always accessible) */}
+                  {/* Expanded topics on desktop hover */}
                   <div
-                    className={`overflow-hidden transition-all duration-300 ${
-                      isHovered ? 'max-h-40 opacity-100 pt-1' : 'max-h-0 sm:max-h-0 opacity-0'
+                    className={`hidden sm:block overflow-hidden transition-all duration-300 ${
+                      isHovered ? 'max-h-40 opacity-100 pt-1' : 'max-h-0 opacity-0'
                     }`}
                   >
                     <div className="flex flex-wrap gap-1 pt-2 border-t border-[#E7E0D6]">
@@ -196,7 +196,7 @@ export default function TrackShowcase() {
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-[#E7E0D6] flex items-center justify-between text-xs font-bold text-[#7B1123] min-h-[36px]">
+                <div className="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-[#E7E0D6] flex items-center justify-between text-xs font-bold text-[#7B1123] min-h-[36px]">
                   <span>Submit to {track.code}</span>
                   <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
                 </div>

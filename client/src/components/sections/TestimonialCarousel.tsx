@@ -52,7 +52,7 @@ export default function TestimonialCarousel() {
   return (
     <section
       aria-label="Organizing Leadership Perspectives"
-      className="py-14 sm:py-18 bg-white border-b border-[#E7E0D6]"
+      className="py-10 sm:py-18 bg-white border-b border-[#E7E0D6]"
     >
       <Container>
         <div
@@ -66,9 +66,9 @@ export default function TestimonialCarousel() {
             else if (dx < -40) handleNext();
             setTouchStartX(null);
           }}
-          className="relative max-w-4xl mx-auto rounded-3xl border border-[#E7E0D6] bg-[#FAF8F5] p-6 sm:p-10 shadow-sm"
+          className="relative max-w-4xl mx-auto rounded-2xl sm:rounded-3xl border border-[#E7E0D6] bg-[#FAF8F5] p-4 sm:p-10 shadow-sm"
         >
-          <div className="flex items-center justify-between gap-4 mb-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 mb-4 sm:mb-5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7B1123]/10 border border-[#7B1123]/20 px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#7B1123]">
               <Quote className="h-3 w-3" />
               <span>Leadership &amp; Academic Perspectives</span>

@@ -121,7 +121,7 @@ export default function HomePage() {
       <TrackShowcase />
       <WaveDivider />
 
-      <section className="relative py-16 sm:py-24 bg-[#FAF8F5] border-b border-[#E7E0D6] overflow-hidden">
+      <section className="relative py-10 sm:py-24 bg-[#FAF8F5] border-b border-[#E7E0D6] overflow-hidden">
         <div className="pointer-events-none absolute top-16 -right-36 h-96 w-96 rounded-full bg-[#BF982E]/10 blur-[140px]" />
         <div className="pointer-events-none absolute bottom-16 -left-36 h-96 w-96 rounded-full bg-[#7B1123]/8 blur-[140px]" />
         <Container className="relative z-10">
@@ -136,7 +136,7 @@ export default function HomePage() {
             <p className="mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
               Preview tracks, deadlines, registration tariffs, and submission guidelines below, or open any dedicated section directly.
             </p>
-            <div className="mt-8 inline-flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-[#E7E0D6] bg-white p-1.5 shadow-xs max-w-4xl">
+            <div className="mt-6 sm:mt-8 grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-[#E7E0D6] bg-white p-1.5 shadow-xs w-full sm:w-auto max-w-4xl">
               {TAB_NAV_ITEMS.filter((t) => t.id !== 'home').map((tab) => (
                 <button
                   key={tab.id}
@@ -165,7 +165,7 @@ export default function HomePage() {
             <AnimatePresence mode="wait">{tabContent[activeTab]}</AnimatePresence>
           </motion.div>
 
-          <div className="mt-12 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 sm:mt-12 grid gap-3 sm:gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             {TAB_NAV_ITEMS.filter((t) => t.id !== 'home').map((item, idx) => (
               <button
                 key={item.id}
