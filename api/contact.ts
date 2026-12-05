@@ -184,6 +184,31 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       return;
     }
 
+    const ALLOWED_PROOF_MIMES = new Set([
+      'image/png',
+      'image/jpeg',
+      'image/jpg',
+      'image/webp',
+      'application/pdf',
+    ]);
+    const proofBase64 =
+      typeof body.paymentProofData === 'string' ? body.paymentProofData.trim() : '';
+    const proofMime =
+      typeof body.paymentProofMimeType === 'string' ? body.paymentProofMimeType.trim().toLowerCase() : '';
+    const proofName =
+      typeof body.paymentProofName === 'string' ? body.paymentProofName.trim().slice(0, 120) : '';
+
+    if (proofBase64) {
+      if (!ALLOWED_PROOF_MIMES.has(proofMime)) {
+        res.status(400).json({ success: false, message: 'Unsupported payment proof file type.' });
+        return;
+      }
+      if (proofBase64.length > 2_800_000) {
+        res.status(413).json({ success: false, message: 'Payment proof exceeds 2 MB limit.' });
+        return;
+      }
+    }
+
     const record = {
       delegateId,
       fullName,
@@ -196,6 +221,9 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       presentationType: String(body.presentationType || ''),
       paymentMode: String(body.paymentMode || ''),
       utrNumber: utrRaw,
+      hasPaymentProof: Boolean(proofBase64),
+      paymentProofName: proofBase64 ? proofName || 'payment-proof' : undefined,
+      submittedIp: getClientIp(req),
       registeredAt: String(body.registeredAt || new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })),
       utrVerified: false,
       emailVerified: true,
@@ -212,6 +240,19 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       res.status(409).json({ success: false, message: 'Delegate ID already exists.' });
       return;
     }
+
+    if (proofBase64 && provider === 'kv') {
+      await kvRequest(`/set/${encodeURIComponent(`etims2027:payment_proof:${delegateId}`)}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          fileName: proofName || `${delegateId}-proof`,
+          fileMimeType: proofMime,
+          fileData: proofBase64,
+          uploadedAt: new Date().toISOString(),
+        }),
+      });
+    }
+
     res.status(201).json({ success: true, cloudSynced: true, delegate: record });
     return;
   }

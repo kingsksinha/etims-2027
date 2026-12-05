@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   ArrowLeft,
   Clock,
+  Upload,
 } from 'lucide-react';
 import {
   REGISTRATION_CATEGORIES as DEFAULT_REGISTRATION_CATEGORIES,
@@ -128,6 +129,11 @@ export default function DelegateRegistrationModal({
   // Step 3 Payment & Submission state
   const [paymentMode, setPaymentMode] = useState<'upi' | 'neft' | 'desk'>('upi');
   const [utrNumber, setUtrNumber] = useState('');
+  const [paymentProof, setPaymentProof] = useState<{
+    name: string;
+    mimeType: string;
+    dataUrl: string;
+  } | null>(null);
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [termsAgreed, setTermsAgreed] = useState(false);
 
@@ -219,6 +225,28 @@ export default function DelegateRegistrationModal({
     navigator.clipboard.writeText(ETIMS_UPI_ID);
     setCopiedUpi(true);
     setTimeout(() => setCopiedUpi(false), 2000);
+  };
+
+  const handlePaymentProofChange = (file: File | undefined) => {
+    if (!file) return;
+    setValidationError(null);
+    const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'application/pdf'];
+    if (!allowed.includes(file.type)) {
+      setValidationError('Payment proof must be a PNG, JPG, WebP image or PDF.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setValidationError('Payment proof file must be 2 MB or smaller.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (result) {
+        setPaymentProof({ name: file.name, mimeType: file.type, dataUrl: result });
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const triggerSendOtp = async (isResend = false) => {
@@ -412,6 +440,13 @@ export default function DelegateRegistrationModal({
           ...newRecord,
           emailVerificationToken: verificationToken,
           verifiedEmail: verifiedEmail || email.trim().toLowerCase(),
+          ...(paymentMode !== 'desk' && paymentProof
+            ? {
+                paymentProofName: paymentProof.name,
+                paymentProofMimeType: paymentProof.mimeType,
+                paymentProofData: paymentProof.dataUrl.split(',')[1] || '',
+              }
+            : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -516,6 +551,7 @@ export default function DelegateRegistrationModal({
     setPhone('');
     setInstitution('');
     setUtrNumber('');
+    setPaymentProof(null);
     setTermsAgreed(false);
     setOtpDigits(['', '', '', '', '', '']);
     setVerificationToken('');
@@ -1170,6 +1206,60 @@ export default function DelegateRegistrationModal({
                           placeholder={paymentMode === 'upi' ? 'e.g. 432819045612' : 'e.g. SBIN26327891'}
                           className="w-full rounded-xl border border-[#E7E0D6] bg-white px-3.5 py-2 font-mono text-xs font-bold tracking-wider text-[#1C1917] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:outline-none"
                         />
+                      </div>
+
+                      <div className="pt-2 border-t border-[#E7E0D6] space-y-2">
+                        <div className="flex items-center justify-between">
+                          <label className="block text-[11px] font-mono font-bold text-[#1C1917]">
+                            Payment / SMS Screenshot (Optional, Recommended)
+                          </label>
+                          <span className="text-[10px] font-mono text-[#78716C]">
+                            JPG, PNG, WebP or PDF &bull; Max 2 MB
+                          </span>
+                        </div>
+                        {!paymentProof ? (
+                          <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#BF982E]/60 bg-white hover:border-[#7B1123] px-3.5 py-2.5 text-xs font-semibold text-[#57534E] cursor-pointer transition-colors">
+                            <Upload className="h-3.5 w-3.5 text-[#7B1123]" />
+                            <span>Attach UPI / Bank SMS Screenshot</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,application/pdf"
+                              className="hidden"
+                              onChange={(e) => {
+                                handlePaymentProofChange(e.target.files?.[0]);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        ) : (
+                          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {paymentProof.mimeType.startsWith('image/') && (
+                                <img
+                                  src={paymentProof.dataUrl}
+                                  alt="Payment proof preview"
+                                  className="h-9 w-9 rounded-lg object-cover border border-emerald-200 shrink-0"
+                                />
+                              )}
+                              <div className="min-w-0">
+                                <span className="font-bold text-emerald-950 block truncate">
+                                  {paymentProof.name}
+                                </span>
+                                <span className="text-[10px] font-mono text-emerald-700">
+                                  Attached for Finance Desk verification
+                                </span>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setPaymentProof(null)}
+                              className="rounded-lg p-1 text-emerald-800 hover:bg-emerald-100 cursor-pointer shrink-0"
+                              aria-label="Remove payment screenshot"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
