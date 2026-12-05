@@ -15,6 +15,8 @@ import {
   Mail,
   Phone,
   Printer,
+  Clock,
+  ArrowLeft,
 } from 'lucide-react';
 import { CONVENOR, PROVISIONAL_TRACKS } from '../../utils/constants';
 import { printSubmissionPass } from '../../utils/printPass';
@@ -62,6 +64,18 @@ export default function PaperSubmissionModal({
   const [copied, setCopied] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
 
+  const [step, setStep] = useState<1 | 2>(1);
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [otpLocked, setOtpLocked] = useState(false);
+  const [otpExpiresSec, setOtpExpiresSec] = useState(300);
+  const [cooldownSec, setCooldownSec] = useState(0);
+  const [resendsUsed, setResendsUsed] = useState(0);
+  const [demoOtp, setDemoOtp] = useState<string | null>(null);
+  const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Prevent background scroll bleed & allow Escape key close when modal is active
@@ -89,6 +103,16 @@ export default function PaperSubmissionModal({
     }
   }, [defaultTrackId]);
 
+  // OTP countdown & cooldown timers
+  useEffect(() => {
+    if (!isOpen || step !== 2) return;
+    const t = window.setInterval(() => {
+      setOtpExpiresSec((prev) => (prev > 0 ? prev - 1 : 0));
+      setCooldownSec((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [isOpen, step]);
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -115,37 +139,70 @@ export default function PaperSubmissionModal({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const sendSubmissionOtp = async (isResend = false) => {
     setValidationError(null);
+    setOtpError(null);
+    const cleanEmail = email.trim().toLowerCase();
 
-    if (!authorName.trim() || !email.trim() || !paperTitle.trim() || !abstract.trim()) {
+    if (!authorName.trim() || !cleanEmail || !paperTitle.trim() || !abstract.trim()) {
       setValidationError('Please complete all required fields.');
       return;
     }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setValidationError('Please enter a valid corresponding email address.');
       return;
     }
-
     if (!plagiarismAgreed) {
       setValidationError('Please accept the academic integrity & similarity confirmation.');
       return;
     }
+    if (isResend && resendsUsed >= 3) {
+      setOtpError(`Maximum resend limit reached. Contact ${CONVENOR.email}.`);
+      return;
+    }
 
+    setOtpSending(true);
+    try {
+      const res = await guardedFetch('/api/otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send', email: cleanEmail }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const retrySec = typeof data?.retryAfter === 'number' ? data.retryAfter : 0;
+        if (retrySec > 0) setCooldownSec(retrySec);
+        const msg = data?.message || 'Unable to send verification code.';
+        if (isResend) setOtpError(msg);
+        else setValidationError(msg);
+        return;
+      }
+      setOtpDigits(['', '', '', '', '', '']);
+      setOtpLocked(false);
+      setDemoOtp(data?.demoMode && data?.demoOtp ? String(data.demoOtp) : null);
+      setOtpExpiresSec(typeof data?.expiresIn === 'number' ? data.expiresIn : 300);
+      setCooldownSec(typeof data?.cooldown === 'number' ? data.cooldown : 30);
+      if (isResend) setResendsUsed((n) => n + 1);
+      setStep(2);
+      window.setTimeout(() => otpInputRefs.current[0]?.focus(), 80);
+    } catch {
+      const msg = `Unable to reach verification service. Please contact ${CONVENOR.email}.`;
+      if (isResend) setOtpError(msg);
+      else setValidationError(msg);
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const handleStep1Submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void sendSubmissionOtp(false);
+  };
+
+  const finalizeSubmission = async (verificationToken: string, verifiedEmail: string) => {
     setSubmitting(true);
-    setStatusMessage('Validating manuscript parameters...');
-
-    await new Promise((r) => setTimeout(r, 500));
     setStatusMessage('Securing manuscript for double-blind peer review...');
 
-    await new Promise((r) => setTimeout(r, 500));
-    setStatusMessage('Registering submission with ETIMS 2027 Secretariat Desk...');
-
-    await new Promise((r) => setTimeout(r, 600));
-
-    // Generate tracking reference ID
     const randomDigits = Math.floor(1000 + Math.random() * 9000);
     const trackCode = trackId.replace('track-', 'TR0');
     const trackingId = `ETIMS27-${trackCode}-${randomDigits}`;
@@ -167,7 +224,7 @@ export default function PaperSubmissionModal({
     const record: SubmittedPaperRecord = {
       trackingId,
       authorName: authorName.trim(),
-      email: email.trim(),
+      email: verifiedEmail,
       phone: phone.trim() || 'Not Provided',
       institution: institution.trim() || 'Independent Researcher',
       trackId,
@@ -179,16 +236,6 @@ export default function PaperSubmissionModal({
       submittedAt: dateFormatted,
     };
 
-    try {
-      const raw = JSON.parse(localStorage.getItem('etims_submissions') || '[]');
-      const existing = Array.isArray(raw) ? raw : [];
-      existing.unshift(record);
-      localStorage.setItem('etims_submissions', JSON.stringify(existing));
-    } catch {
-      // safe fallback
-    }
-
-    // Sync manuscript metadata + file binary to Secretariat Cloud API before completing
     try {
       let fileData: string | undefined;
       let fileMimeType: string | undefined;
@@ -207,20 +254,108 @@ export default function PaperSubmissionModal({
         });
       }
 
-      await guardedFetch('/api/contact?resource=submissions', {
+      const res = await guardedFetch('/api/contact?resource=submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...record,
+          verifiedEmail,
+          emailVerificationToken: verificationToken,
           ...(fileData ? { fileData, fileMimeType } : {}),
         }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setOtpError(data?.message || 'Submission failed. Please try again.');
+        setSubmitting(false);
+        return;
+      }
     } catch {
-      // graceful offline fallback
+      setOtpError('Unable to reach Secretariat server. Please try again.');
+      setSubmitting(false);
+      return;
+    }
+
+    try {
+      const raw = JSON.parse(localStorage.getItem('etims_submissions') || '[]');
+      const existing = Array.isArray(raw) ? raw : [];
+      existing.unshift(record);
+      localStorage.setItem('etims_submissions', JSON.stringify(existing));
+    } catch {
+      // safe fallback
     }
 
     setSubmittedRecord(record);
     setSubmitting(false);
+  };
+
+  const verifyAndSubmitOtp = async (code: string) => {
+    if (otpLocked || otpVerifying || submitting || code.length !== 6) return;
+    const cleanEmail = email.trim().toLowerCase();
+    setOtpError(null);
+    setOtpVerifying(true);
+    try {
+      const res = await guardedFetch('/api/otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', email: cleanEmail, otp: code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (data?.code === 'TOO_MANY_ATTEMPTS') {
+          setOtpLocked(true);
+          setOtpError(`Too many incorrect attempts. Request a new code or contact ${CONVENOR.email}.`);
+        } else if (data?.code === 'EXPIRED') {
+          setOtpExpiresSec(0);
+          setOtpError('Code expired. Please request a new verification code.');
+        } else {
+          setOtpError(data?.message || 'Invalid verification code.');
+        }
+        setOtpDigits(['', '', '', '', '', '']);
+        otpInputRefs.current[0]?.focus();
+        setOtpVerifying(false);
+        return;
+      }
+      setOtpVerifying(false);
+      await finalizeSubmission(String(data.verificationToken || ''), cleanEmail);
+    } catch {
+      setOtpError('Verification failed due to network error. Please try again.');
+      setOtpVerifying(false);
+    }
+  };
+
+  const handleOtpDigitChange = (idx: number, raw: string) => {
+    const digit = raw.replace(/\D/g, '').slice(-1);
+    const next = [...otpDigits];
+    next[idx] = digit;
+    setOtpDigits(next);
+    setOtpError(null);
+    if (digit && idx < 5) otpInputRefs.current[idx + 1]?.focus();
+    const joined = next.join('');
+    if (joined.length === 6 && next.every((d) => d.length === 1)) {
+      void verifyAndSubmitOtp(joined);
+    }
+  };
+
+  const handleOtpKeyDown = (idx: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otpDigits[idx] && idx > 0) {
+      otpInputRefs.current[idx - 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
+    const next = ['', '', '', '', '', ''];
+    for (let i = 0; i < pasted.length; i += 1) next[i] = pasted[i];
+    setOtpDigits(next);
+    setOtpError(null);
+    if (pasted.length === 6) {
+      void verifyAndSubmitOtp(pasted);
+    } else {
+      otpInputRefs.current[pasted.length]?.focus();
+    }
   };
 
   const copyTrackingId = () => {
@@ -280,6 +415,7 @@ Official Website: https://etims2027.nsiterp.in
 
   const resetForm = () => {
     setSubmittedRecord(null);
+    setStep(1);
     setAuthorName('');
     setEmail('');
     setPhone('');
@@ -288,6 +424,12 @@ Official Website: https://etims2027.nsiterp.in
     setAbstract('');
     setSelectedFile(null);
     setPlagiarismAgreed(false);
+    setOtpDigits(['', '', '', '', '', '']);
+    setOtpError(null);
+    setOtpLocked(false);
+    setDemoOtp(null);
+    setCooldownSec(0);
+    setResendsUsed(0);
     setValidationError(null);
   };
 
@@ -439,9 +581,126 @@ Official Website: https://etims2027.nsiterp.in
                   </button>
                 </div>
               </motion.div>
+            ) : step === 2 ? (
+              /* STEP 2: EMAIL OTP VERIFICATION */
+              <div className="space-y-4 py-2">
+                <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-5 text-center space-y-2">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#7B1123]/10 text-[#7B1123] border border-[#7B1123]/25">
+                    <Mail className="h-5 w-5" />
+                  </div>
+                  <p className="text-sm font-bold text-[#1C1917]">
+                    We sent a 6-digit verification code to{' '}
+                    <span className="text-[#7B1123] break-all">{email.trim().toLowerCase()}</span>
+                  </p>
+                  <p className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#57534E]">
+                    <Clock className="h-3.5 w-3.5" />
+                    <span>
+                      {otpExpiresSec > 0
+                        ? `Expires in ${Math.floor(otpExpiresSec / 60)}:${String(otpExpiresSec % 60).padStart(2, '0')}`
+                        : 'Code expired — request a new one'}
+                    </span>
+                  </p>
+                </div>
+
+                {demoOtp && (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-[#BF982E]/50 bg-[#BF982E]/10 px-4 py-3 text-xs">
+                    <div>
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7B1123]">
+                        Demo Simulation Active
+                      </p>
+                      <p className="text-[#44403C]">
+                        Simulated OTP:{' '}
+                        <span className="font-mono text-sm font-black tracking-widest text-[#1C1917]">
+                          {demoOtp}
+                        </span>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={otpVerifying || submitting || otpLocked || otpExpiresSec === 0}
+                      onClick={() => {
+                        const chars = demoOtp.slice(0, 6).split('');
+                        if (chars.length === 6) {
+                          setOtpDigits(chars);
+                          setOtpError(null);
+                          void verifyAndSubmitOtp(demoOtp);
+                        }
+                      }}
+                      className="shrink-0 rounded-lg bg-[#7B1123] hover:bg-[#5C1324] px-3 py-1.5 font-mono text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+                    >
+                      Auto-fill &amp; Submit
+                    </button>
+                  </div>
+                )}
+
+                {otpError && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+                    <span>{otpError}</span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-center gap-1.5 sm:gap-3">
+                  {otpDigits.map((digit, idx) => (
+                    <input
+                      key={idx}
+                      ref={(el) => {
+                        otpInputRefs.current[idx] = el;
+                      }}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={1}
+                      disabled={otpLocked || otpVerifying || submitting || otpExpiresSec === 0}
+                      value={digit}
+                      onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
+                      onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                      onPaste={handleOtpPaste}
+                      aria-label={`Verification digit ${idx + 1} of 6`}
+                      className="h-11 w-10 sm:h-12 sm:w-12 rounded-xl border-2 border-[#E7E0D6] bg-[#FAF8F5] text-center font-mono text-lg font-black text-[#1C1917] focus:border-[#7B1123] focus:bg-white focus:outline-none disabled:opacity-50"
+                    />
+                  ))}
+                </div>
+
+                {(otpVerifying || submitting) && (
+                  <div className="flex items-center justify-center gap-2 text-xs font-mono text-[#7B1123]">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>{otpVerifying ? 'Verifying code...' : statusMessage}</span>
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-[#E7E0D6] text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep(1);
+                      setOtpError(null);
+                      setDemoOtp(null);
+                      setCooldownSec(0);
+                    }}
+                    className="inline-flex items-center gap-1.5 font-bold text-[#57534E] hover:text-[#7B1123] cursor-pointer"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Edit details / email</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={cooldownSec > 0 || resendsUsed >= 3 || otpSending}
+                    onClick={() => void sendSubmissionOtp(true)}
+                    className="font-mono font-bold text-[#7B1123] hover:underline disabled:text-[#A8A29E] disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    {resendsUsed >= 3
+                      ? 'Max resends reached'
+                      : cooldownSec > 0
+                      ? `Resend Code (${cooldownSec}s)`
+                      : 'Resend Code'}
+                  </button>
+                </div>
+              </div>
             ) : (
-              /* COMPACT FORM SCREEN */
-              <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-3.5">
+              /* COMPACT FORM SCREEN (STEP 1) */
+              <form onSubmit={handleStep1Submit} className="space-y-3 sm:space-y-3.5">
                 {validationError && (
                   <div className="rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 flex items-center gap-2">
                     <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
@@ -637,18 +896,18 @@ Official Website: https://etims2027.nsiterp.in
                 <div className="pt-2">
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={otpSending}
                     className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-md transition-all active:scale-[0.99] cursor-pointer disabled:opacity-60"
                   >
-                    {submitting ? (
+                    {otpSending ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>{statusMessage}</span>
+                        <span>Sending Verification Code...</span>
                       </>
                     ) : (
                       <>
-                        <Upload className="h-4 w-4" />
-                        <span>Submit Manuscript & Generate Tracking Reference</span>
+                        <Mail className="h-4 w-4" />
+                        <span>Send Verification Code &amp; Submit</span>
                       </>
                     )}
                   </button>

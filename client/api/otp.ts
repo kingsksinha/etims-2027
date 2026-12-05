@@ -283,8 +283,8 @@ export async function sendConfirmationEmail(
 
     const subject =
       type === 'registration'
-        ? 'ETIMS 2027 Registration Confirmed'
-        : 'Paper Submitted - ETIMS 2027';
+        ? 'Thank You for Registering — ETIMS 2027'
+        : 'Paper Submitted — ETIMS 2027';
 
     const html =
       type === 'registration'
@@ -297,11 +297,12 @@ export async function sendConfirmationEmail(
       <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#F3D993;font-weight:700;">
         ETIMS 2027 &bull; NSIT Bihta, Patna
       </div>
-      <h1 style="margin:6px 0 0;font-size:20px;font-weight:800;">Delegate Registration Confirmed</h1>
+      <h1 style="margin:6px 0 0;font-size:20px;font-weight:800;">Thank You for Registering!</h1>
     </div>
     <div style="padding:24px;font-size:14px;line-height:1.6;color:#44403C;">
       <p style="margin:0 0 12px;">Dear <strong>${escapeHtml(data.fullName || 'Delegate')}</strong>,</p>
-      <p style="margin:0 0 16px;">Thank you for registering for <strong>ETIMS 2027</strong>. Your delegate pass details are recorded below:</p>
+      <p style="margin:0 0 14px;">Thank you for registering for <strong>ETIMS 2027</strong>! You have successfully registered your delegate seat.</p>
+      <p style="margin:0 0 16px;">Our Finance Desk is currently verifying your payment details. Once verified, your <strong>official Payment Receipt</strong> will be sent directly to this email.</p>
       <div style="background:#FAF8F5;border:1px solid #BF982E;border-radius:12px;padding:16px;margin-bottom:16px;">
         <div style="font-size:11px;text-transform:uppercase;color:#78716C;font-weight:700;">Delegate Pass ID</div>
         <div style="font-family:Consolas,monospace;font-size:20px;font-weight:900;color:#7B1123;margin:4px 0 10px;">${escapeHtml(data.delegateId)}</div>

@@ -305,6 +305,27 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
       return;
     }
 
+    const verifiedEmail = String(body.verifiedEmail || '').trim().toLowerCase();
+    const emailVerificationToken = String(body.emailVerificationToken || '').trim();
+    if (!verifiedEmail || !emailVerificationToken || email.toLowerCase() !== verifiedEmail) {
+      res.status(403).json({
+        success: false,
+        code: 'EMAIL_NOT_VERIFIED',
+        message: 'Email verification is required before submitting a manuscript.',
+      });
+      return;
+    }
+
+    const tokenCheck = await verifyAndConsumeRegistrationToken(verifiedEmail, emailVerificationToken);
+    if (!tokenCheck.ok) {
+      res.status(403).json({
+        success: false,
+        code: 'EMAIL_NOT_VERIFIED',
+        message: 'Email verification expired or invalid. Please verify your email again.',
+      });
+      return;
+    }
+
     const fileDataRaw = typeof body.fileData === 'string' ? body.fileData.trim() : '';
     const cleanBase64 = fileDataRaw.includes('base64,')
       ? fileDataRaw.split('base64,')[1] || ''
