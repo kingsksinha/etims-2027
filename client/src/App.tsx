@@ -1,21 +1,42 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, type ComponentType } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Loading from './components/common/Loading';
 import RouteMeta from './components/common/RouteMeta';
 import { SiteConfigProvider } from './context/SiteConfigContext';
+import HomePage from './pages/HomePage';
 
-const HomePage = lazy(() => import('./pages/HomePage'));
-const AboutPage = lazy(() => import('./pages/AboutPage'));
-const CommitteesPage = lazy(() => import('./pages/CommitteesPage'));
-const TracksPage = lazy(() => import('./pages/TracksPage'));
-const DatesPage = lazy(() => import('./pages/DatesPage'));
-const SubmissionPage = lazy(() => import('./pages/SubmissionPage'));
-const RegistrationPage = lazy(() => import('./pages/RegistrationPage'));
-const VenuePage = lazy(() => import('./pages/VenuePage'));
-const ContactPage = lazy(() => import('./pages/ContactPage'));
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+function lazyWithRetry<T extends ComponentType<unknown>>(
+  importer: () => Promise<{ default: T }>
+) {
+  return lazy(async () => {
+    const storageKey = 'etims_chunk_reload';
+    try {
+      const mod = await importer();
+      sessionStorage.removeItem(storageKey);
+      return mod;
+    } catch (err) {
+      const hasReloaded = sessionStorage.getItem(storageKey);
+      if (!hasReloaded) {
+        sessionStorage.setItem(storageKey, '1');
+        window.location.reload();
+        return new Promise<never>(() => {});
+      }
+      throw err;
+    }
+  });
+}
+
+const AboutPage = lazyWithRetry(() => import('./pages/AboutPage'));
+const CommitteesPage = lazyWithRetry(() => import('./pages/CommitteesPage'));
+const TracksPage = lazyWithRetry(() => import('./pages/TracksPage'));
+const DatesPage = lazyWithRetry(() => import('./pages/DatesPage'));
+const SubmissionPage = lazyWithRetry(() => import('./pages/SubmissionPage'));
+const RegistrationPage = lazyWithRetry(() => import('./pages/RegistrationPage'));
+const VenuePage = lazyWithRetry(() => import('./pages/VenuePage'));
+const ContactPage = lazyWithRetry(() => import('./pages/ContactPage'));
+const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
 
 export default function App() {
   return (
