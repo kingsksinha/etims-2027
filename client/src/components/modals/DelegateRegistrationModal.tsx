@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import QRCode from 'qrcode';
@@ -17,6 +17,8 @@ import {
   Printer,
   Landmark,
   ShieldCheck,
+  ArrowLeft,
+  Clock,
 } from 'lucide-react';
 import {
   REGISTRATION_CATEGORIES,
@@ -46,6 +48,7 @@ interface SubmittedDelegateRecord {
   paymentMode: string;
   utrNumber?: string;
   registeredAt: string;
+  emailVerified?: boolean;
 }
 
 const ETIMS_UPI_ID = 'etims2027@nsitbihta.sbi';
@@ -82,20 +85,44 @@ const matchCategoryIndex = (catName?: string): number => {
   return found !== -1 ? found : 0;
 };
 
+function formatMmSs(totalSec: number): string {
+  const s = Math.max(0, totalSec);
+  const mins = Math.floor(s / 60);
+  const secs = s % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
 export default function DelegateRegistrationModal({
   isOpen,
   onClose,
   defaultCategory,
 }: DelegateRegistrationModalProps) {
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedCategoryIdx, setSelectedCategoryIdx] = useState<number>(() =>
     matchCategoryIndex(defaultCategory)
   );
 
+  // Step 1 fields
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [institution, setInstitution] = useState('');
   const [presentationType, setPresentationType] = useState<'presenting' | 'attendee'>('presenting');
+
+  // Step 2 OTP state
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [otpShake, setOtpShake] = useState(false);
+  const [otpLocked, setOtpLocked] = useState(false);
+  const [otpExpiresSec, setOtpExpiresSec] = useState(300);
+  const [cooldownSec, setCooldownSec] = useState(0);
+  const [resendsUsed, setResendsUsed] = useState(0);
+  const [verificationToken, setVerificationToken] = useState('');
+  const [verifiedEmail, setVerifiedEmail] = useState('');
+
+  // Step 3 Payment & Submission state
   const [paymentMode, setPaymentMode] = useState<'upi' | 'neft' | 'desk'>('upi');
   const [utrNumber, setUtrNumber] = useState('');
   const [copiedUpi, setCopiedUpi] = useState(false);
@@ -107,7 +134,18 @@ export default function DelegateRegistrationModal({
   const [copied, setCopied] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  // Automatically synchronize selected category whenever modal opens or defaultCategory changes
+  const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const utrInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleRequestClose = useCallback(() => {
+    if (!submittedRecord && step > 1) {
+      const ok = window.confirm('Leave registration? Your verification progress will be lost.');
+      if (!ok) return;
+    }
+    onClose();
+  }, [submittedRecord, step, onClose]);
+
   useEffect(() => {
     if (isOpen) {
       if (defaultCategory) {
@@ -117,7 +155,37 @@ export default function DelegateRegistrationModal({
     }
   }, [isOpen, defaultCategory]);
 
-  // Lock background body scroll & allow Escape key close while modal is open
+  // Focus management on step change
+  useEffect(() => {
+    if (!isOpen || submittedRecord) return;
+    const t = window.setTimeout(() => {
+      if (step === 1) nameInputRef.current?.focus();
+      else if (step === 2) otpInputRefs.current[0]?.focus();
+      else if (step === 3) utrInputRef.current?.focus();
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, [isOpen, step, submittedRecord]);
+
+  // OTP countdown & cooldown timers
+  useEffect(() => {
+    if (!isOpen || step !== 2) return;
+    const timer = window.setInterval(() => {
+      setOtpExpiresSec((prev) => (prev > 0 ? prev - 1 : 0));
+      setCooldownSec((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isOpen, step]);
+
+  // Cooldown timer for Step 1 rate-limit display
+  useEffect(() => {
+    if (!isOpen || step !== 1 || cooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSec((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isOpen, step, cooldownSec]);
+
+  // Lock background body scroll & Escape handler
   useEffect(() => {
     if (!isOpen) return;
     const originalOverflow = document.body.style.overflow;
@@ -125,7 +193,7 @@ export default function DelegateRegistrationModal({
     document.body.style.overflow = 'hidden';
     document.body.style.touchAction = 'none';
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') handleRequestClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -133,15 +201,16 @@ export default function DelegateRegistrationModal({
       document.body.style.touchAction = originalTouchAction;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, handleRequestClose]);
 
   const selectedCat = REGISTRATION_CATEGORIES[selectedCategoryIdx] || REGISTRATION_CATEGORIES[0];
-
   const numericFee = selectedCat.earlyFormatted.replace(/[^0-9]/g, '') || '1500';
-  const upiPayload = `upi://pay?pa=${ETIMS_UPI_ID}&pn=${encodeURIComponent(
-    'NSIT ETIMS 2027'
-  )}&am=${numericFee}&cu=INR&tn=${encodeURIComponent(`ETIMS2027 ${selectedCat.badge}`)}`;
-  const upiQr = useMemo(() => buildUpiQrModules(upiPayload), [upiPayload]);
+  const upiUri = `upi://pay?pa=${encodeURIComponent(ETIMS_UPI_ID)}&pn=${encodeURIComponent(
+    'ETIMS 2027 NSIT Bihta'
+  )}&am=${encodeURIComponent(numericFee)}&cu=INR&tn=${encodeURIComponent(
+    `ETIMS2027 ${selectedCat.badge}`
+  )}`;
+  const upiQr = useMemo(() => buildUpiQrModules(upiUri), [upiUri]);
 
   const handleCopyUpi = () => {
     navigator.clipboard.writeText(ETIMS_UPI_ID);
@@ -149,54 +218,171 @@ export default function DelegateRegistrationModal({
     setTimeout(() => setCopiedUpi(false), 2000);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const triggerSendOtp = async (isResend = false) => {
+    const cleanEmail = email.trim().toLowerCase();
+    setValidationError(null);
+    setOtpError(null);
+
+    if (!fullName.trim() || !cleanEmail || !institution.trim()) {
+      setValidationError('Please fill in all required delegate fields.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setValidationError('Please enter a valid email address.');
+      return;
+    }
+    if (isResend && resendsUsed >= 3) {
+      setOtpError('Maximum resend limit (3) reached. Please contact etims2027@nsiterp.in.');
+      return;
+    }
+
+    setOtpSending(true);
+    try {
+      const res = await guardedFetch('/api/otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send', email: cleanEmail }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        const retrySec = typeof data?.retryAfter === 'number' ? data.retryAfter : 0;
+        if (retrySec > 0) setCooldownSec(retrySec);
+        const msg = data?.message || 'Unable to send verification code. Please try again.';
+        if (isResend) setOtpError(msg);
+        else setValidationError(msg);
+        return;
+      }
+
+      setOtpDigits(['', '', '', '', '', '']);
+      setOtpLocked(false);
+      setOtpExpiresSec(typeof data?.expiresIn === 'number' ? data.expiresIn : 300);
+      setCooldownSec(typeof data?.cooldown === 'number' ? data.cooldown : 30);
+      if (isResend) setResendsUsed((n) => n + 1);
+      setStep(2);
+    } catch {
+      const msg = `Unable to reach verification service. Please try again or contact ${CONVENOR.email}.`;
+      if (isResend) setOtpError(msg);
+      else setValidationError(msg);
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const submitVerifyOtp = async (code: string) => {
+    if (otpLocked || otpVerifying || code.length !== 6) return;
+    const cleanEmail = email.trim().toLowerCase();
+    setOtpError(null);
+    setOtpVerifying(true);
+
+    try {
+      const res = await guardedFetch('/api/otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', email: cleanEmail, otp: code }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setOtpShake(true);
+        window.setTimeout(() => setOtpShake(false), 400);
+        if (data?.code === 'TOO_MANY_ATTEMPTS') {
+          setOtpLocked(true);
+          setOtpError(`Too many incorrect attempts. Request a new code or contact ${CONVENOR.email}.`);
+        } else if (data?.code === 'EXPIRED') {
+          setOtpExpiresSec(0);
+          setOtpError('Code expired. Please request a new verification code.');
+        } else {
+          setOtpError(data?.message || 'Invalid verification code.');
+        }
+        setOtpDigits(['', '', '', '', '', '']);
+        otpInputRefs.current[0]?.focus();
+        return;
+      }
+
+      setVerificationToken(String(data.verificationToken || ''));
+      setVerifiedEmail(cleanEmail);
+      setValidationError(null);
+      setStep(3);
+    } catch {
+      setOtpError(`Verification failed due to network error. Please try again.`);
+    } finally {
+      setOtpVerifying(false);
+    }
+  };
+
+  const handleOtpDigitChange = (index: number, rawVal: string) => {
+    const digit = rawVal.replace(/\D/g, '').slice(-1);
+    const next = [...otpDigits];
+    next[index] = digit;
+    setOtpDigits(next);
+    setOtpError(null);
+
+    if (digit && index < 5) {
+      otpInputRefs.current[index + 1]?.focus();
+    }
+    const joined = next.join('');
+    if (joined.length === 6 && next.every((d) => d !== '')) {
+      submitVerifyOtp(joined);
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpInputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
+    const next = ['', '', '', '', '', ''];
+    for (let i = 0; i < pasted.length; i += 1) {
+      next[i] = pasted[i];
+    }
+    setOtpDigits(next);
+    const focusIdx = Math.min(pasted.length, 5);
+    otpInputRefs.current[focusIdx]?.focus();
+    if (pasted.length === 6) {
+      submitVerifyOtp(pasted);
+    }
+  };
+
+  const handleStep1Submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    triggerSendOtp(false);
+  };
+
+  const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setValidationError(null);
 
-    if (!fullName.trim() || !email.trim() || !institution.trim()) {
-      setValidationError('Please complete all required fields.');
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setValidationError('Please enter a valid delegate email address.');
-      return;
-    }
-
     const cleanUtr = utrNumber.trim().toUpperCase();
-    if (paymentMode === 'upi' || paymentMode === 'neft') {
-      if (!/^[A-Z0-9]{12}$/.test(cleanUtr)) {
-        setValidationError(
-          'Please enter an exact 12-character UTR / Transaction Reference number (no more, no less) for UPI/NEFT verification.'
-        );
-        return;
-      }
+    if ((paymentMode === 'upi' || paymentMode === 'neft') && !/^[A-Z0-9]{12}$/.test(cleanUtr)) {
+      setValidationError(
+        'Please enter a valid 12-character alphanumeric UTR / Transaction Reference Number after completing payment.'
+      );
+      return;
     }
 
     if (!termsAgreed) {
-      setValidationError('Please confirm acceptance of conference registration terms.');
+      setValidationError('Please confirm the delegate participation acknowledgment.');
       return;
     }
 
     setSubmitting(true);
-    setStatusMessage('Validating delegate credentials...');
-    await new Promise((r) => setTimeout(r, 600));
+    setStatusMessage('Locking delegate tariff & verifying email proof...');
 
-    setStatusMessage('Allocating delegate quota & conference seat...');
-    await new Promise((r) => setTimeout(r, 600));
-
-    setStatusMessage('Generating official ETIMS 2027 Delegate Pass...');
-    await new Promise((r) => setTimeout(r, 700));
-
-    const randomDigits = Math.floor(1000 + Math.random() * 9000);
-    const categoryCode = selectedCat.badge.replace(/[^A-Z]/g, '').slice(0, 3) || 'DEL';
-    const delegateId = `ETIMS27-${categoryCode}-${randomDigits}`;
+    const prefix = selectedCat.badge.split(' ')[0].toUpperCase().slice(0, 3);
+    const num = Math.floor(1000 + Math.random() * 9000);
+    const delegateId = `ETIMS27-${prefix}-${num}`;
 
     const newRecord: SubmittedDelegateRecord = {
       delegateId,
       fullName: fullName.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
+      email: verifiedEmail || email.trim().toLowerCase(),
+      phone: phone.trim() || 'Not Provided',
       institution: institution.trim(),
       category: selectedCat.category,
       badge: selectedCat.badge,
@@ -211,9 +397,36 @@ export default function DelegateRegistrationModal({
           : 'Payment at NSIT Registration Desk',
       utrNumber: paymentMode === 'desk' ? undefined : cleanUtr,
       registeredAt: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+      emailVerified: true,
     };
 
-    // Save to localStorage
+    try {
+      const res = await guardedFetch('/api/contact?resource=registrations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...newRecord,
+          emailVerificationToken: verificationToken,
+          verifiedEmail: verifiedEmail || email.trim().toLowerCase(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (data?.code === 'EMAIL_NOT_VERIFIED') {
+          setValidationError('Email verification expired. Returning to verification step.');
+          setStep(2);
+        } else {
+          setValidationError(data?.message || 'Registration failed. Please try again.');
+        }
+        setSubmitting(false);
+        return;
+      }
+    } catch {
+      setValidationError('Unable to reach registration server. Please check your connection.');
+      setSubmitting(false);
+      return;
+    }
+
     try {
       const stored = localStorage.getItem('etims_delegates');
       const parsed = stored ? JSON.parse(stored) : [];
@@ -222,17 +435,6 @@ export default function DelegateRegistrationModal({
       localStorage.setItem('etims_delegates', JSON.stringify(list));
     } catch {
       // Ignore storage errors
-    }
-
-    // Sync to Secretariat Cloud API when configured (e.g., phone -> laptop Admin Panel)
-    try {
-      await guardedFetch('/api/contact?resource=registrations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newRecord),
-      });
-    } catch {
-      // Graceful offline/local fallback
     }
 
     setSubmitting(false);
@@ -266,7 +468,7 @@ export default function DelegateRegistrationModal({
       '------------------------------------------------------------------------',
       `Full Name             : ${submittedRecord.fullName}`,
       `Affiliated Institute  : ${submittedRecord.institution}`,
-      `Email Address         : ${submittedRecord.email}`,
+      `Email Address         : ${submittedRecord.email} (Verified)`,
       `Contact Phone         : ${submittedRecord.phone || 'Not Provided'}`,
       `Category Tier         : ${submittedRecord.category} (${submittedRecord.badge})`,
       `Registration Tariff   : ${submittedRecord.feeAmount} (Early Bird)`,
@@ -304,15 +506,29 @@ export default function DelegateRegistrationModal({
 
   const handleReset = () => {
     setSubmittedRecord(null);
+    setStep(1);
     setFullName('');
     setEmail('');
     setPhone('');
     setInstitution('');
     setUtrNumber('');
     setTermsAgreed(false);
+    setOtpDigits(['', '', '', '', '', '']);
+    setVerificationToken('');
+    setVerifiedEmail('');
+    setResendsUsed(0);
+    setCooldownSec(0);
+    setOtpError(null);
+    setValidationError(null);
   };
 
   if (!isOpen) return null;
+
+  const progressSteps = [
+    { num: 1, label: 'Details' },
+    { num: 2, label: 'Verify' },
+    { num: 3, label: 'Payment' },
+  ];
 
   return createPortal(
     <AnimatePresence>
@@ -320,18 +536,17 @@ export default function DelegateRegistrationModal({
         className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5 overflow-y-auto overscroll-contain"
         role="dialog"
         aria-modal="true"
+        aria-label="ETIMS 2027 Delegate Registration"
       >
-        {/* Solid Dark Dimming Backdrop with High Blur to prevent background bleed */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          onClick={onClose}
+          onClick={handleRequestClose}
           className="fixed inset-0 bg-black/80 backdrop-blur-md cursor-pointer"
           aria-hidden="true"
         />
 
-        {/* Modal Window Container */}
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -339,152 +554,80 @@ export default function DelegateRegistrationModal({
           transition={{ duration: 0.25 }}
           className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto overscroll-contain rounded-3xl border border-[#BF982E]/40 bg-white p-5 sm:p-8 shadow-2xl text-[#1C1917] my-auto z-10"
         >
-          {/* Close Button */}
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleRequestClose}
+            aria-label="Close registration modal"
             className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full bg-[#FAF8F5] text-[#57534E] hover:text-[#7B1123] border border-[#E7E0D6] transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
 
-          {/* SUCCESS SCREEN: OFFICIAL DELEGATE BADGE / PASS */}
           {submittedRecord ? (
-            <div className="space-y-6 pt-2">
-              <div className="text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 shadow-xs mb-3">
-                  <CheckCircle2 className="h-7 w-7" />
-                </div>
-                <span className="font-mono text-xs text-[#7B1123] font-bold uppercase tracking-wider block">
-                  OFFICIAL DELEGATE REGISTRATION CONFIRMED
+            <div className="space-y-6 text-center py-4">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300 shadow-xs">
+                <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+              </div>
+
+              <div>
+                <span className="font-mono text-xs uppercase tracking-widest text-emerald-700 font-bold block">
+                  Registration &amp; Email Verified
                 </span>
-                <h2 className="font-heading text-2xl font-black text-[#1C1917] mt-1">
-                  Delegate Pass Generated
+                <h2 className="font-heading text-2xl sm:text-3xl font-black text-[#1C1917] mt-1">
+                  ETIMS 2027 Delegate Pass Issued
                 </h2>
-                <p className="text-xs text-[#57534E] mt-1 max-w-md mx-auto">
-                  Your seat has been provisionally reserved for ETIMS 2027 at NSIT Bihta, Patna. Please download your pass or click below to email yourself a copy.
+                <p className="text-xs sm:text-sm text-[#57534E] mt-1">
+                  Your seat is reserved for physical participation at NSIT Bihta on {CONFERENCE.dateDisplay}.
                 </p>
               </div>
 
-              {/* Conference Delegate Badge Card */}
-              <div className="relative overflow-hidden rounded-3xl border-2 border-[#BF982E] bg-gradient-to-b from-white via-[#FAF8F5] to-white p-5 sm:p-6 shadow-xl">
-                {/* Badge Top Header */}
-                <div className="flex items-center justify-between border-b border-[#E7E0D6] pb-3 mb-4">
-                  <div className="flex items-center gap-2.5">
-                    <img
-                      src="/assets/etims-logo.png"
-                      alt="ETIMS Logo"
-                      decoding="async"
-                      className="h-10 w-10 object-contain rounded-full border border-[#BF982E]/40 p-0.5 bg-white"
-                    />
-                    <div>
-                      <h3 className="font-heading text-sm font-black text-[#7B1123]">
-                        ETIMS 2027 &bull; DELEGATE PASS
-                      </h3>
-                      <span className="font-mono text-[10px] text-[#57534E] block">
-                        Netaji Subhas Institute of Technology, Bihta, Patna
-                      </span>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-[#7B1123] px-3 py-1 font-mono text-[10px] font-bold text-white shadow-xs">
-                    {submittedRecord.badge}
-                  </span>
-                </div>
-
-                {/* Badge Core Details */}
-                <div className="space-y-3">
+              <div className="rounded-2xl border border-[#BF982E]/40 bg-[#FAF8F5] p-5 text-left space-y-3 shadow-xs">
+                <div className="flex items-center justify-between border-b border-[#E7E0D6] pb-3">
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-[#78716C] block">
-                      DELEGATE NAME
-                    </span>
-                    <h4 className="font-heading text-lg sm:text-xl font-bold text-[#1C1917]">
-                      {submittedRecord.fullName}
-                    </h4>
-                    <p className="text-xs text-[#57534E] font-medium">
-                      {submittedRecord.institution}
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#E7E0D6]">
-                    <div>
-                      <span className="text-[10px] font-mono uppercase text-[#78716C] block">
-                        PASS ID
-                      </span>
-                      <span className="font-mono text-xs sm:text-sm font-bold text-[#7B1123]">
-                        {submittedRecord.delegateId}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-mono uppercase text-[#78716C] block">
-                        TARIFF AMOUNT
-                      </span>
-                      <span className="font-mono text-xs sm:text-sm font-bold text-[#BF982E]">
-                        {submittedRecord.feeAmount}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#E7E0D6] text-xs">
-                    <div>
-                      <span className="text-[10px] font-mono uppercase text-[#78716C] block">
-                        ROLE
-                      </span>
-                      <span className="font-medium text-[#1C1917] text-[11px]">
-                        {submittedRecord.presentationType}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-mono uppercase text-[#78716C] block">
-                        DATES &amp; VENUE
-                      </span>
-                      <span className="font-medium text-[#1C1917] text-[11px]">
-                        23–24 July 2027 &bull; NSIT Bihta
-                      </span>
-                    </div>
-                  </div>
-
-                  {submittedRecord.utrNumber && (
-                    <div className="pt-2 border-t border-[#E7E0D6] flex items-center justify-between text-xs">
-                      <span className="text-[10px] font-mono uppercase text-[#78716C]">
-                        UTR / PAYMENT REF
-                      </span>
-                      <span className="font-mono font-bold text-[#7B1123] bg-[#7B1123]/8 px-2.5 py-0.5 rounded-md border border-[#7B1123]/20">
-                        {submittedRecord.utrNumber}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Bottom Bar: Barcode / QR Simulation */}
-                <div className="mt-4 pt-3 border-t border-dashed border-[#E7E0D6] flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <QrCode className="h-6 w-6 text-[#7B1123]" />
-                    <span className="font-mono text-[9px] text-[#78716C]">
-                      OFFICIAL PHYSICAL ACCESS PERMIT // AICTE & DST RECOGNIZED
+                    <span className="text-[11px] font-mono text-[#78716C] block">DELEGATE PASS ID</span>
+                    <span className="font-mono text-lg font-black text-[#7B1123]">
+                      {submittedRecord.delegateId}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={copyDelegateId}
-                    className="inline-flex items-center gap-1 font-mono text-[10px] text-[#7B1123] hover:underline cursor-pointer font-bold"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E0D6] bg-white hover:border-[#7B1123] px-3 py-1.5 text-xs font-mono font-bold text-[#1C1917] transition-all cursor-pointer"
                   >
-                    {copied ? (
-                      <>
-                        <Check className="h-3 w-3 text-emerald-600" />
-                        <span className="text-emerald-600">Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" />
-                        <span>Copy ID</span>
-                      </>
-                    )}
+                    {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                    <span>{copied ? 'Copied' : 'Copy ID'}</span>
                   </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span className="text-[#78716C] block">Delegate</span>
+                    <span className="font-semibold text-[#1C1917]">{submittedRecord.fullName}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#78716C] block">Category &amp; Fee</span>
+                    <span className="font-bold text-[#7B1123]">
+                      {submittedRecord.badge} ({submittedRecord.feeAmount})
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#78716C] block">Institution</span>
+                    <span className="text-[#1C1917] font-medium">{submittedRecord.institution}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#78716C] block">Payment Mode</span>
+                    <span className="text-[#1C1917] font-medium">{submittedRecord.paymentMode}</span>
+                  </div>
+                  {submittedRecord.utrNumber && (
+                    <div className="col-span-2">
+                      <span className="text-[#78716C] block">UTR / Reference Number</span>
+                      <span className="font-mono font-bold text-emerald-700">{submittedRecord.utrNumber}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row flex-wrap items-center justify-between gap-2.5 pt-2">
+              <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => printDelegatePass(submittedRecord)}
@@ -540,8 +683,8 @@ export default function DelegateRegistrationModal({
               </div>
             </div>
           ) : (
-            /* REGISTRATION FORM */
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="space-y-5">
+              {/* Header + Progress Indicator */}
               <div>
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-[#7B1123]/10 border border-[#7B1123]/25 px-3 py-1 font-mono text-[10px] font-bold text-[#7B1123] mb-2">
                   <CreditCard className="h-3.5 w-3.5" />
@@ -550,140 +693,303 @@ export default function DelegateRegistrationModal({
                 <h2 className="font-heading text-xl sm:text-2xl font-black text-[#1C1917]">
                   Register for ETIMS 2027 Summit
                 </h2>
-                <p className="text-xs text-[#57534E] mt-1">
-                  Reserve your seat for physical participation on 23–24 July 2027 at NSIT Bihta, Patna.
-                </p>
-              </div>
 
-              {validationError && (
-                <div className="flex items-center gap-2 rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
-                  <span>{validationError}</span>
-                </div>
-              )}
-
-              {/* Step 1: Select Delegate Category */}
-              <div>
-                <label className="block text-xs font-mono uppercase text-[#78716C] mb-2 font-bold">
-                  1. Select Registration Category:
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {REGISTRATION_CATEGORIES.map((cat, idx) => {
-                    const isSelected = idx === selectedCategoryIdx;
+                <div className="mt-4 flex items-center gap-2" aria-label="Registration progress">
+                  {progressSteps.map((ps, idx) => {
+                    const completed = step > ps.num;
+                    const active = step === ps.num;
                     return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setSelectedCategoryIdx(idx)}
-                        className={`flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                          isSelected
-                            ? 'border-[#7B1123] bg-[#7B1123]/5 ring-1 ring-[#7B1123]'
-                            : 'border-[#E7E0D6] bg-white hover:border-[#7B1123]/40'
-                        }`}
-                      >
-                        <div className="min-w-0 pr-2">
-                          <span className="font-heading text-xs font-bold text-[#1C1917] block truncate">
-                            {cat.category}
-                          </span>
-                          <span className="text-[10px] font-mono text-[#57534E]">
-                            {cat.badge}
-                          </span>
+                      <div key={ps.num} className="flex items-center gap-2 flex-1 min-w-0">
+                        <div
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-mono font-bold border whitespace-nowrap ${
+                            completed
+                              ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                              : active
+                              ? 'bg-[#7B1123] border-[#7B1123] text-white'
+                              : 'bg-[#FAF8F5] border-[#E7E0D6] text-[#78716C]'
+                          }`}
+                        >
+                          {completed ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span>{ps.num}.</span>}
+                          <span>{ps.label}</span>
                         </div>
-                        <span className="font-heading font-black text-xs text-[#7B1123] shrink-0">
-                          {cat.earlyFormatted}
-                        </span>
-                      </button>
+                        {idx < progressSteps.length - 1 && (
+                          <div className={`h-0.5 flex-1 ${completed ? 'bg-emerald-400' : 'bg-[#E7E0D6]'}`} />
+                        )}
+                      </div>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Step 2: Delegate Personal & Institutional Information */}
-              <div className="space-y-3 pt-2 border-t border-[#E7E0D6]">
-                <label className="block text-xs font-mono uppercase text-[#78716C] font-bold">
-                  2. Delegate Information:
-                </label>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-[11px] font-mono text-[#78716C] mb-1">
-                      Full Name <span className="text-[#7B1123]">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="e.g. Dr. Priya Sharma"
-                      className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-mono text-[#78716C] mb-1">
-                      Email Address <span className="text-[#7B1123]">*</span>
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="e.g. priya.sharma@college.edu.in"
-                      className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
-                    />
-                  </div>
+              {validationError && (
+                <div
+                  role="alert"
+                  aria-live="polite"
+                  className="flex items-center gap-2 rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+                  <span>
+                    {validationError}
+                    {step === 1 && cooldownSec > 0 ? ` (${cooldownSec}s)` : ''}
+                  </span>
                 </div>
+              )}
 
-                <div className="grid gap-3 sm:grid-cols-2">
+              {/* STEP 1: DETAILS */}
+              {step === 1 && (
+                <form onSubmit={handleStep1Submit} className="space-y-4">
                   <div>
-                    <label className="block text-[11px] font-mono text-[#78716C] mb-1">
-                      Contact Phone Number
+                    <label className="block text-xs font-mono uppercase text-[#78716C] mb-2 font-bold">
+                      1. Select Registration Category:
                     </label>
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+91 98765 43210"
-                      className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
-                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {REGISTRATION_CATEGORIES.map((cat, idx) => {
+                        const isSelected = idx === selectedCategoryIdx;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setSelectedCategoryIdx(idx)}
+                            className={`flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                              isSelected
+                                ? 'border-[#7B1123] bg-[#7B1123]/5 ring-1 ring-[#7B1123]'
+                                : 'border-[#E7E0D6] bg-white hover:border-[#7B1123]/40'
+                            }`}
+                          >
+                            <div className="min-w-0 pr-2">
+                              <span className="font-heading text-xs font-bold text-[#1C1917] block truncate">
+                                {cat.category}
+                              </span>
+                              <span className="text-[10px] font-mono text-[#57534E]">{cat.badge}</span>
+                            </div>
+                            <span className="font-heading font-black text-xs text-[#7B1123] shrink-0">
+                              {cat.earlyFormatted}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] font-mono text-[#78716C] mb-1">
-                      Affiliated Institution / University <span className="text-[#7B1123]">*</span>
+                  <div className="space-y-3 pt-2 border-t border-[#E7E0D6]">
+                    <label className="block text-xs font-mono uppercase text-[#78716C] font-bold">
+                      2. Delegate Information:
                     </label>
-                    <input
-                      type="text"
-                      required
-                      value={institution}
-                      onChange={(e) => setInstitution(e.target.value)}
-                      placeholder="e.g. IIT Patna / NIT / NSIT"
-                      className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
 
-              {/* Step 3: Participation Scope & Payment Mode */}
-              <div className="space-y-3 pt-2 border-t border-[#E7E0D6]">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-[11px] font-mono uppercase text-[#78716C] mb-1 font-bold">
-                      Participation Mode:
-                    </label>
-                    <select
-                      value={presentationType}
-                      onChange={(e) => setPresentationType(e.target.value as 'presenting' | 'attendee')}
-                      className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3 py-2 text-xs text-[#1C1917] focus:border-[#7B1123] focus:bg-white focus:outline-none"
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-[11px] font-mono text-[#78716C] mb-1">
+                          Full Name <span className="text-[#7B1123]">*</span>
+                        </label>
+                        <input
+                          ref={nameInputRef}
+                          type="text"
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="e.g. Dr. Priya Sharma"
+                          className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-mono text-[#78716C] mb-1">
+                          Email Address <span className="text-[#7B1123]">*</span>
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="e.g. priya.sharma@college.edu.in"
+                          className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-[11px] font-mono text-[#78716C] mb-1">
+                          Contact Phone Number
+                        </label>
+                        <input
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="+91 98765 43210"
+                          className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-mono text-[#78716C] mb-1">
+                          Affiliated Institution / University <span className="text-[#7B1123]">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={institution}
+                          onChange={(e) => setInstitution(e.target.value)}
+                          placeholder="e.g. IIT Patna / NIT / NSIT"
+                          className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-mono uppercase text-[#78716C] mb-1 font-bold">
+                        Participation Mode:
+                      </label>
+                      <select
+                        value={presentationType}
+                        onChange={(e) => setPresentationType(e.target.value as 'presenting' | 'attendee')}
+                        className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3 py-2 text-xs text-[#1C1917] focus:border-[#7B1123] focus:bg-white focus:outline-none"
+                      >
+                        <option value="presenting">Presenting Author (Oral / Poster)</option>
+                        <option value="attendee">Non-Presenting Attendee / Co-Author</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={otpSending || cooldownSec > 0}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all cursor-pointer disabled:opacity-70"
+                  >
+                    {otpSending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Sending Verification Code...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="h-4 w-4 text-[#F3D993]" />
+                        <span>Send Verification Code</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+              )}
+
+              {/* STEP 2: VERIFY EMAIL OTP */}
+              {step === 2 && (
+                <div className="space-y-5 py-2">
+                  <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-5 text-center space-y-2">
+                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#7B1123]/10 text-[#7B1123] border border-[#7B1123]/25">
+                      <Mail className="h-5 w-5" />
+                    </div>
+                    <p className="text-sm font-bold text-[#1C1917]">
+                      We sent a 6-digit code to{' '}
+                      <span className="text-[#7B1123] break-all">{email.trim().toLowerCase()}</span>
+                    </p>
+                    <p
+                      aria-live="polite"
+                      className={`inline-flex items-center gap-1.5 text-xs font-mono font-bold ${
+                        otpExpiresSec === 0
+                          ? 'text-red-600'
+                          : otpExpiresSec < 60
+                          ? 'text-amber-600'
+                          : 'text-[#57534E]'
+                      }`}
                     >
-                      <option value="presenting">Presenting Author (Oral / Poster)</option>
-                      <option value="attendee">Non-Presenting Attendee / Co-Author</option>
-                    </select>
+                      <Clock className="h-3.5 w-3.5" />
+                      <span>
+                        {otpExpiresSec > 0
+                          ? `Expires in ${formatMmSs(otpExpiresSec)}`
+                          : 'Code expired — request a new one'}
+                      </span>
+                    </p>
+                  </div>
+
+                  {otpError && (
+                    <div
+                      role="alert"
+                      aria-live="polite"
+                      className="flex items-center gap-2 rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700"
+                    >
+                      <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+                      <span>{otpError}</span>
+                    </div>
+                  )}
+
+                  <motion.div
+                    animate={otpShake ? { x: [-6, 6, -4, 4, 0] } : { x: 0 }}
+                    transition={{ duration: 0.35 }}
+                    className="flex items-center justify-center gap-1.5 sm:gap-3"
+                  >
+                    {otpDigits.map((digit, idx) => (
+                      <input
+                        key={idx}
+                        ref={(el) => {
+                          otpInputRefs.current[idx] = el;
+                        }}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={1}
+                        disabled={otpLocked || otpVerifying || otpExpiresSec === 0}
+                        value={digit}
+                        onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
+                        onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                        onPaste={handleOtpPaste}
+                        aria-label={`Verification digit ${idx + 1} of 6`}
+                        className="h-11 w-10 sm:h-13 sm:w-12 rounded-xl border-2 border-[#E7E0D6] bg-[#FAF8F5] text-center font-mono text-lg sm:text-xl font-black text-[#1C1917] focus:border-[#7B1123] focus:bg-white focus:outline-none disabled:opacity-50"
+                      />
+                    ))}
+                  </motion.div>
+
+                  {otpVerifying && (
+                    <div className="flex items-center justify-center gap-2 text-xs font-mono text-[#7B1123]">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Verifying code...</span>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-[#E7E0D6] text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStep(1);
+                        setOtpError(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 font-bold text-[#57534E] hover:text-[#7B1123] cursor-pointer"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      <span>Change email address</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={cooldownSec > 0 || resendsUsed >= 3 || otpSending}
+                      onClick={() => triggerSendOtp(true)}
+                      className="font-mono font-bold text-[#7B1123] hover:underline disabled:text-[#A8A29E] disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      {resendsUsed >= 3
+                        ? 'Max resends reached'
+                        : cooldownSec > 0
+                        ? `Resend Code (${cooldownSec}s)`
+                        : 'Resend Code'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: PAYMENT & CONFIRMATION */}
+              {step === 3 && (
+                <form onSubmit={handleFinalSubmit} className="space-y-4">
+                  <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+                    <span className="inline-flex items-center gap-1.5 font-semibold truncate">
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>Verified Email: {verifiedEmail || email}</span>
+                    </span>
+                    <span className="font-mono font-bold text-[#7B1123] shrink-0">
+                      {selectedCat.earlyFormatted}
+                    </span>
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-mono uppercase text-[#78716C] mb-1 font-bold">
-                      Payment Verification:
+                      Payment Mode:
                     </label>
                     <select
                       value={paymentMode}
@@ -695,172 +1001,168 @@ export default function DelegateRegistrationModal({
                       <option value="desk">Pay at NSIT Bihta Registration Desk</option>
                     </select>
                   </div>
-                </div>
 
-                {/* Live UPI QR / NEFT Account & 12-Digit UTR Capture Box */}
-                {(paymentMode === 'upi' || paymentMode === 'neft') && (
-                  <div className="rounded-2xl border border-[#BF982E]/45 bg-[#FAF8F5] p-4 space-y-3">
-                    {paymentMode === 'upi' ? (
-                      <div className="flex flex-col sm:flex-row items-center gap-4">
-                        <div className="shrink-0 rounded-xl border border-[#BF982E]/50 bg-white p-2 shadow-xs text-center">
-                          <svg
-                            viewBox={`0 0 ${upiQr.size} ${upiQr.size}`}
-                            className="h-24 w-24"
-                            shapeRendering="crispEdges"
-                            role="img"
-                            aria-label="ETIMS 2027 UPI Payment QR Code"
-                          >
-                            <rect width={upiQr.size} height={upiQr.size} fill="#FFFFFF" rx="1.5" />
-                            {upiQr.rects.map((pt, i) => (
-                              <rect key={i} x={pt.x} y={pt.y} width="1" height="1" fill="#1C1917" />
-                            ))}
-                          </svg>
-                          <span className="mt-1 block font-mono text-[9px] font-bold text-[#7B1123]">
-                            PAY {selectedCat.earlyFormatted}
-                          </span>
+                  {(paymentMode === 'upi' || paymentMode === 'neft') && (
+                    <div className="rounded-2xl border border-[#BF982E]/45 bg-[#FAF8F5] p-4 space-y-3">
+                      {paymentMode === 'upi' ? (
+                        <div className="flex flex-col sm:flex-row items-center gap-4">
+                          <div className="shrink-0 rounded-xl border border-[#BF982E]/50 bg-white p-2 shadow-xs text-center">
+                            <svg
+                              viewBox={`0 0 ${upiQr.size} ${upiQr.size}`}
+                              className="h-24 w-24"
+                              shapeRendering="crispEdges"
+                              role="img"
+                              aria-label="ETIMS 2027 UPI Payment QR Code"
+                            >
+                              <rect width={upiQr.size} height={upiQr.size} fill="#FFFFFF" rx="1.5" />
+                              {upiQr.rects.map((pt, i) => (
+                                <rect key={i} x={pt.x} y={pt.y} width="1" height="1" fill="#1C1917" />
+                              ))}
+                            </svg>
+                            <span className="mt-1 block font-mono text-[9px] font-bold text-[#7B1123]">
+                              PAY {selectedCat.earlyFormatted}
+                            </span>
+                          </div>
+
+                          <div className="flex-1 min-w-0 space-y-2 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#7B1123]">
+                                <QrCode className="h-3.5 w-3.5" />
+                                <span>Instant UPI Payment (NSIT Finance)</span>
+                              </span>
+                              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-700">
+                                DEMO / PREVIEW
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#57534E] leading-relaxed">
+                              Scan with GPay, PhonePe, Paytm, or BHIM for{' '}
+                              <strong className="text-[#1C1917]">{selectedCat.earlyFormatted}</strong>, then enter
+                              your 12-digit UTR below.
+                            </p>
+                            <div className="flex items-center justify-between gap-2 rounded-lg border border-[#E7E0D6] bg-white px-2.5 py-1.5">
+                              <span className="font-mono text-[11px] font-bold text-[#1C1917] truncate">
+                                {ETIMS_UPI_ID}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={handleCopyUpi}
+                                className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-[#7B1123] hover:underline shrink-0 cursor-pointer"
+                              >
+                                {copiedUpi ? (
+                                  <>
+                                    <Check className="h-3 w-3 text-emerald-600" />
+                                    <span className="text-emerald-600">Copied</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-3 w-3" />
+                                    <span>Copy UPI</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </div>
                         </div>
-
-                        <div className="flex-1 min-w-0 space-y-2 text-xs">
+                      ) : (
+                        <div className="space-y-2 text-xs">
                           <div className="flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#7B1123]">
-                              <QrCode className="h-3.5 w-3.5" />
-                              <span>Instant UPI Payment (NSIT Finance)</span>
+                              <Landmark className="h-3.5 w-3.5" />
+                              <span>NSIT Institutional NEFT / RTGS Details</span>
                             </span>
-                            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-700">
-                              DEMO / PREVIEW
+                            <span className="font-mono text-[11px] font-black text-[#7B1123]">
+                              {selectedCat.earlyFormatted}
                             </span>
                           </div>
-                          <p className="text-[11px] text-[#57534E] leading-relaxed">
-                            Scan with GPay, PhonePe, Paytm, or BHIM for <strong className="text-[#1C1917]">{selectedCat.earlyFormatted}</strong>, then enter your 12-digit UTR below.
-                          </p>
-                          <div className="flex items-center justify-between gap-2 rounded-lg border border-[#E7E0D6] bg-white px-2.5 py-1.5">
-                            <span className="font-mono text-[11px] font-bold text-[#1C1917] truncate">
-                              {ETIMS_UPI_ID}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={handleCopyUpi}
-                              className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-[#7B1123] hover:underline shrink-0 cursor-pointer"
-                            >
-                              {copiedUpi ? (
-                                <>
-                                  <Check className="h-3 w-3 text-emerald-600" />
-                                  <span className="text-emerald-600">Copied</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="h-3 w-3" />
-                                  <span>Copy UPI</span>
-                                </>
-                              )}
-                            </button>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-[#E7E0D6] bg-white p-2.5 text-[11px]">
+                            <div>
+                              <span className="text-[#78716C] block text-[10px] font-mono">ACCOUNT NAME</span>
+                              <span className="font-bold text-[#1C1917]">NSIT ETIMS 2027 Conference</span>
+                            </div>
+                            <div>
+                              <span className="text-[#78716C] block text-[10px] font-mono">BANK &amp; BRANCH</span>
+                              <span className="font-bold text-[#1C1917]">SBI, Bihta Campus, Patna</span>
+                            </div>
+                            <div>
+                              <span className="text-[#78716C] block text-[10px] font-mono">IFSC CODE</span>
+                              <span className="font-mono font-bold text-[#7B1123]">SBIN0006378</span>
+                            </div>
+                            <div>
+                              <span className="text-[#78716C] block text-[10px] font-mono">ACCOUNT TYPE</span>
+                              <span className="font-bold text-[#1C1917]">Current (Conference Desk)</span>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2 text-xs">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#7B1123]">
-                            <Landmark className="h-3.5 w-3.5" />
-                            <span>NSIT Institutional NEFT / RTGS Details</span>
-                          </span>
-                          <span className="font-mono text-[11px] font-black text-[#7B1123]">
-                            {selectedCat.earlyFormatted}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-[#E7E0D6] bg-white p-2.5 text-[11px]">
-                          <div>
-                            <span className="text-[#78716C] block text-[10px] font-mono">ACCOUNT NAME</span>
-                            <span className="font-bold text-[#1C1917]">NSIT ETIMS 2027 Conference</span>
-                          </div>
-                          <div>
-                            <span className="text-[#78716C] block text-[10px] font-mono">BANK &amp; BRANCH</span>
-                            <span className="font-bold text-[#1C1917]">SBI, Bihta Campus, Patna</span>
-                          </div>
-                          <div>
-                            <span className="text-[#78716C] block text-[10px] font-mono">IFSC CODE</span>
-                            <span className="font-mono font-bold text-[#7B1123]">SBIN0006378</span>
-                          </div>
-                          <div>
-                            <span className="text-[#78716C] block text-[10px] font-mono">ACCOUNT TYPE</span>
-                            <span className="font-bold text-[#1C1917]">Current (Conference Desk)</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* 12-Digit UTR Input */}
-                    <div className="pt-2 border-t border-[#E7E0D6]">
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="block text-[11px] font-mono font-bold text-[#1C1917]">
-                          12-Character UTR / Transaction Reference <span className="text-[#7B1123]">*</span>
-                        </label>
-                        <span
-                          className={`inline-flex items-center gap-1 font-mono text-[10px] font-bold ${
-                            /^[A-Z0-9]{12}$/.test(utrNumber.trim().toUpperCase())
-                              ? 'text-emerald-700'
-                              : 'text-[#78716C]'
-                          }`}
-                        >
-                          {/^[A-Z0-9]{12}$/.test(utrNumber.trim().toUpperCase()) && (
-                            <ShieldCheck className="h-3 w-3 text-emerald-600" />
-                          )}
-                          <span>{utrNumber.trim().length}/12</span>
-                        </span>
+                      <div className="pt-2 border-t border-[#E7E0D6]">
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-[11px] font-mono font-bold text-[#1C1917]">
+                            12-Character UTR / Transaction Reference <span className="text-[#7B1123]">*</span>
+                          </label>
+                          <span
+                            className={`inline-flex items-center gap-1 font-mono text-[10px] font-bold ${
+                              /^[A-Z0-9]{12}$/.test(utrNumber.trim().toUpperCase())
+                                ? 'text-emerald-700'
+                                : 'text-[#78716C]'
+                            }`}
+                          >
+                            {/^[A-Z0-9]{12}$/.test(utrNumber.trim().toUpperCase()) && (
+                              <ShieldCheck className="h-3 w-3 text-emerald-600" />
+                            )}
+                            <span>{utrNumber.trim().length}/12</span>
+                          </span>
+                        </div>
+                        <input
+                          ref={utrInputRef}
+                          type="text"
+                          required
+                          minLength={12}
+                          maxLength={12}
+                          value={utrNumber}
+                          onChange={(e) =>
+                            setUtrNumber(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 12))
+                          }
+                          placeholder={paymentMode === 'upi' ? 'e.g. 432819045612' : 'e.g. SBIN26327891'}
+                          className="w-full rounded-xl border border-[#E7E0D6] bg-white px-3.5 py-2 font-mono text-xs font-bold tracking-wider text-[#1C1917] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:outline-none"
+                        />
                       </div>
-                      <input
-                        type="text"
-                        required
-                        minLength={12}
-                        maxLength={12}
-                        value={utrNumber}
-                        onChange={(e) =>
-                          setUtrNumber(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 12))
-                        }
-                        placeholder={paymentMode === 'upi' ? 'e.g. 432819045612' : 'e.g. SBIN26327891'}
-                        className="w-full rounded-xl border border-[#E7E0D6] bg-white px-3.5 py-2 font-mono text-xs font-bold tracking-wider text-[#1C1917] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:outline-none"
-                      />
                     </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Terms Checkbox */}
-              <div className="pt-2">
-                <label className="flex items-start gap-2.5 text-xs text-[#57534E] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={termsAgreed}
-                    onChange={(e) => setTermsAgreed(e.target.checked)}
-                    className="mt-0.5 rounded border-[#E7E0D6] text-[#7B1123] focus:ring-[#7B1123]"
-                  />
-                  <span>
-                    I confirm my registration for ETIMS 2027 in physical mode and acknowledge that delegate entitlements include conference sessions, kit, and working lunch.
-                  </span>
-                </label>
-              </div>
-
-              {/* Submit Button */}
-              <div className="pt-3">
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all cursor-pointer disabled:opacity-70"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>{statusMessage}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4 text-[#F3D993]" />
-                      <span>Confirm & Generate Delegate Pass ({selectedCat.earlyFormatted})</span>
-                    </>
                   )}
-                </button>
-              </div>
-            </form>
+
+                  <label className="flex items-start gap-2.5 text-xs text-[#57534E] cursor-pointer pt-1">
+                    <input
+                      type="checkbox"
+                      checked={termsAgreed}
+                      onChange={(e) => setTermsAgreed(e.target.checked)}
+                      className="mt-0.5 rounded border-[#E7E0D6] text-[#7B1123] focus:ring-[#7B1123]"
+                    />
+                    <span>
+                      I confirm my registration for ETIMS 2027 in physical mode and acknowledge that delegate
+                      entitlements include conference sessions, kit, and working lunch.
+                    </span>
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all cursor-pointer disabled:opacity-70"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>{statusMessage}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4 text-[#F3D993]" />
+                        <span>Confirm &amp; Generate Delegate Pass ({selectedCat.earlyFormatted})</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+              )}
+            </div>
           )}
         </motion.div>
       </div>

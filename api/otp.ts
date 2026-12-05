@@ -1,0 +1,397 @@
+import crypto from 'node:crypto';
+
+const LOCAL_OTP_STORE = new Map<string, { value: any; expiresAt: number }>();
+const LOCAL_RATE_LIMIT = new Map<string, { count: number; resetAt: number }>();
+
+function isProductionEnv(): boolean {
+  return process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+}
+
+function hasKvConfig(): boolean {
+  return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
+}
+
+function getOtpPepper(): string {
+  const pepper = process.env.OTP_PEPPER?.trim();
+  if (pepper) return pepper;
+  if (isProductionEnv()) {
+    throw new Error('OTP_PEPPER environment variable is required in production.');
+  }
+  return 'etims2027-local-dev-otp-pepper-change-in-vercel';
+}
+
+function getClientIp(req: any): string {
+  const fwd = req.headers?.['x-forwarded-for'];
+  const first = Array.isArray(fwd) ? fwd[0] : typeof fwd === 'string' ? fwd.split(',')[0] : '';
+  return (first || req.socket?.remoteAddress || 'unknown').trim();
+}
+
+async function kvRequest(path: string, init?: { method?: string; body?: string }): Promise<any> {
+  const baseUrl = process.env.KV_REST_API_URL?.replace(/\/$/, '');
+  const token = process.env.KV_REST_API_TOKEN;
+  if (!baseUrl || !token) return null;
+
+  const res = await fetch(`${baseUrl}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+  });
+  if (!res.ok) throw new Error(`KV error ${res.status}`);
+  return res.json();
+}
+
+async function getOtpRecord(key: string): Promise<{ record: any; remainingTtlSec: number } | null> {
+  if (!hasKvConfig()) {
+    const entry = LOCAL_OTP_STORE.get(key);
+    if (!entry || Date.now() >= entry.expiresAt) {
+      LOCAL_OTP_STORE.delete(key);
+      return null;
+    }
+    const rem = Math.max(1, Math.ceil((entry.expiresAt - Date.now()) / 1000));
+    return { record: entry.value, remainingTtlSec: rem };
+  }
+
+  const [data, ttlRes] = await Promise.all([
+    kvRequest(`/get/${encodeURIComponent(key)}`),
+    kvRequest(`/ttl/${encodeURIComponent(key)}`).catch(() => ({ result: 300 })),
+  ]);
+  if (!data?.result) return null;
+  const parsed = typeof data.result === 'string' ? JSON.parse(data.result) : data.result;
+  const ttl = typeof ttlRes?.result === 'number' && ttlRes.result > 0 ? ttlRes.result : 300;
+  return { record: parsed, remainingTtlSec: ttl };
+}
+
+async function setOtpRecord(key: string, value: any, ttlSec: number): Promise<void> {
+  if (!hasKvConfig()) {
+    LOCAL_OTP_STORE.set(key, { value, expiresAt: Date.now() + ttlSec * 1000 });
+    return;
+  }
+  await kvRequest(`/set/${encodeURIComponent(key)}`, {
+    method: 'POST',
+    body: JSON.stringify(value),
+  });
+  await kvRequest(`/expire/${encodeURIComponent(key)}/${ttlSec}`, { method: 'POST' });
+}
+
+async function deleteOtpRecord(key: string): Promise<void> {
+  if (!hasKvConfig()) {
+    LOCAL_OTP_STORE.delete(key);
+    return;
+  }
+  await kvRequest(`/del/${encodeURIComponent(key)}`, { method: 'POST' }).catch(() => {});
+}
+
+async function checkAndIncrementRateLimit(
+  key: string,
+  maxCount: number,
+  windowSec: number
+): Promise<{ allowed: boolean; retryAfter: number }> {
+  const now = Date.now();
+
+  if (!hasKvConfig()) {
+    const entry = LOCAL_RATE_LIMIT.get(key);
+    if (!entry || now >= entry.resetAt) {
+      LOCAL_RATE_LIMIT.set(key, { count: 1, resetAt: now + windowSec * 1000 });
+      return { allowed: true, retryAfter: 0 };
+    }
+    if (entry.count >= maxCount) {
+      return { allowed: false, retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+    }
+    entry.count += 1;
+    return { allowed: true, retryAfter: 0 };
+  }
+
+  const countRes = await kvRequest(`/incr/${encodeURIComponent(key)}`, { method: 'POST' });
+  const count = Number(countRes?.result || 1);
+  if (count === 1) {
+    await kvRequest(`/expire/${encodeURIComponent(key)}/${windowSec}`, { method: 'POST' });
+  }
+  if (count > maxCount) {
+    const ttlRes = await kvRequest(`/ttl/${encodeURIComponent(key)}`).catch(() => ({ result: windowSec }));
+    const retryAfter = typeof ttlRes?.result === 'number' && ttlRes.result > 0 ? ttlRes.result : windowSec;
+    return { allowed: false, retryAfter };
+  }
+  return { allowed: true, retryAfter: 0 };
+}
+
+function hashOtp(otp: string, email: string, pepper: string): string {
+  return crypto.createHash('sha256').update(`${otp}${email}${pepper}`).digest('hex');
+}
+
+function safeCompareHex(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
+
+export async function verifyAndConsumeRegistrationToken(
+  verifiedEmail: string,
+  token: string
+): Promise<{ ok: boolean; verifiedAt?: string }> {
+  const email = verifiedEmail.trim().toLowerCase();
+  if (!email || !token) return { ok: false };
+
+  let pepper = '';
+  try {
+    pepper = getOtpPepper();
+  } catch {
+    return { ok: false };
+  }
+
+  const otpKey = `etims2027:otp:${email}`;
+  const stored = await getOtpRecord(otpKey);
+  if (!stored?.record || stored.record.verified !== true || typeof stored.record.verifiedAt !== 'string') {
+    return { ok: false };
+  }
+
+  const expectedToken = crypto
+    .createHmac('sha256', pepper)
+    .update(`${email}${stored.record.verifiedAt}`)
+    .digest('hex');
+
+  if (!safeCompareHex(token.trim(), expectedToken)) {
+    return { ok: false };
+  }
+
+  await deleteOtpRecord(otpKey);
+  return { ok: true, verifiedAt: stored.record.verifiedAt };
+}
+
+function buildOtpEmailHtml(otp: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /></head>
+<body style="margin:0;padding:24px;background:#FAF8F5;font-family:'Segoe UI',Arial,sans-serif;color:#1C1917;">
+  <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #E7E0D6;border-radius:16px;overflow:hidden;">
+    <div style="background:#7B1123;padding:20px 24px;color:#FFFFFF;">
+      <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#F3D993;font-weight:700;">
+        ETIMS 2027 &bull; NSIT Bihta, Patna
+      </div>
+      <h1 style="margin:6px 0 0;font-size:20px;font-weight:800;">Email Verification Code</h1>
+    </div>
+    <div style="padding:24px;">
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.5;color:#57534E;">
+        Use the 6-digit verification code below to verify your email address and proceed to delegate fee payment for <strong>ETIMS 2027</strong>:
+      </p>
+      <div style="margin:20px 0;padding:16px;background:#FAF8F5;border:1px dashed #BF982E;border-radius:12px;text-align:center;">
+        <span style="font-family:Consolas,monospace;font-size:32px;font-weight:900;letter-spacing:8px;color:#7B1123;">
+          ${otp}
+        </span>
+      </div>
+      <p style="margin:0;font-size:13px;color:#57534E;">
+        <strong>Valid for 5 minutes.</strong> Do not share this code with anyone. If you did not request this registration, you can safely ignore this email.
+      </p>
+    </div>
+    <div style="background:#FAF8F5;border-top:1px solid #E7E0D6;padding:14px 24px;font-size:12px;color:#57534E;">
+      Organizing Secretariat: Dr. Atif Hussain &bull; etims2027@nsiterp.in &bull; +91 83402 58426
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+export default async function handler(req: any, res: any) {
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Requested-With');
+
+  if (req.method === 'OPTIONS') {
+    res.status(200).end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    res.status(405).json({ success: false, message: 'Method Not Allowed' });
+    return;
+  }
+
+  let pepper = '';
+  try {
+    pepper = getOtpPepper();
+  } catch {
+    res.status(503).json({
+      success: false,
+      message: 'Verification service unavailable. Contact secretariat.',
+    });
+    return;
+  }
+
+  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  const action = String(body.action || '').trim().toLowerCase();
+  const email = String(body.email || '').trim().toLowerCase();
+
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    res.status(400).json({ success: false, message: 'Please enter a valid email address.' });
+    return;
+  }
+
+  const otpKey = `etims2027:otp:${email}`;
+
+  try {
+    if (action === 'send') {
+      const ip = getClientIp(req);
+      const ipLimit = await checkAndIncrementRateLimit(`etims2027:otp:ip:${ip}`, 10, 15 * 60);
+      if (!ipLimit.allowed) {
+        res.setHeader('Retry-After', String(ipLimit.retryAfter));
+        res.status(429).json({
+          success: false,
+          message: 'Too many verification requests from this network. Please try again later.',
+          retryAfter: ipLimit.retryAfter,
+        });
+        return;
+      }
+
+      const existing = await getOtpRecord(otpKey);
+      if (existing?.record?.sentAt) {
+        const elapsedSec = Math.floor((Date.now() - Number(existing.record.sentAt)) / 1000);
+        if (elapsedSec < 30) {
+          const waitSec = 30 - elapsedSec;
+          res.setHeader('Retry-After', String(waitSec));
+          res.status(429).json({
+            success: false,
+            message: `Please wait ${waitSec}s before requesting a new code.`,
+            retryAfter: waitSec,
+          });
+          return;
+        }
+      }
+
+      const emailLimit = await checkAndIncrementRateLimit(`etims2027:otp:ratelimit:${email}`, 3, 15 * 60);
+      if (!emailLimit.allowed) {
+        res.setHeader('Retry-After', String(emailLimit.retryAfter));
+        res.status(429).json({
+          success: false,
+          message: 'Maximum OTP requests reached for this email. Try again in 15 minutes.',
+          retryAfter: emailLimit.retryAfter,
+        });
+        return;
+      }
+
+      const resendKey = process.env.RESEND_API_KEY?.trim();
+      if (!resendKey && isProductionEnv()) {
+        res.status(503).json({
+          success: false,
+          message: 'Verification service unavailable. Contact secretariat.',
+        });
+        return;
+      }
+
+      const otp = String(crypto.randomInt(100000, 1000000));
+      const hash = hashOtp(otp, email, pepper);
+      await setOtpRecord(
+        otpKey,
+        {
+          hash,
+          sentAt: Date.now(),
+          attempts: 0,
+          verified: false,
+        },
+        300
+      );
+
+      if (!resendKey) {
+        console.info(`[DEV OTP] ${email} -> ${otp}`);
+        res.status(200).json({ success: true, expiresIn: 300, cooldown: 30 });
+        return;
+      }
+
+      const fromEmail = process.env.OTP_FROM_EMAIL?.trim() || 'ETIMS 2027 <noreply@nsiterp.in>';
+      const mailRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [email],
+          subject: 'ETIMS 2027 — Your Registration Verification Code',
+          html: buildOtpEmailHtml(otp),
+        }),
+      });
+
+      if (!mailRes.ok) {
+        console.error('[api/otp resend error]', mailRes.status);
+        res.status(502).json({
+          success: false,
+          message: 'Unable to send verification email right now. Please contact etims2027@nsiterp.in.',
+        });
+        return;
+      }
+
+      res.status(200).json({ success: true, expiresIn: 300, cooldown: 30 });
+      return;
+    }
+
+    if (action === 'verify') {
+      const inputOtp = String(body.otp || '').trim();
+      if (!/^\d{6}$/.test(inputOtp)) {
+        res.status(400).json({ success: false, code: 'INVALID', message: 'Enter a valid 6-digit code.' });
+        return;
+      }
+
+      const stored = await getOtpRecord(otpKey);
+      if (!stored || !stored.record || typeof stored.record.hash !== 'string') {
+        res.status(400).json({
+          success: false,
+          code: 'EXPIRED',
+          message: 'Code expired. Request a new one.',
+        });
+        return;
+      }
+
+      const { record, remainingTtlSec } = stored;
+      const currentAttempts = Number(record.attempts || 0);
+      if (currentAttempts >= 5) {
+        await deleteOtpRecord(otpKey);
+        res.status(429).json({
+          success: false,
+          code: 'TOO_MANY_ATTEMPTS',
+          message: 'Too many failed attempts. Please request a new code.',
+        });
+        return;
+      }
+
+      const inputHash = hashOtp(inputOtp, email, pepper);
+      if (!safeCompareHex(inputHash, record.hash)) {
+        const nextAttempts = currentAttempts + 1;
+        if (nextAttempts >= 5) {
+          await deleteOtpRecord(otpKey);
+          res.status(429).json({
+            success: false,
+            code: 'TOO_MANY_ATTEMPTS',
+            message: 'Too many failed attempts. Please request a new code.',
+          });
+          return;
+        }
+        await setOtpRecord(otpKey, { ...record, attempts: nextAttempts }, remainingTtlSec);
+        const attemptsLeft = 5 - nextAttempts;
+        res.status(400).json({
+          success: false,
+          code: 'INVALID',
+          attemptsLeft,
+          message: `Invalid code. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} remaining.`,
+        });
+        return;
+      }
+
+      const verifiedAt = new Date().toISOString();
+      await setOtpRecord(otpKey, { ...record, verified: true, verifiedAt }, 900);
+      const verificationToken = crypto
+        .createHmac('sha256', pepper)
+        .update(`${email}${verifiedAt}`)
+        .digest('hex');
+
+      res.status(200).json({ success: true, verificationToken });
+      return;
+    }
+
+    res.status(400).json({ success: false, message: 'Invalid OTP action.' });
+  } catch (err) {
+    console.error('[api/otp error]', err);
+    res.status(500).json({ success: false, message: 'Verification service error.' });
+  }
+}

@@ -178,3 +178,40 @@ Both `etims-2027` and `etims-2027-admin` share one **Upstash Redis Free Tier** a
 * **Client-side `guardedFetch` (`client/src/utils/apiGuard.ts`):** 2-second in-flight `GET` deduplication, 8-second timeouts, exponential backoff on `429`/`5xx`, and a 30-second circuit breaker after 3 consecutive failures.
 
 > **Warning:** Never introduce sub-30s polling intervals. A 1-second poll would consume 7.7M commands/month (1555% of free tier).
+
+## Email Verification
+
+Delegate registration requires email ownership verification before revealing UPI payment QR / bank details and before creating a delegate record.
+
+### Verification Flow
+
+```
+Details ──▶ OTP email ──▶ Verify ──▶ Payment QR ──▶ Delegate created
+(Step 1)   (Resend API)   (Step 2)    (Step 3)     (Single-use token)
+```
+
+1. **Step 1 — Details:** Delegate fills in name, email, phone, institution, category, and presentation type, then clicks **Send Verification Code** (`POST /api/otp` with `{ action: 'send', email }`).
+2. **Step 2 — Verify:** Delegate enters the 6-digit OTP sent via Resend (`POST /api/otp` with `{ action: 'verify', email, otp }`). On success, the server marks the OTP record verified, extends its TTL to 15 minutes (`900s`), and returns a short-lived `verificationToken`.
+3. **Step 3 — Payment & Confirmation:** UPI QR code, bank details, and fee amount are revealed. Submitting the 12-character UTR calls `POST /api/contact?resource=registrations` with `emailVerificationToken` and `verifiedEmail`. The server validates the token, consumes (deletes) the OTP key, and stores `emailVerified: true` and `emailVerifiedAt` on the delegate record.
+
+### Environment Variables
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `RESEND_API_KEY` | Yes (prod) | Resend REST API key used to send OTP emails (`503` fail-closed in production if missing; logs OTP to console in dev) |
+| `OTP_FROM_EMAIL` | No | Sender address (defaults to `ETIMS 2027 <noreply@nsiterp.in>`) |
+| `OTP_PEPPER` | Yes (prod) | 32+ random characters used to hash OTPs and sign `verificationToken` HMACs (fail-closed in production if missing) |
+
+### Cost Estimate (at 800 Delegates)
+
+- **Email (Resend):** Free tier includes **3,000 emails/month**. At 800 delegates (~1,040 emails including ~30% resends), usage is **₹0**.
+- **Redis (Upstash KV):** `+2` commands per send (`SET` + `EXPIRE`), `+2` commands per verify (`GET` + `SET`/`EXPIRE`). At 800 delegates (~1,040 sends + ~800 verifies), that adds **~3,680 extra commands/month** (**4.8%** of the 500K monthly free tier).
+- **Storage:** OTP keys auto-expire (`300s` unverified TTL, `900s` post-verify grace TTL), so storage never accumulates.
+
+### Security Notes
+
+- **CSPRNG generation:** 6-digit codes generated with `crypto.randomInt(100000, 1000000)` (never `Math.random`).
+- **Salted/peppered storage:** Stored as `SHA256(otp + email + OTP_PEPPER)` — raw OTPs are never stored or returned in API responses.
+- **Constant-time comparison:** Verified with `crypto.timingSafeEqual`.
+- **Brute-force & abuse protection:** 5-attempt lockout per OTP (`429 TOO_MANY_ATTEMPTS` + key deletion), 3 sends per 15 min per email, 10 sends per 15 min per IP, and 30-second resend cooldown.
+- **Single-use token consumption:** `POST ?resource=registrations` verifies `email === verifiedEmail` and the HMAC-SHA256 `verificationToken`, then deletes the OTP key immediately upon delegate creation.

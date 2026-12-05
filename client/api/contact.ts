@@ -1,3 +1,5 @@
+import { verifyAndConsumeRegistrationToken } from './otp.js';
+
 const KV_DELEGATES_KEY = 'etims2027:delegates';
 const KV_SUBMISSIONS_KEY = 'etims2027:submissions';
 
@@ -161,6 +163,27 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       return;
     }
 
+    const verifiedEmail = String(body.verifiedEmail || '').trim().toLowerCase();
+    const emailVerificationToken = String(body.emailVerificationToken || '').trim();
+    if (!verifiedEmail || !emailVerificationToken || email.toLowerCase() !== verifiedEmail) {
+      res.status(403).json({
+        success: false,
+        code: 'EMAIL_NOT_VERIFIED',
+        message: 'Email verification is required before registering.',
+      });
+      return;
+    }
+
+    const tokenCheck = await verifyAndConsumeRegistrationToken(verifiedEmail, emailVerificationToken);
+    if (!tokenCheck.ok) {
+      res.status(403).json({
+        success: false,
+        code: 'EMAIL_NOT_VERIFIED',
+        message: 'Email verification expired or invalid. Please verify your email again.',
+      });
+      return;
+    }
+
     const record = {
       delegateId,
       fullName,
@@ -175,6 +198,8 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       utrNumber: utrRaw,
       registeredAt: String(body.registeredAt || new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })),
       utrVerified: false,
+      emailVerified: true,
+      emailVerifiedAt: tokenCheck.verifiedAt,
     };
 
     if (!provider) {
