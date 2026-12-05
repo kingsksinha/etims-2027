@@ -15,7 +15,8 @@ import {
 import { Link } from 'react-router-dom';
 import Container from '../components/common/Container';
 import CountdownTimer from '../components/ui/CountdownTimer';
-import { CONFERENCE, CONFERENCE_TIMELINE } from '../utils/constants';
+import { type TimelineItem } from '../utils/constants';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import { downloadCalendarIcs } from '../utils/calendar';
 
 function getPhaseIcon(phase: string) {
@@ -31,6 +32,7 @@ function getPhaseIcon(phase: string) {
 
 export default function DatesPage() {
   const [nowMs] = useState(() => Date.now());
+  const { conference: CONFERENCE, timeline: CONFERENCE_TIMELINE } = useSiteConfig();
 
   const downloadCalendarEvent = () => {
     downloadCalendarIcs({
@@ -140,7 +142,7 @@ export default function DatesPage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {CONFERENCE_TIMELINE.map((item, idx) => {
+            {CONFERENCE_TIMELINE.map((item: TimelineItem, idx) => {
               const PhaseIcon = getPhaseIcon(item.phase);
               const isMaroonPhase = idx % 2 === 0;
               const isCompleted = item.dateRaw ? new Date(item.dateRaw).getTime() < nowMs : false;

@@ -5,9 +5,10 @@ import {
 } from 'lucide-react';
 import Container from '../components/common/Container';
 import SectionHeading from '../components/common/SectionHeading';
-import { REGISTRATION_CATEGORIES, REGISTRATION_TERMS } from '../utils/constants';
+import { useSiteConfig } from '../context/SiteConfigContext';
 
 export default function RegistrationSection() {
+  const { categories: REGISTRATION_CATEGORIES, terms: REGISTRATION_TERMS } = useSiteConfig();
   return (
     <section id="registration" className="relative py-20 md:py-28 bg-[#FAF8F5] border-b border-[#E7E0D6] overflow-hidden">
       {/* Background Lighting */}

@@ -4,6 +4,7 @@ import Layout from './components/layout/Layout';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Loading from './components/common/Loading';
 import RouteMeta from './components/common/RouteMeta';
+import { SiteConfigProvider } from './context/SiteConfigContext';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
@@ -19,8 +20,9 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 export default function App() {
   return (
     <ErrorBoundary>
-      <BrowserRouter>
-        <RouteMeta />
+      <SiteConfigProvider>
+        <BrowserRouter>
+          <RouteMeta />
         <Suspense fallback={<Loading message="Loading ETIMS 2027 portal..." className="min-h-[60vh]" />}>
           <Routes>
             <Route path="/" element={<Layout />}>
@@ -38,6 +40,7 @@ export default function App() {
           </Routes>
         </Suspense>
       </BrowserRouter>
+      </SiteConfigProvider>
     </ErrorBoundary>
   );
 }

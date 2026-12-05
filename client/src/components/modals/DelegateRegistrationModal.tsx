@@ -21,13 +21,14 @@ import {
   Clock,
 } from 'lucide-react';
 import {
-  REGISTRATION_CATEGORIES,
+  REGISTRATION_CATEGORIES as DEFAULT_REGISTRATION_CATEGORIES,
   CONFERENCE,
   HOST_INSTITUTION,
   CONVENOR,
 } from '../../utils/constants';
 import { printDelegatePass } from '../../utils/printPass';
 import { guardedFetch } from '../../utils/apiGuard';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 interface DelegateRegistrationModalProps {
   isOpen: boolean;
@@ -70,7 +71,7 @@ function buildUpiQrModules(payload: string): { size: number; rects: Array<{ x: n
 const matchCategoryIndex = (catName?: string): number => {
   if (!catName) return 0;
   const target = catName.toLowerCase().trim();
-  const found = REGISTRATION_CATEGORIES.findIndex((c) => {
+  const found = DEFAULT_REGISTRATION_CATEGORIES.findIndex((c) => {
     const cName = c.category.toLowerCase();
     const bName = c.badge.toLowerCase();
     return (
@@ -97,6 +98,7 @@ export default function DelegateRegistrationModal({
   onClose,
   defaultCategory,
 }: DelegateRegistrationModalProps) {
+  const { categories: REGISTRATION_CATEGORIES } = useSiteConfig();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedCategoryIdx, setSelectedCategoryIdx] = useState<number>(() =>
     matchCategoryIndex(defaultCategory)

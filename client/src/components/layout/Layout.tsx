@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, Megaphone } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 export default function Layout() {
   const [showTopBtn, setShowTopBtn] = useState(false);
+  const { announcementEnabled, announcementText } = useSiteConfig();
 
   useEffect(() => {
     const onScroll = () => {
@@ -18,6 +20,14 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-background text-text-dark">
+      {announcementEnabled && announcementText && (
+        <div className="bg-[#5C1324] text-[#F3D993] border-b border-[#BF982E]/40 px-4 py-2 text-center text-xs font-medium">
+          <span className="inline-flex items-center justify-center gap-2">
+            <Megaphone className="h-3.5 w-3.5 shrink-0 text-[#F3D993]" />
+            <span>{announcementText}</span>
+          </span>
+        </div>
+      )}
       <Navbar />
       <main className="flex-1 overflow-x-hidden">
         <Outlet />

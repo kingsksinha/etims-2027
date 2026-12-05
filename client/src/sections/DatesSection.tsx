@@ -5,9 +5,11 @@ import {
 } from 'lucide-react';
 import Container from '../components/common/Container';
 import SectionHeading from '../components/common/SectionHeading';
-import { CONFERENCE, CONFERENCE_TIMELINE, type TimelineItem } from '../utils/constants';
+import { type TimelineItem } from '../utils/constants';
+import { useSiteConfig } from '../context/SiteConfigContext';
 
 export default function DatesSection() {
+  const { conference: CONFERENCE, timeline: CONFERENCE_TIMELINE } = useSiteConfig();
   return (
     <section id="dates" className="relative py-20 md:py-28 bg-[#FAF8F5] border-b border-[#E7E0D6] overflow-hidden">
       {/* Background Glow */}

@@ -17,6 +17,7 @@ import Container from '../components/common/Container';
 import PaperSubmissionModal from '../components/modals/PaperSubmissionModal';
 import TrackMatcherWidget from '../components/ui/TrackMatcherWidget';
 import { guardedFetch } from '../utils/apiGuard';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import {
   SUBMISSION_GUIDELINES,
   REVIEW_AND_PUBLICATION,
@@ -36,6 +37,7 @@ interface SavedSubmission {
 }
 
 export default function SubmissionPage() {
+  const { submissionsDemoMode } = useSiteConfig();
   const [searchParams] = useSearchParams();
   const initialTrack = searchParams.get('track') || undefined;
   const [activeTab, setActiveTab] = useState<'guidelines' | 'publication' | 'templates' | 'plagiarism' | 'faq' | 'status'>('guidelines');
@@ -181,18 +183,20 @@ export default function SubmissionPage() {
                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7B1123] hover:bg-[#5C1324] px-7 py-3.5 text-sm font-bold text-white shadow-md transition-all cursor-pointer"
               >
                 <Upload className="h-4 w-4" />
-                <span>Submit Manuscript (Demo)</span>
+                <span>{submissionsDemoMode ? 'Submit Manuscript (Demo)' : 'Submit Manuscript'}</span>
               </button>
             </div>
           </div>
 
-          <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 flex items-center gap-2.5">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-            <span>
-              <strong>Demo / Preview Mode:</strong> Official Call for Papers opens in{' '}
-              <strong>January 2027</strong>. Submissions made right now are for preview and testing only.
-            </span>
-          </div>
+          {submissionsDemoMode && (
+            <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 flex items-center gap-2.5">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+              <span>
+                <strong>Demo / Preview Mode:</strong> Official Call for Papers opens in{' '}
+                <strong>January 2027</strong>. Submissions made right now are for preview and testing only.
+              </span>
+            </div>
+          )}
 
           <div className="mt-8">
             <TrackMatcherWidget
