@@ -173,7 +173,7 @@ export function printSubmissionPass(record: {
       ['Submitted Date', `${record.submittedAt} (IST)`],
     ],
     footerNote:
-      'Quote your Manuscript Tracking ID in all correspondence with the Technical Program Committee. Peer review evaluations and acceptance letters are issued strictly per official conference milestones.',
+      'Make sure to bring a printed copy of this slip to the conference. Quote your Manuscript Tracking ID in all correspondence with the Technical Program Committee. Peer review evaluations and acceptance letters are issued strictly per official conference milestones.',
   });
   openOrDownloadPass(html, `${record.trackingId}_Submission_Pass.html`);
 }
@@ -213,7 +213,7 @@ export function printDelegatePass(record: {
       ['Issued Timestamp', record.registeredAt],
     ],
     footerNote:
-      'Present this pass (printed or digital) at the NSIT Registration Desk on 23–24 July 2027 to collect your ETIMS 2027 conference kit, badge, and lunch vouchers.',
+      'Make sure to bring a printed copy of this slip to the conference. Present this pass at the NSIT Registration Desk on 23–24 July 2027 to collect your ETIMS 2027 conference kit, badge, and lunch vouchers.',
   });
   openOrDownloadPass(html, `${record.delegateId}_Delegate_Pass.html`);
 }

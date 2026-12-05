@@ -214,6 +214,13 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       }
     }
 
+    const photoDataUrl =
+      typeof body.photoDataUrl === 'string' &&
+      /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(body.photoDataUrl.trim()) &&
+      body.photoDataUrl.trim().length <= 200_000
+        ? body.photoDataUrl.trim()
+        : '';
+
     const record = {
       delegateId,
       fullName,
@@ -228,6 +235,7 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       utrNumber: utrRaw,
       hasPaymentProof: Boolean(proofBase64),
       paymentProofName: proofBase64 ? proofName || 'payment-proof' : undefined,
+      hasPhoto: Boolean(photoDataUrl),
       submittedIp: getClientIp(req),
       registeredAt: String(body.registeredAt || new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })),
       utrVerified: false,
@@ -245,6 +253,13 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
     if (conflict) {
       res.status(409).json({ success: false, message: 'Delegate ID already exists.' });
       return;
+    }
+
+    if (photoDataUrl && provider === 'kv') {
+      await kvRequest(`/set/${encodeURIComponent(`etims2027:delegate_photo:${delegateId}`)}`, {
+        method: 'POST',
+        body: JSON.stringify({ photoDataUrl }),
+      });
     }
 
     if (proofBase64 && provider === 'kv') {

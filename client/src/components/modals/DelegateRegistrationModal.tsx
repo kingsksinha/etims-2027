@@ -110,6 +110,8 @@ export default function DelegateRegistrationModal({
   const [phone, setPhone] = useState('');
   const [institution, setInstitution] = useState('');
   const [presentationType, setPresentationType] = useState<'presenting' | 'attendee'>('presenting');
+  const [photoDataUrl, setPhotoDataUrl] = useState<string>('');
+  const [photoName, setPhotoName] = useState<string>('');
 
   // Step 2 OTP state
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
@@ -384,8 +386,43 @@ export default function DelegateRegistrationModal({
     }
   };
 
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setValidationError('Please upload a JPG, PNG, or WebP portrait photo.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 240;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        setPhotoDataUrl(compressed);
+        setPhotoName(file.name);
+        setValidationError(null);
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleStep1Submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!photoDataUrl) {
+      setValidationError('Please upload your passport/profile photo for your conference I-Card.');
+      return;
+    }
     triggerSendOtp(false);
   };
 
@@ -441,6 +478,7 @@ export default function DelegateRegistrationModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...newRecord,
+          photoDataUrl,
           emailVerificationToken: verificationToken,
           verifiedEmail: verifiedEmail || email.trim().toLowerCase(),
           ...(paymentMode !== 'desk' && paymentProof
@@ -902,6 +940,32 @@ export default function DelegateRegistrationModal({
                         <option value="presenting">Presenting Author (Oral / Poster)</option>
                         <option value="attendee">Non-Presenting Attendee / Co-Author</option>
                       </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-mono uppercase text-[#78716C] mb-1 font-bold">
+                        Delegate Photo for Official I-Card <span className="text-[#7B1123]">*</span>
+                      </label>
+                      <div className="flex items-center gap-3 rounded-xl border border-dashed border-[#BF982E]/70 bg-[#FAF8F5] p-2.5">
+                        <div className="h-12 w-12 shrink-0 rounded-xl border border-[#BF982E] bg-white overflow-hidden flex items-center justify-center">
+                          {photoDataUrl ? (
+                            <img src={photoDataUrl} alt="Delegate preview" className="h-full w-full object-cover" />
+                          ) : (
+                            <span className="text-[10px] font-mono text-[#78716C]">Photo</span>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={handlePhotoUpload}
+                            className="block w-full text-[11px] text-[#57534E] file:mr-2.5 file:rounded-lg file:border-0 file:bg-[#7B1123] file:px-3 file:py-1.5 file:text-[11px] file:font-bold file:text-white hover:file:bg-[#5C1324] cursor-pointer"
+                          />
+                          <p className="mt-1 text-[10px] text-[#78716C] truncate">
+                            {photoName ? `Selected: ${photoName}` : 'Clear passport-style JPG/PNG (auto-cropped for your I-Card)'}
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
