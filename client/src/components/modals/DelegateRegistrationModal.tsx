@@ -405,17 +405,43 @@ export default function DelegateRegistrationModal({
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const size = 180;
+        const targetW = 400;
+        const targetH = 500;
         const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
+        canvas.width = targetW;
+        canvas.height = targetH;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
-        const minSide = Math.min(img.width, img.height);
-        const sx = (img.width - minSide) / 2;
-        const sy = (img.height - minSide) / 2;
-        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-        const compressed = canvas.toDataURL('image/jpeg', 0.78);
+
+        // Cover-fit 4:5 portrait crop
+        const targetRatio = targetW / targetH;
+        const imgRatio = img.width / img.height;
+        let sx = 0;
+        let sy = 0;
+        let sw = img.width;
+        let sh = img.height;
+        if (imgRatio > targetRatio) {
+          sw = img.height * targetRatio;
+          sx = (img.width - sw) / 2;
+        } else {
+          sh = img.width / targetRatio;
+          sy = (img.height - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+        let compressed = '';
+        for (const q of [0.85, 0.7, 0.6]) {
+          const candidate = canvas.toDataURL('image/jpeg', q).replace(/\s+/g, '');
+          if (candidate.startsWith('data:image/jpeg;base64,') && candidate.length < 200_000) {
+            compressed = candidate;
+            break;
+          }
+          compressed = candidate;
+        }
+        if (!compressed.startsWith('data:image/jpeg;base64,') || compressed.length >= 200_000) {
+          setValidationError('Could not compress photo under 200 KB as JPEG. Please choose a smaller JPG/PNG.');
+          return;
+        }
         setPhotoDataUrl(compressed);
         setPhotoName(file.name);
         setValidationError(null);

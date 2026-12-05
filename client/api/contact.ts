@@ -203,6 +203,14 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
     const proofName =
       typeof body.paymentProofName === 'string' ? body.paymentProofName.trim().slice(0, 120) : '';
 
+    if (String(body.paymentMode || '').toUpperCase().includes('NEFT') && !proofBase64) {
+      res.status(400).json({
+        success: false,
+        message: 'Payment screenshot / bank receipt is required for NEFT / RTGS transfers.',
+      });
+      return;
+    }
+
     if (proofBase64) {
       if (!ALLOWED_PROOF_MIMES.has(proofMime)) {
         res.status(400).json({ success: false, message: 'Unsupported payment proof file type.' });
@@ -213,6 +221,22 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
         return;
       }
     }
+
+    const rawPhoto =
+      typeof body.photoDataUrl === 'string' ? body.photoDataUrl.replace(/\s+/g, '') : '';
+    if (rawPhoto && /^data:image\/webp/i.test(rawPhoto)) {
+      res.status(400).json({ success: false, message: 'Photo must be JPEG or PNG' });
+      return;
+    }
+    if (rawPhoto && rawPhoto.length > 200_000) {
+      res.status(413).json({ success: false, message: 'Compressed delegate photo exceeds size limit.' });
+      return;
+    }
+    if (rawPhoto && !/^data:image\/(jpeg|jpg|png);base64,[A-Za-z0-9+/=\s]+$/i.test(rawPhoto)) {
+      res.status(400).json({ success: false, message: 'Photo must be JPEG or PNG' });
+      return;
+    }
+    const photoDataUrl = rawPhoto;
 
     const record = {
       delegateId,
@@ -228,6 +252,8 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       utrNumber: utrRaw,
       hasPaymentProof: Boolean(proofBase64),
       paymentProofName: proofBase64 ? proofName || 'payment-proof' : undefined,
+      hasPhoto: Boolean(photoDataUrl),
+      photoDataUrl: photoDataUrl || undefined,
       submittedIp: getClientIp(req),
       registeredAt: String(body.registeredAt || new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })),
       utrVerified: false,
@@ -245,6 +271,13 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
     if (conflict) {
       res.status(409).json({ success: false, message: 'Delegate ID already exists.' });
       return;
+    }
+
+    if (photoDataUrl && provider === 'kv') {
+      await kvRequest(`/set/${encodeURIComponent(`etims2027:delegate_photo:${delegateId}`)}`, {
+        method: 'POST',
+        body: JSON.stringify({ photoDataUrl }),
+      });
     }
 
     if (proofBase64 && provider === 'kv') {
@@ -317,10 +350,10 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
       return;
     }
 
-    if (abstractWords < 150) {
+    if (abstractWords < 150 || abstractWords > 250) {
       res.status(400).json({
         success: false,
-        message: `Abstract must be at least 150 words (received ${abstractWords}).`,
+        message: `Abstract must be between 150 and 250 words (received ${abstractWords}).`,
       });
       return;
     }

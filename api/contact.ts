@@ -222,15 +222,21 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       }
     }
 
-    const rawPhoto = typeof body.photoDataUrl === 'string' ? body.photoDataUrl.trim() : '';
+    const rawPhoto =
+      typeof body.photoDataUrl === 'string' ? body.photoDataUrl.replace(/\s+/g, '') : '';
+    if (rawPhoto && /^data:image\/webp/i.test(rawPhoto)) {
+      res.status(400).json({ success: false, message: 'Photo must be JPEG or PNG' });
+      return;
+    }
     if (rawPhoto && rawPhoto.length > 200_000) {
       res.status(413).json({ success: false, message: 'Compressed delegate photo exceeds size limit.' });
       return;
     }
-    const photoDataUrl =
-      rawPhoto && /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(rawPhoto)
-        ? rawPhoto
-        : '';
+    if (rawPhoto && !/^data:image\/(jpeg|jpg|png);base64,[A-Za-z0-9+/=\s]+$/i.test(rawPhoto)) {
+      res.status(400).json({ success: false, message: 'Photo must be JPEG or PNG' });
+      return;
+    }
+    const photoDataUrl = rawPhoto;
 
     const record = {
       delegateId,
