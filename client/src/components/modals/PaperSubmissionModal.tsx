@@ -327,10 +327,10 @@ Official Website: https://etims2027.nsiterp.in
               </div>
               <div className="min-w-0">
                 <h3 id="modal-title" className="font-heading text-xs sm:text-base font-bold text-[#1C1917] truncate">
-                  ETIMS 2027 Manuscript Portal
+                  ETIMS 2027 Manuscript Portal (Demo)
                 </h3>
                 <span className="text-[9px] sm:text-[10px] font-mono text-[#7B1123] uppercase tracking-wider block font-semibold truncate">
-                  NSIT Bihta, Patna &bull; Double-Blind Submission
+                  NSIT Bihta, Patna &bull; Demo Mode (CFP Opens Jan 2027)
                 </span>
               </div>
             </div>
@@ -343,6 +343,10 @@ Official Website: https://etims2027.nsiterp.in
             >
               <X className="h-4 w-4" />
             </button>
+          </div>
+
+          <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-[11px] text-amber-900 text-center font-medium">
+            <strong>Demo Mode:</strong> Official Call for Papers opens in <strong>January 2027</strong>.
           </div>
 
           {/* Modal Body — Compact Vertical Spacing for Mobile Screens */}
