@@ -253,8 +253,8 @@ export default function DelegateRegistrationModal({
     setValidationError(null);
     setOtpError(null);
 
-    if (!fullName.trim() || !cleanEmail || !institution.trim()) {
-      setValidationError('Please fill in all required delegate fields.');
+    if (!fullName.trim() || !cleanEmail || !phone.trim() || !institution.trim()) {
+      setValidationError('Please fill in all required delegate fields including phone number.');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -856,10 +856,11 @@ export default function DelegateRegistrationModal({
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
                         <label className="block text-[11px] font-mono text-[#78716C] mb-1">
-                          Contact Phone Number
+                          Phone Number <span className="text-[#7B1123]">*</span>
                         </label>
                         <input
                           type="tel"
+                          required
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="+91 98765 43210"

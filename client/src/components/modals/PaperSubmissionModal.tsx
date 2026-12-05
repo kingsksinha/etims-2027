@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -48,6 +49,7 @@ export default function PaperSubmissionModal({
   onClose,
   defaultTrackId,
 }: PaperSubmissionModalProps) {
+  const [delegateId, setDelegateId] = useState('');
   const [authorName, setAuthorName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -103,6 +105,24 @@ export default function PaperSubmissionModal({
     }
   }, [defaultTrackId]);
 
+  // Auto-fill from latest local delegate registration if available
+  useEffect(() => {
+    if (!isOpen || delegateId) return;
+    try {
+      const raw = JSON.parse(localStorage.getItem('etims_delegates') || '[]');
+      if (Array.isArray(raw) && raw[0]?.delegateId) {
+        const latest = raw[0];
+        setDelegateId(String(latest.delegateId || ''));
+        if (!authorName && latest.fullName) setAuthorName(String(latest.fullName));
+        if (!email && latest.email) setEmail(String(latest.email));
+        if (!phone && latest.phone && latest.phone !== 'Not Provided') setPhone(String(latest.phone));
+        if (!institution && latest.institution) setInstitution(String(latest.institution));
+      }
+    } catch {
+      // ignore
+    }
+  }, [isOpen, delegateId, authorName, email, phone, institution]);
+
   // OTP countdown & cooldown timers
   useEffect(() => {
     if (!isOpen || step !== 2) return;
@@ -139,13 +159,24 @@ export default function PaperSubmissionModal({
     }
   };
 
+  const abstractWordCount = abstract.trim() ? abstract.trim().split(/\s+/).length : 0;
+
   const sendSubmissionOtp = async (isResend = false) => {
     setValidationError(null);
     setOtpError(null);
+    const cleanDelegateId = delegateId.trim().toUpperCase();
     const cleanEmail = email.trim().toLowerCase();
 
-    if (!authorName.trim() || !cleanEmail || !paperTitle.trim() || !abstract.trim()) {
-      setValidationError('Please complete all required fields.');
+    if (!cleanDelegateId || !/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(cleanDelegateId)) {
+      setValidationError('Valid Delegate Pass ID (e.g. ETIMS27-FAC-3041) is required. Please register first.');
+      return;
+    }
+    if (!authorName.trim() || !cleanEmail || !phone.trim() || !paperTitle.trim() || !abstract.trim()) {
+      setValidationError('Please complete all required fields including Phone.');
+      return;
+    }
+    if (abstractWordCount < 150) {
+      setValidationError(`Abstract must be at least 150 words (currently ${abstractWordCount} words).`);
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -203,9 +234,7 @@ export default function PaperSubmissionModal({
     setSubmitting(true);
     setStatusMessage('Securing manuscript for double-blind peer review...');
 
-    const randomDigits = Math.floor(1000 + Math.random() * 9000);
-    const trackCode = trackId.replace('track-', 'TR0');
-    const trackingId = `ETIMS27-${trackCode}-${randomDigits}`;
+    const trackingId = delegateId.trim().toUpperCase();
 
     const chosenTrack = PROVISIONAL_TRACKS.find((t) => t.id === trackId);
     const trackTitle = chosenTrack ? chosenTrack.title : 'General Track';
@@ -259,6 +288,7 @@ export default function PaperSubmissionModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...record,
+          delegateId: trackingId,
           verifiedEmail,
           emailVerificationToken: verificationToken,
           ...(fileData ? { fileData, fileMimeType } : {}),
@@ -708,6 +738,30 @@ Official Website: https://etims2027.nsiterp.in
                   </div>
                 )}
 
+                {/* Section 0: Registered Delegate ID */}
+                <div className="rounded-xl border border-[#BF982E]/45 bg-[#FAF8F5] p-3 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-[11px] font-mono font-bold uppercase text-[#7B1123]">
+                      Registered Delegate Pass ID *
+                    </label>
+                    <Link
+                      to="/registration"
+                      onClick={onClose}
+                      className="text-[11px] font-bold text-[#7B1123] hover:underline"
+                    >
+                      Not registered yet? Register first &rarr;
+                    </Link>
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={delegateId}
+                    onChange={(e) => setDelegateId(e.target.value.toUpperCase())}
+                    placeholder="e.g. ETIMS27-FAC-3041 (same ID will be your Paper ID)"
+                    className="w-full rounded-xl border border-[#E7E0D6] bg-white px-3 py-2 font-mono text-xs font-bold text-[#1C1917] placeholder:font-normal placeholder:text-[#57534E]/60 focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
+                  />
+                </div>
+
                 {/* Section 1: Author Information */}
                 <div>
                   <span className="text-[10px] sm:text-[11px] font-mono uppercase text-[#7B1123] font-bold block mb-1.5">
@@ -752,12 +806,13 @@ Official Website: https://etims2027.nsiterp.in
                   <div className="grid gap-2 sm:grid-cols-2 mt-2">
                     <div>
                       <label className="text-[11px] font-semibold text-[#1C1917] mb-0.5 block">
-                        Phone / WhatsApp
+                        Phone *
                       </label>
                       <div className="relative">
                         <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#57534E]" />
                         <input
                           type="tel"
+                          required
                           placeholder="+91 98765 43210"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
@@ -823,13 +878,22 @@ Official Website: https://etims2027.nsiterp.in
                   </div>
 
                   <div className="mt-2">
-                    <label className="text-[11px] font-semibold text-[#1C1917] mb-0.5 block">
-                      Abstract (150–250 words) *
-                    </label>
+                    <div className="flex items-center justify-between mb-0.5">
+                      <label className="text-[11px] font-semibold text-[#1C1917] block">
+                        Abstract (min 150 words) *
+                      </label>
+                      <span
+                        className={`text-[10px] font-mono font-bold ${
+                          abstractWordCount >= 150 ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {abstractWordCount} / 150 min words
+                      </span>
+                    </div>
                     <textarea
                       required
-                      rows={2.5}
-                      placeholder="Summary outlining research objectives, experimental methodology, and key results..."
+                      rows={3}
+                      placeholder="Summary outlining research objectives, experimental methodology, and key results (minimum 150 words)..."
                       value={abstract}
                       onChange={(e) => setAbstract(e.target.value)}
                       className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] p-2.5 text-xs text-[#1C1917] placeholder:text-[#57534E]/60 focus:bg-white focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123] leading-relaxed resize-none"

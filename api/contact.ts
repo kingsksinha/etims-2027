@@ -295,15 +295,51 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
 
   if (req.method === 'POST') {
     const body = req.body || {};
-    const trackingId = String(body.trackingId || '').trim();
+    const delegateId = String(body.delegateId || body.trackingId || '').trim().toUpperCase();
     const authorName = String(body.authorName || '').trim();
     const email = String(body.email || '').trim();
+    const phone = String(body.phone || '').trim();
     const paperTitle = String(body.paperTitle || '').trim();
+    const abstractText = String(body.abstract || '').trim();
+    const abstractWords = abstractText ? abstractText.split(/\s+/).length : 0;
 
-    if (!trackingId || !authorName || !email.includes('@') || !paperTitle) {
-      res.status(400).json({ success: false, message: 'Missing required manuscript submission fields.' });
+    if (!delegateId || !authorName || !email.includes('@') || !phone || !paperTitle || !abstractText) {
+      res.status(400).json({ success: false, message: 'Missing required manuscript submission fields (including Delegate ID and Phone).' });
       return;
     }
+
+    if (abstractWords < 150) {
+      res.status(400).json({
+        success: false,
+        message: `Abstract must be at least 150 words (received ${abstractWords}).`,
+      });
+      return;
+    }
+
+    if (provider) {
+      const delegatesList = await listKvArray(KV_DELEGATES_KEY, 'etims_delegates');
+      const registeredDelegate = delegatesList.find(
+        (d: any) => String(d.delegateId || '').toUpperCase() === delegateId
+      );
+      if (!registeredDelegate) {
+        res.status(403).json({
+          success: false,
+          code: 'REGISTRATION_REQUIRED',
+          message: 'Valid Delegate Registration ID is required before submitting a paper. Please register first.',
+        });
+        return;
+      }
+      if (String(registeredDelegate.email || '').trim().toLowerCase() !== email.toLowerCase()) {
+        res.status(403).json({
+          success: false,
+          code: 'REGISTRATION_EMAIL_MISMATCH',
+          message: 'Email address must match the registered Delegate Pass ID.',
+        });
+        return;
+      }
+    }
+
+    const trackingId = delegateId;
 
     const verifiedEmail = String(body.verifiedEmail || '').trim().toLowerCase();
     const emailVerificationToken = String(body.emailVerificationToken || '').trim();
