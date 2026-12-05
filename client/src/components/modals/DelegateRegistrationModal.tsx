@@ -446,6 +446,13 @@ export default function DelegateRegistrationModal({
       return;
     }
 
+    if (paymentMode === 'neft' && !paymentProof) {
+      setValidationError(
+        'Payment / bank receipt screenshot is mandatory for NEFT / RTGS institutional transfers.'
+      );
+      return;
+    }
+
     if (!termsAgreed) {
       setValidationError('Please confirm the delegate participation acknowledgment.');
       return;
@@ -1292,7 +1299,13 @@ export default function DelegateRegistrationModal({
                       <div className="pt-2 border-t border-[#E7E0D6] space-y-2">
                         <div className="flex items-center justify-between">
                           <label className="block text-[11px] font-mono font-bold text-[#1C1917]">
-                            Payment / SMS Screenshot (Optional, Recommended)
+                            {paymentMode === 'neft' ? (
+                              <>
+                                Payment / Bank Receipt Screenshot <span className="text-[#7B1123]">*</span>
+                              </>
+                            ) : (
+                              'Payment / SMS Screenshot (Optional, Recommended)'
+                            )}
                           </label>
                           <span className="text-[10px] font-mono text-[#78716C]">
                             JPG, PNG, WebP or PDF &bull; Max 2 MB

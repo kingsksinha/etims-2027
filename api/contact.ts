@@ -203,6 +203,14 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
     const proofName =
       typeof body.paymentProofName === 'string' ? body.paymentProofName.trim().slice(0, 120) : '';
 
+    if (String(body.paymentMode || '').toUpperCase().includes('NEFT') && !proofBase64) {
+      res.status(400).json({
+        success: false,
+        message: 'Payment screenshot / bank receipt is required for NEFT / RTGS transfers.',
+      });
+      return;
+    }
+
     if (proofBase64) {
       if (!ALLOWED_PROOF_MIMES.has(proofMime)) {
         res.status(400).json({ success: false, message: 'Unsupported payment proof file type.' });
