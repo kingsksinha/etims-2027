@@ -518,6 +518,9 @@ export default function DelegateRegistrationModal({
     setOtpDigits(['', '', '', '', '', '']);
     setVerificationToken('');
     setVerifiedEmail('');
+    setDemoOtp(null);
+    setOtpLocked(false);
+    setOtpExpiresSec(300);
     setResendsUsed(0);
     setCooldownSec(0);
     setOtpError(null);
@@ -802,7 +805,11 @@ export default function DelegateRegistrationModal({
                           type="email"
                           required
                           value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          onChange={(e) => {
+                            setEmail(e.target.value);
+                            if (cooldownSec > 0) setCooldownSec(0);
+                            if (validationError) setValidationError(null);
+                          }}
                           placeholder="e.g. priya.sharma@college.edu.in"
                           className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
                         />
@@ -984,6 +991,8 @@ export default function DelegateRegistrationModal({
                       onClick={() => {
                         setStep(1);
                         setOtpError(null);
+                        setDemoOtp(null);
+                        setCooldownSec(0);
                       }}
                       className="inline-flex items-center gap-1.5 font-bold text-[#57534E] hover:text-[#7B1123] cursor-pointer"
                     >
