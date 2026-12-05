@@ -152,8 +152,13 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
     const email = String(body.email || '').trim();
     const institution = String(body.institution || '').trim();
 
+    const phone = String(body.phone || '').trim();
     if (!delegateId || !fullName || !email.includes('@') || !institution) {
       res.status(400).json({ success: false, message: 'Missing required delegate fields.' });
+      return;
+    }
+    if (!/^\d{10}$/.test(phone)) {
+      res.status(400).json({ success: false, message: 'Phone number must be exactly 10 digits.' });
       return;
     }
 
@@ -305,6 +310,10 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
 
     if (!delegateId || !authorName || !email.includes('@') || !phone || !paperTitle || !abstractText) {
       res.status(400).json({ success: false, message: 'Missing required manuscript submission fields (including Delegate ID and Phone).' });
+      return;
+    }
+    if (!/^\d{10}$/.test(phone)) {
+      res.status(400).json({ success: false, message: 'Phone number must be exactly 10 digits.' });
       return;
     }
 

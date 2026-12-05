@@ -257,6 +257,10 @@ export default function DelegateRegistrationModal({
       setValidationError('Please fill in all required delegate fields including phone number.');
       return;
     }
+    if (!/^\d{10}$/.test(phone.trim())) {
+      setValidationError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setValidationError('Please enter a valid email address.');
       return;
@@ -860,11 +864,14 @@ export default function DelegateRegistrationModal({
                         </label>
                         <input
                           type="tel"
+                          inputMode="numeric"
+                          pattern="[0-9]{10}"
+                          maxLength={10}
                           required
                           value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="+91 98765 43210"
-                          className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
+                          onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                          placeholder="9876543210"
+                          className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 font-mono text-xs text-[#1C1917] placeholder:font-sans placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
                         />
                       </div>
 

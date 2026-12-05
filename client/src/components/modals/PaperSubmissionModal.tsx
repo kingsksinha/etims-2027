@@ -175,6 +175,10 @@ export default function PaperSubmissionModal({
       setValidationError('Please complete all required fields including Phone.');
       return;
     }
+    if (!/^\d{10}$/.test(phone.trim())) {
+      setValidationError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
     if (abstractWordCount < 150) {
       setValidationError(`Abstract must be at least 150 words (currently ${abstractWordCount} words).`);
       return;
@@ -812,11 +816,14 @@ Official Website: https://etims2027.nsiterp.in
                         <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#57534E]" />
                         <input
                           type="tel"
+                          inputMode="numeric"
+                          pattern="[0-9]{10}"
+                          maxLength={10}
                           required
-                          placeholder="+91 98765 43210"
+                          placeholder="9876543210"
                           value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] pl-8 pr-2.5 py-1.5 sm:py-2 text-xs text-[#1C1917] placeholder:text-[#57534E]/60 focus:bg-white focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
+                          onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                          className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] pl-8 pr-2.5 py-1.5 sm:py-2 font-mono text-xs text-[#1C1917] placeholder:font-sans placeholder:text-[#57534E]/60 focus:bg-white focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
                         />
                       </div>
                     </div>
