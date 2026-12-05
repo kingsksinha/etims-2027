@@ -183,6 +183,10 @@ export default function PaperSubmissionModal({
       setValidationError(`Abstract must be at least 150 words (currently ${abstractWordCount} words).`);
       return;
     }
+    if (abstractWordCount > 250) {
+      setValidationError(`Abstract cannot exceed 250 words (currently ${abstractWordCount} words).`);
+      return;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setValidationError('Please enter a valid corresponding email address.');
       return;
@@ -887,20 +891,24 @@ Official Website: https://etims2027.nsiterp.in
                   <div className="mt-2">
                     <div className="flex items-center justify-between mb-0.5">
                       <label className="text-[11px] font-semibold text-[#1C1917] block">
-                        Abstract (min 150 words) *
+                        Abstract (150–250 words) *
                       </label>
                       <span
                         className={`text-[10px] font-mono font-bold ${
-                          abstractWordCount >= 150 ? 'text-emerald-700' : 'text-amber-700'
+                          abstractWordCount > 250
+                            ? 'text-red-600'
+                            : abstractWordCount >= 150
+                              ? 'text-emerald-700'
+                              : 'text-amber-700'
                         }`}
                       >
-                        {abstractWordCount} / 150 min words
+                        {abstractWordCount} / 150–250 words
                       </span>
                     </div>
                     <textarea
                       required
                       rows={3}
-                      placeholder="Summary outlining research objectives, experimental methodology, and key results (minimum 150 words)..."
+                      placeholder="Summary outlining research objectives, experimental methodology, and key results (150–250 words)..."
                       value={abstract}
                       onChange={(e) => setAbstract(e.target.value)}
                       className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] p-2.5 text-xs text-[#1C1917] placeholder:text-[#57534E]/60 focus:bg-white focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123] leading-relaxed resize-none"

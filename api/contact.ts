@@ -317,10 +317,10 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
       return;
     }
 
-    if (abstractWords < 150) {
+    if (abstractWords < 150 || abstractWords > 250) {
       res.status(400).json({
         success: false,
-        message: `Abstract must be at least 150 words (received ${abstractWords}).`,
+        message: `Abstract must be between 150 and 250 words (received ${abstractWords}).`,
       });
       return;
     }

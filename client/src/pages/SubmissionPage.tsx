@@ -472,7 +472,7 @@ export default function SubmissionPage() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-4">
                   <span className="text-[10px] font-mono text-[#7B1123] font-semibold uppercase block">Abstract Scope</span>
-                  <p className="font-heading text-base font-bold text-[#1C1917] mt-1">250–300 Words</p>
+                  <p className="font-heading text-base font-bold text-[#1C1917] mt-1">150–250 Words</p>
                   <p className="text-[11px] text-[#57534E] mt-0.5">Problem, methodology, outcomes</p>
                 </div>
 
