@@ -855,7 +855,7 @@ export default function SubmissionPage() {
                           ? 'bg-emerald-600 text-white'
                           : 'bg-zinc-100 text-zinc-600'
                       }`}>
-                        {stageNum === 4 ? 'ACCEPTED' : 'TARGET: 30 JUNE 2027'}
+                        {stageNum === 4 ? 'ACCEPTED' : 'TARGET: 31 MAY 2027'}
                       </span>
                     </div>
                   </div>
