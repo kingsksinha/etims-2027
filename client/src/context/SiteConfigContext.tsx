@@ -2,9 +2,14 @@ import { createContext, useContext, useState, useEffect, useMemo, type ReactNode
 import {
   CONFERENCE,
   CONFERENCE_TIMELINE,
+  CONVENOR,
+  HOST_INSTITUTION,
+  ORGANISING_STRUCTURE,
   REGISTRATION_CATEGORIES,
   REGISTRATION_TERMS,
+  RESEARCH_TRACKS,
   type RegistrationCategoryItem,
+  type ResearchTrackItem,
   type TimelineItem,
 } from '../utils/constants';
 import { guardedFetch } from '../utils/apiGuard';
@@ -26,12 +31,43 @@ export interface LiveSiteConfig {
   };
   timeline: TimelineItem[];
   categories: RegistrationCategoryItem[];
+  tracks: ResearchTrackItem[];
   terms: {
     earlyDeadline: string;
     finalDeadline: string;
     inclusions: string;
     publicationNote: string;
     currency: string;
+  };
+  paymentInfo: {
+    upiId: string;
+    bankAccountName: string;
+    bankBranch: string;
+    bankIfsc: string;
+  };
+  convenor: {
+    name: string;
+    title: string;
+    email: string;
+    phone: string;
+  };
+  leadership: {
+    chiefPatronName: string;
+    chiefPatronDesignation: string;
+    patronName: string;
+    patronDesignation: string;
+    coPatronName: string;
+    coPatronDesignation: string;
+  };
+  hostInstitution: {
+    name: string;
+    location: string;
+    fullAddress: string;
+    description: string;
+  };
+  submissionPolicy: {
+    submissionNote: string;
+    plagiarismLimit: string;
   };
 }
 
@@ -43,7 +79,39 @@ const DEFAULT_VALUE: LiveSiteConfig = {
   conference: CONFERENCE,
   timeline: CONFERENCE_TIMELINE,
   categories: REGISTRATION_CATEGORIES,
+  tracks: RESEARCH_TRACKS,
   terms: { ...REGISTRATION_TERMS },
+  paymentInfo: {
+    upiId: 'etims2027@nsitbihta.sbi',
+    bankAccountName: 'NSIT ETIMS 2027 Conference',
+    bankBranch: 'SBI, Bihta Campus, Patna',
+    bankIfsc: 'SBIN0006378',
+  },
+  convenor: {
+    name: CONVENOR.name,
+    title: CONVENOR.title,
+    email: CONVENOR.email,
+    phone: CONVENOR.phone,
+  },
+  leadership: {
+    chiefPatronName: ORGANISING_STRUCTURE.chiefPatron.name,
+    chiefPatronDesignation: ORGANISING_STRUCTURE.chiefPatron.designation,
+    patronName: ORGANISING_STRUCTURE.patron.name,
+    patronDesignation: ORGANISING_STRUCTURE.patron.designation,
+    coPatronName: ORGANISING_STRUCTURE.coPatron.name,
+    coPatronDesignation: ORGANISING_STRUCTURE.coPatron.designation,
+  },
+  hostInstitution: {
+    name: HOST_INSTITUTION.name,
+    location: HOST_INSTITUTION.location,
+    fullAddress: HOST_INSTITUTION.fullAddress,
+    description: HOST_INSTITUTION.description,
+  },
+  submissionPolicy: {
+    submissionNote:
+      'Manuscripts must be original, unpublished work formatted in IEEE two-column style (max 6 pages, PDF/DOCX up to 3 MB, abstract ~250–300 words).',
+    plagiarismLimit: '15% similarity index (Turnitin / iThenticate)',
+  },
 };
 
 const SiteConfigContext = createContext<LiveSiteConfig>(DEFAULT_VALUE);
@@ -111,6 +179,28 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
         })
       : REGISTRATION_CATEGORIES;
 
+    const mergedTracks: ResearchTrackItem[] = Array.isArray(rawOverride.tracks)
+      ? RESEARCH_TRACKS.map((base, idx) => {
+          const ov = rawOverride.tracks[idx];
+          if (!ov || typeof ov !== 'object') return base;
+          const topics =
+            typeof ov.topicsText === 'string' && ov.topicsText.trim()
+              ? ov.topicsText.split(',').map((t: string) => t.trim()).filter(Boolean)
+              : base.illustrativeTopics;
+          return {
+            ...base,
+            title: typeof ov.title === 'string' && ov.title.trim() ? ov.title : base.title,
+            tagline: typeof ov.tagline === 'string' && ov.tagline.trim() ? ov.tagline : base.tagline,
+            illustrativeTopics: topics,
+          };
+        })
+      : RESEARCH_TRACKS;
+
+    const pickStr = (key: string, fallback: string) =>
+      typeof rawOverride[key] === 'string' && rawOverride[key].trim()
+        ? rawOverride[key].trim()
+        : fallback;
+
     return {
       announcementEnabled: Boolean(rawOverride.announcementEnabled),
       announcementText:
@@ -121,43 +211,50 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
         typeof rawOverride.registrationDemoMode === 'boolean' ? rawOverride.registrationDemoMode : true,
       conference: {
         ...CONFERENCE,
-        dateDisplay:
-          typeof rawOverride.dateDisplay === 'string' && rawOverride.dateDisplay.trim()
-            ? rawOverride.dateDisplay
-            : CONFERENCE.dateDisplay,
-        modeVenueText:
-          typeof rawOverride.modeVenueText === 'string' && rawOverride.modeVenueText.trim()
-            ? rawOverride.modeVenueText
-            : CONFERENCE.modeVenueText,
-        callForPapersHeadline:
-          typeof rawOverride.callForPapersHeadline === 'string' && rawOverride.callForPapersHeadline.trim()
-            ? rawOverride.callForPapersHeadline
-            : CONFERENCE.callForPapersHeadline,
-        contactEmail:
-          typeof rawOverride.contactEmail === 'string' && rawOverride.contactEmail.trim()
-            ? rawOverride.contactEmail
-            : CONFERENCE.contactEmail,
-        contactPhone:
-          typeof rawOverride.contactPhone === 'string' && rawOverride.contactPhone.trim()
-            ? rawOverride.contactPhone
-            : CONFERENCE.contactPhone,
+        dateDisplay: pickStr('dateDisplay', CONFERENCE.dateDisplay),
+        modeVenueText: pickStr('modeVenueText', CONFERENCE.modeVenueText),
+        callForPapersHeadline: pickStr('callForPapersHeadline', CONFERENCE.callForPapersHeadline),
+        contactEmail: pickStr('contactEmail', CONFERENCE.contactEmail),
+        contactPhone: pickStr('contactPhone', CONFERENCE.contactPhone),
       },
       timeline: mergedTimeline,
       categories: mergedCategories,
+      tracks: mergedTracks,
       terms: {
         ...REGISTRATION_TERMS,
-        earlyDeadline:
-          typeof rawOverride.earlyDeadline === 'string' && rawOverride.earlyDeadline.trim()
-            ? rawOverride.earlyDeadline
-            : REGISTRATION_TERMS.earlyDeadline,
-        finalDeadline:
-          typeof rawOverride.finalDeadline === 'string' && rawOverride.finalDeadline.trim()
-            ? rawOverride.finalDeadline
-            : REGISTRATION_TERMS.finalDeadline,
-        inclusions:
-          typeof rawOverride.inclusions === 'string' && rawOverride.inclusions.trim()
-            ? rawOverride.inclusions
-            : REGISTRATION_TERMS.inclusions,
+        earlyDeadline: pickStr('earlyDeadline', REGISTRATION_TERMS.earlyDeadline),
+        finalDeadline: pickStr('finalDeadline', REGISTRATION_TERMS.finalDeadline),
+        inclusions: pickStr('inclusions', REGISTRATION_TERMS.inclusions),
+      },
+      paymentInfo: {
+        upiId: pickStr('upiId', DEFAULT_VALUE.paymentInfo.upiId),
+        bankAccountName: pickStr('bankAccountName', DEFAULT_VALUE.paymentInfo.bankAccountName),
+        bankBranch: pickStr('bankBranch', DEFAULT_VALUE.paymentInfo.bankBranch),
+        bankIfsc: pickStr('bankIfsc', DEFAULT_VALUE.paymentInfo.bankIfsc),
+      },
+      convenor: {
+        name: pickStr('convenorName', CONVENOR.name),
+        title: pickStr('convenorTitle', CONVENOR.title),
+        email: pickStr('contactEmail', CONVENOR.email),
+        phone: pickStr('contactPhone', CONVENOR.phone),
+      },
+      leadership: {
+        chiefPatronName: pickStr('chiefPatronName', ORGANISING_STRUCTURE.chiefPatron.name),
+        chiefPatronDesignation: pickStr('chiefPatronDesignation', ORGANISING_STRUCTURE.chiefPatron.designation),
+        patronName: pickStr('patronName', ORGANISING_STRUCTURE.patron.name),
+        patronDesignation: pickStr('patronDesignation', ORGANISING_STRUCTURE.patron.designation),
+        coPatronName: pickStr('coPatronName', ORGANISING_STRUCTURE.coPatron.name),
+        coPatronDesignation: pickStr('coPatronDesignation', ORGANISING_STRUCTURE.coPatron.designation),
+      },
+      hostInstitution: {
+        name: pickStr('hostName', HOST_INSTITUTION.name),
+        location: pickStr('hostLocation', HOST_INSTITUTION.location),
+        fullAddress: pickStr('hostFullAddress', HOST_INSTITUTION.fullAddress),
+        description: pickStr('hostDescription', HOST_INSTITUTION.description),
+      },
+      submissionPolicy: {
+        submissionNote: pickStr('submissionNote', DEFAULT_VALUE.submissionPolicy.submissionNote),
+        plagiarismLimit: pickStr('plagiarismLimit', DEFAULT_VALUE.submissionPolicy.plagiarismLimit),
       },
     };
   }, [rawOverride]);

@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import Container from '../components/common/Container';
 import TrackMatcherWidget from '../components/ui/TrackMatcherWidget';
-import { RESEARCH_TRACKS } from '../utils/constants';
+import { useSiteConfig } from '../context/SiteConfigContext';
 
 const TRACK_ICON_ITEMS = [
   { Icon: Brain, colorClass: 'text-[#7B1123]' },
@@ -34,6 +34,7 @@ const TRACK_ICON_ITEMS = [
 ];
 
 export default function TracksPage() {
+  const { tracks: RESEARCH_TRACKS } = useSiteConfig();
   const navigate = useNavigate();
   const [selectedTrackIdx, setSelectedTrackIdx] = useState(0);
 

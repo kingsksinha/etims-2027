@@ -53,8 +53,6 @@ interface SubmittedDelegateRecord {
   emailVerified?: boolean;
 }
 
-const ETIMS_UPI_ID = 'etims2027@nsitbihta.sbi';
-
 function buildUpiQrModules(payload: string): { size: number; rects: Array<{ x: number; y: number }> } {
   const qr = QRCode.create(payload, { errorCorrectionLevel: 'M' });
   const { size, data } = qr.modules;
@@ -99,7 +97,8 @@ export default function DelegateRegistrationModal({
   onClose,
   defaultCategory,
 }: DelegateRegistrationModalProps) {
-  const { categories: REGISTRATION_CATEGORIES } = useSiteConfig();
+  const { categories: REGISTRATION_CATEGORIES, paymentInfo } = useSiteConfig();
+  const ETIMS_UPI_ID = paymentInfo.upiId;
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedCategoryIdx, setSelectedCategoryIdx] = useState<number>(() =>
     matchCategoryIndex(defaultCategory)
@@ -1157,15 +1156,15 @@ export default function DelegateRegistrationModal({
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-[#E7E0D6] bg-white p-2.5 text-[11px]">
                             <div>
                               <span className="text-[#78716C] block text-[10px] font-mono">ACCOUNT NAME</span>
-                              <span className="font-bold text-[#1C1917]">NSIT ETIMS 2027 Conference</span>
+                              <span className="font-bold text-[#1C1917]">{paymentInfo.bankAccountName}</span>
                             </div>
                             <div>
                               <span className="text-[#78716C] block text-[10px] font-mono">BANK &amp; BRANCH</span>
-                              <span className="font-bold text-[#1C1917]">SBI, Bihta Campus, Patna</span>
+                              <span className="font-bold text-[#1C1917]">{paymentInfo.bankBranch}</span>
                             </div>
                             <div>
                               <span className="text-[#78716C] block text-[10px] font-mono">IFSC CODE</span>
-                              <span className="font-mono font-bold text-[#7B1123]">SBIN0006378</span>
+                              <span className="font-mono font-bold text-[#7B1123]">{paymentInfo.bankIfsc}</span>
                             </div>
                             <div>
                               <span className="text-[#78716C] block text-[10px] font-mono">ACCOUNT TYPE</span>

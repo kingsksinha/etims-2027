@@ -18,13 +18,13 @@ import ContactTab from '../components/home-tabs/ContactTab';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import {
   CONVENOR, HOST_INSTITUTION,
-  TAB_NAV_ITEMS, PROVISIONAL_TRACKS, FACULTY_TASK_TEAMS,
+  TAB_NAV_ITEMS, FACULTY_TASK_TEAMS,
 } from '../utils/constants';
 
 export default function HomePage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<string>('about');
-  const { conference: CONFERENCE } = useSiteConfig();
+  const { conference: CONFERENCE, tracks: PROVISIONAL_TRACKS, convenor: LIVE_CONVENOR, hostInstitution: LIVE_HOST } = useSiteConfig();
 
   const goToTab = useCallback((tabIdOrPath: string) => {
     const matched = TAB_NAV_ITEMS.find((t) => t.id === tabIdOrPath || t.path === tabIdOrPath);
@@ -32,15 +32,17 @@ export default function HomePage() {
     navigate(matched?.path ?? '/');
   }, [navigate]);
 
+  const mergedConvenor = { ...CONVENOR, ...LIVE_CONVENOR };
+
   const tabContent: Record<string, ReactNode> = {
-    about: <AboutTab institutionName={HOST_INSTITUTION.name} onExplore={() => goToTab('about')} />,
-    committees: <CommitteesTab memberCount={FACULTY_TASK_TEAMS.length} convenor={CONVENOR} onExplore={() => goToTab('committees')} />,
+    about: <AboutTab institutionName={LIVE_HOST.name || HOST_INSTITUTION.name} onExplore={() => goToTab('about')} />,
+    committees: <CommitteesTab memberCount={FACULTY_TASK_TEAMS.length} convenor={mergedConvenor} onExplore={() => goToTab('committees')} />,
     tracks: <TracksTab tracks={PROVISIONAL_TRACKS} onExplore={() => goToTab('tracks')} />,
     dates: <DatesTab dateDisplay={CONFERENCE.dateDisplay} onExplore={() => goToTab('dates')} />,
     submission: <SubmissionTab onExplore={() => goToTab('submission')} />,
     registration: <RegistrationTab onExplore={() => goToTab('registration')} />,
     venue: <VenueTab onExplore={() => goToTab('venue')} />,
-    contact: <ContactTab convenor={CONVENOR} onExplore={() => goToTab('contact')} />,
+    contact: <ContactTab convenor={mergedConvenor} onExplore={() => goToTab('contact')} />,
   };
 
   return (
