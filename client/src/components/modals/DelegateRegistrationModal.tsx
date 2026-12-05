@@ -405,7 +405,7 @@ export default function DelegateRegistrationModal({
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const size = 240;
+        const size = 180;
         const canvas = document.createElement('canvas');
         canvas.width = size;
         canvas.height = size;
@@ -415,7 +415,7 @@ export default function DelegateRegistrationModal({
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        const compressed = canvas.toDataURL('image/jpeg', 0.78);
         setPhotoDataUrl(compressed);
         setPhotoName(file.name);
         setValidationError(null);

@@ -247,6 +247,7 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       hasPaymentProof: Boolean(proofBase64),
       paymentProofName: proofBase64 ? proofName || 'payment-proof' : undefined,
       hasPhoto: Boolean(photoDataUrl),
+      photoDataUrl: photoDataUrl || undefined,
       submittedIp: getClientIp(req),
       registeredAt: String(body.registeredAt || new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })),
       utrVerified: false,
