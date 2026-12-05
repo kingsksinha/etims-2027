@@ -961,7 +961,13 @@ export default function DelegateRegistrationModal({
                       <label className="block text-[11px] font-mono uppercase text-[#78716C] mb-1 font-bold">
                         Delegate Photo for Official I-Card <span className="text-[#7B1123]">*</span>
                       </label>
-                      <div className="flex items-center gap-3 rounded-xl border border-dashed border-[#BF982E]/70 bg-[#FAF8F5] p-2.5">
+                      <div
+                        className={`flex items-center gap-3 rounded-xl border p-2.5 transition-colors ${
+                          photoDataUrl
+                            ? 'border-emerald-300 bg-emerald-50/50'
+                            : 'border-dashed border-[#BF982E]/70 bg-[#FAF8F5]'
+                        }`}
+                      >
                         <div className="h-12 w-12 shrink-0 rounded-xl border border-[#BF982E] bg-white overflow-hidden flex items-center justify-center">
                           {photoDataUrl ? (
                             <img src={photoDataUrl} alt="Delegate preview" className="h-full w-full object-cover" />
@@ -976,11 +982,15 @@ export default function DelegateRegistrationModal({
                             onChange={handlePhotoUpload}
                             className="block w-full text-[11px] text-[#57534E] file:mr-2.5 file:rounded-lg file:border-0 file:bg-[#7B1123] file:px-3 file:py-1.5 file:text-[11px] file:font-bold file:text-white hover:file:bg-[#5C1324] cursor-pointer"
                           />
-                          <p className="mt-1 text-[10px] text-[#78716C] truncate">
-                            {photoName
-                              ? `Selected: ${photoName}`
-                              : 'Clear passport-style JPG/PNG/WebP • Max 2 MB (auto-cropped for I-Card)'}
-                          </p>
+                          {photoDataUrl ? (
+                            <p className="mt-1 text-[10px] font-mono font-bold text-emerald-700 truncate">
+                              ✓ Ready for I-Card ({Math.max(1, Math.round((photoDataUrl.length * 0.75) / 1024))} KB) &bull; {photoName}
+                            </p>
+                          ) : (
+                            <p className="mt-1 text-[10px] text-[#78716C] truncate">
+                              Clear passport-style JPG/PNG/WebP &bull; Max 2 MB (auto-cropped for I-Card)
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>
