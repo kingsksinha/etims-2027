@@ -5,13 +5,10 @@ import Container from '../common/Container';
 import { guardedFetch } from '../../utils/apiGuard';
 
 function useCountUp(target: number, durationMs = 700, disabled = false): number {
-  const [val, setVal] = useState(disabled ? target : 0);
+  const [val, setVal] = useState(0);
 
   useEffect(() => {
-    if (disabled) {
-      setVal(target);
-      return;
-    }
+    if (disabled) return;
     let frame = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -23,7 +20,7 @@ function useCountUp(target: number, durationMs = 700, disabled = false): number 
     return () => cancelAnimationFrame(frame);
   }, [target, durationMs, disabled]);
 
-  return val;
+  return disabled ? target : val;
 }
 
 const TRUST_BODIES = [
@@ -56,9 +53,11 @@ export default function SocialProofBar() {
     };
   }, []);
 
-  const earlyDays = Math.max(
-    0,
-    Math.ceil((new Date('2027-06-20T00:00:00+05:30').getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+  const [earlyDays] = useState(() =>
+    Math.max(
+      0,
+      Math.ceil((new Date('2027-06-20T00:00:00+05:30').getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    )
   );
 
   const animDelegates = useCountUp(counts.delegates, 700, Boolean(reduced));
