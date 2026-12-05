@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { CreditCard, CheckCircle2, ArrowRight, Calendar, Sparkles, QrCode, Printer, BellRing, Clock } from 'lucide-react';
+import { CreditCard, CheckCircle2, ArrowRight, Calendar, Sparkles, QrCode, Printer, BellRing, Clock, AlertTriangle } from 'lucide-react';
 import Container from '../components/common/Container';
 import DelegateRegistrationModal from '../components/modals/DelegateRegistrationModal';
 import { REGISTRATION_CATEGORIES, REGISTRATION_TERMS, CONVENOR } from '../utils/constants';
@@ -128,9 +128,17 @@ export default function RegistrationPage() {
                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7B1123] hover:bg-[#5C1324] px-7 py-3.5 text-sm font-bold text-white shadow-md transition-all cursor-pointer"
               >
                 <Sparkles className="h-4 w-4 text-[#F3D993]" />
-                <span>Register as Delegate Online</span>
+                <span>Register as Delegate (Demo)</span>
               </button>
             </div>
+          </div>
+
+          <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 flex items-center gap-2.5">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              <strong>Demo / Preview Mode:</strong> Official delegate registration opens after Call for Papers (early registration deadline{' '}
+              <strong>20 June 2027</strong>). Registrations made right now are for preview and testing only.
+            </span>
           </div>
         </div>
 
