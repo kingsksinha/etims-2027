@@ -1,4 +1,4 @@
-import { verifyAndConsumeRegistrationToken } from './otp.js';
+import { sendConfirmationEmail, verifyAndConsumeRegistrationToken } from './otp.js';
 
 const KV_DELEGATES_KEY = 'etims2027:delegates';
 const KV_SUBMISSIONS_KEY = 'etims2027:submissions';
@@ -231,6 +231,7 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
     };
 
     if (!provider) {
+      await sendConfirmationEmail('registration', record);
       res.status(201).json({ success: true, cloudSynced: false, delegate: record });
       return;
     }
@@ -253,6 +254,7 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       });
     }
 
+    await sendConfirmationEmail('registration', record);
     res.status(201).json({ success: true, cloudSynced: true, delegate: record });
     return;
   }
@@ -333,6 +335,7 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
     };
 
     if (!provider) {
+      await sendConfirmationEmail('submission', record);
       res.status(201).json({ success: true, cloudSynced: false, submission: record });
       return;
     }
@@ -354,6 +357,7 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
       });
     }
 
+    await sendConfirmationEmail('submission', record);
     res.status(201).json({ success: true, cloudSynced: true, submission: record });
     return;
   }
