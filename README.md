@@ -198,9 +198,10 @@ Details ──▶ OTP email ──▶ Verify ──▶ Payment QR ──▶ Dele
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `RESEND_API_KEY` | Yes (prod) | Resend REST API key used to send OTP emails (`503` fail-closed in production if missing; logs OTP to console in dev) |
+| `RESEND_API_KEY` | Yes (live) | Resend REST API key used to send OTP emails. When unset (or `OTP_DEMO_MODE=true`), `/api/otp` runs in **Demo Simulation** mode |
 | `OTP_FROM_EMAIL` | No | Sender address (defaults to `ETIMS 2027 <noreply@nsiterp.in>`) |
-| `OTP_PEPPER` | Yes (prod) | 32+ random characters used to hash OTPs and sign `verificationToken` HMACs (fail-closed in production if missing) |
+| `OTP_PEPPER` | Yes (live) | 32+ random characters used to hash OTPs and sign `verificationToken` HMACs (fail-closed in live production if missing) |
+| `OTP_DEMO_MODE` | No | Set `true` to force Demo Simulation banner/auto-fill in Step 2, or `false` to enforce strict live Resend delivery |
 
 ### Cost Estimate (at 800 Delegates)
 

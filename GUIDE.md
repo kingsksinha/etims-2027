@@ -22,8 +22,16 @@ The conference system is split into **two independent repositories** sharing **o
 | :--- | :--- |
 | `KV_REST_API_URL` | Shared Upstash Redis REST URL |
 | `KV_REST_API_TOKEN` | Shared Upstash Redis REST Token |
+| `RESEND_API_KEY` | *(Live OTP)* Resend API key for delegate email verification (runs in Demo Simulation mode if unset) |
+| `OTP_FROM_EMAIL` | *(Optional)* Sender address (defaults to `ETIMS 2027 <noreply@nsiterp.in>`) |
+| `OTP_PEPPER` | *(Live OTP)* 32+ char secret for OTP hashing and HMAC registration tokens |
+| `OTP_DEMO_MODE` | *(Optional)* `true` forces Demo Simulation mode; `false` forces strict live Resend mode |
 
 *(Optional Supabase fallback: `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` if using PostgreSQL instead of Upstash Redis.)*
+
+### Email OTP Verification & Demo Simulation
+* **3-Step Registration:** Delegates complete **Details → Verify Email (6-digit OTP) → Payment & UTR**. UPI QR and bank details remain hidden until email ownership is verified (`POST /api/otp`), and `POST /api/contact?resource=registrations` consumes a single-use HMAC `verificationToken`.
+* **Demo Simulation Mode:** When `RESEND_API_KEY` is not yet configured (or `OTP_DEMO_MODE=true`), the full OTP pipeline (rate limits, hashing, Redis TTLs, 5-attempt lockout) still executes, and Step 2 displays a **Demo Simulation Active** banner with the generated 6-digit code and an **Auto-fill & Verify** button. Adding `RESEND_API_KEY` and `OTP_PEPPER` in Vercel automatically switches to live email delivery.
 
 ---
 
