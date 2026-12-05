@@ -391,6 +391,14 @@ export default function DelegateRegistrationModal({
     if (!file) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       setValidationError('Please upload a JPG, PNG, or WebP portrait photo.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setValidationError(
+        `Photo must be under 2 MB (selected file is ${(file.size / (1024 * 1024)).toFixed(2)} MB).`
+      );
+      e.target.value = '';
       return;
     }
     const reader = new FileReader();
@@ -962,7 +970,9 @@ export default function DelegateRegistrationModal({
                             className="block w-full text-[11px] text-[#57534E] file:mr-2.5 file:rounded-lg file:border-0 file:bg-[#7B1123] file:px-3 file:py-1.5 file:text-[11px] file:font-bold file:text-white hover:file:bg-[#5C1324] cursor-pointer"
                           />
                           <p className="mt-1 text-[10px] text-[#78716C] truncate">
-                            {photoName ? `Selected: ${photoName}` : 'Clear passport-style JPG/PNG (auto-cropped for your I-Card)'}
+                            {photoName
+                              ? `Selected: ${photoName}`
+                              : 'Clear passport-style JPG/PNG/WebP • Max 2 MB (auto-cropped for I-Card)'}
                           </p>
                         </div>
                       </div>

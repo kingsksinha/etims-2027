@@ -214,11 +214,14 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       }
     }
 
+    const rawPhoto = typeof body.photoDataUrl === 'string' ? body.photoDataUrl.trim() : '';
+    if (rawPhoto && rawPhoto.length > 200_000) {
+      res.status(413).json({ success: false, message: 'Compressed delegate photo exceeds size limit.' });
+      return;
+    }
     const photoDataUrl =
-      typeof body.photoDataUrl === 'string' &&
-      /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(body.photoDataUrl.trim()) &&
-      body.photoDataUrl.trim().length <= 200_000
-        ? body.photoDataUrl.trim()
+      rawPhoto && /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(rawPhoto)
+        ? rawPhoto
         : '';
 
     const record = {
