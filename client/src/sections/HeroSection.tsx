@@ -47,6 +47,7 @@ export default function HeroSection() {
   const navigate = useNavigate();
   const heroRef = useRef<HTMLElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
+  const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.matchMedia('(min-width: 768px)').matches;
@@ -62,11 +63,32 @@ export default function HeroSection() {
 
   const enableParallax = isDesktop && !shouldReduceMotion;
 
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (!enableParallax) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setMouseOffset({ x: nx * 24, y: ny * 24 });
+  };
+
   return (
     <section
       ref={heroRef}
-      className="relative min-h-[90vh] flex items-center overflow-hidden bg-[#FAF8F5] pt-8 pb-16 sm:pt-12 sm:pb-20 lg:pt-14 lg:pb-24 border-b border-[#E7E0D6]"
+      onMouseMove={handleMouseMove}
+      className="relative min-h-[88vh] flex items-center overflow-hidden bg-[#FAF8F5] pt-8 pb-14 sm:pt-12 sm:pb-20 lg:pt-14 lg:pb-22 border-b border-[#E7E0D6]"
     >
+      {/* Animated Gradient Mesh (3-4% opacity maroon/gold/cream + desktop mouse parallax) */}
+      <div
+        className="pointer-events-none absolute inset-0 transition-transform duration-300 ease-out"
+        style={{
+          transform: enableParallax
+            ? `translate3d(${mouseOffset.x}px, ${mouseOffset.y}px, 0)`
+            : undefined,
+          backgroundImage:
+            'radial-gradient(circle at 18% 22%, rgba(123,17,35,0.045) 0%, transparent 48%), radial-gradient(circle at 82% 28%, rgba(191,152,46,0.05) 0%, transparent 45%), radial-gradient(circle at 55% 85%, rgba(123,17,35,0.03) 0%, transparent 50%)',
+        }}
+        aria-hidden="true"
+      />
       {/* Warm Ambient Brochure Accents (mobile-optimized blur & GPU hint) */}
       <div
         className="pointer-events-none absolute -top-24 sm:-top-48 right-0 h-[24rem] w-[24rem] sm:h-[48rem] sm:w-[48rem] rounded-full bg-[#BF982E]/8 blur-[80px] sm:blur-[160px]"
@@ -115,12 +137,25 @@ export default function HeroSection() {
 
             {/* Monumental ETIMS 2027 Headline */}
             <div className="w-full min-w-0">
-              <h1 className="font-heading text-3xl sm:text-5xl md:text-5xl lg:text-[3.5rem] font-black leading-[1.12] tracking-tight text-[#1C1917] break-words w-full">
-                Emerging Technologies,{' '}
+              <h1
+                className="font-heading font-black leading-[1.12] tracking-tight text-[#1C1917] break-words w-full"
+                style={{
+                  fontSize: 'clamp(2rem, 5vw, 3.5rem)',
+                  textShadow: '0 2px 24px rgba(123, 17, 35, 0.14)',
+                }}
+              >
+                <motion.span
+                  initial={shouldReduceMotion ? false : { fontWeight: 400, opacity: 0.7 }}
+                  animate={{ fontWeight: 900, opacity: 1 }}
+                  transition={{ duration: shouldReduceMotion ? 0 : 0.8, ease: 'easeOut' }}
+                  className="inline-block"
+                >
+                  Emerging Technologies,
+                </motion.span>{' '}
                 <span className="block text-[#7B1123] mt-1 break-words">
                   Innovation and
                 </span>
-                <span className="block text-2xl sm:text-4xl md:text-5xl font-black text-[#1C1917] mt-1 break-words">
+                <span className="block text-[clamp(1.6rem,4vw,3rem)] font-black text-[#1C1917] mt-1 break-words">
                   Multidisciplinary Studies
                 </span>
               </h1>
@@ -131,7 +166,19 @@ export default function HeroSection() {
                   ETIMS 2027
                 </span>
                 <span className="hidden sm:inline-block h-4 w-px bg-[#BF982E]/50" />
-                <TypewriterSubtitle />
+                <div className="hidden sm:block">
+                  <TypewriterSubtitle />
+                </div>
+                <div className="flex sm:hidden flex-wrap items-center gap-1.5" aria-label="Disciplines">
+                  {['Science', 'Engg', 'Mgmt', 'Humanities'].map((d) => (
+                    <span
+                      key={d}
+                      className="rounded-md bg-[#7B1123]/10 border border-[#7B1123]/20 px-2 py-0.5 text-[10px] font-mono font-bold text-[#7B1123]"
+                    >
+                      {d}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -188,57 +235,63 @@ export default function HeroSection() {
               </div>
             </motion.div>
 
-            {/* Prominent Action CTAs (Magnetic/Glow Hover) */}
+            {/* Prominent Action CTAs (3D Elevated Cards + Spring Micro-Interaction) */}
             <div className="mt-7 flex flex-wrap items-center gap-3 w-full sm:w-auto">
-              <button
+              <motion.button
                 type="button"
+                whileTap={shouldReduceMotion ? undefined : { scale: 1.02 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 22 }}
                 onClick={() => {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                   navigate('/submission');
                 }}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] px-6 py-3.5 text-sm font-bold text-white shadow-md hover:bg-[#5C1324] hover:-translate-y-0.5 hover:shadow-[0_0_25px_rgba(123,17,35,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7B1123] focus-visible:ring-offset-2 transition-all duration-300 cursor-pointer"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] px-6 py-3.5 text-sm font-bold text-white shadow-[0_6px_18px_rgba(123,17,35,0.28),inset_0_1px_0_rgba(255,255,255,0.2)] hover:bg-[#5C1324] hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(123,17,35,0.34)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7B1123] focus-visible:ring-offset-2 transition-all duration-300 cursor-pointer"
               >
                 <FileText className="h-4 w-4 text-white" />
                 <span>Submit Paper</span>
                 <ArrowRight className="h-4 w-4 text-white" />
-              </button>
+              </motion.button>
 
-              <button
+              <motion.button
                 type="button"
+                whileTap={shouldReduceMotion ? undefined : { scale: 1.02 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 22 }}
                 onClick={() => {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                   navigate('/tracks');
                 }}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#BF982E] bg-white px-5 py-3.5 text-sm font-bold text-[#7B1123] hover:bg-[#FAF8F5] hover:-translate-y-0.5 hover:shadow-[0_0_25px_rgba(123,17,35,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BF982E] focus-visible:ring-offset-2 transition-all duration-300 cursor-pointer shadow-xs"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#BF982E] bg-white px-5 py-3.5 text-sm font-bold text-[#7B1123] shadow-[0_4px_14px_rgba(191,152,46,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] hover:bg-[#FAF8F5] hover:-translate-y-1 hover:shadow-[0_10px_24px_rgba(191,152,46,0.28)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BF982E] focus-visible:ring-offset-2 transition-all duration-300 cursor-pointer"
               >
                 <Sparkles className="h-4 w-4 text-[#BF982E]" />
                 <span>Explore 08 Tracks</span>
-              </button>
+              </motion.button>
 
-              <a
+              <motion.a
+                whileTap={shouldReduceMotion ? undefined : { scale: 1.02 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 22 }}
                 href="/NSIT_Conference_Brochure_Final.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E7E0D6] bg-white hover:bg-[#FAF8F5] px-4 py-3.5 text-sm font-bold text-[#57534E] hover:text-[#7B1123] hover:border-[#7B1123]/30 hover:-translate-y-0.5 hover:shadow-[0_0_25px_rgba(123,17,35,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7B1123] focus-visible:ring-offset-2 transition-all duration-300 cursor-pointer shadow-xs"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#E7E0D6] bg-white hover:bg-[#FAF8F5] px-4 py-3.5 text-sm font-bold text-[#57534E] hover:text-[#7B1123] hover:border-[#7B1123]/40 hover:-translate-y-1 shadow-[0_4px_12px_rgba(28,25,23,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7B1123] focus-visible:ring-offset-2 transition-all duration-300 cursor-pointer"
                 title="Download Official ETIMS 2027 Brochure PDF"
               >
                 <Download className="h-4 w-4 text-[#BF982E]" />
                 <span>Brochure (PDF)</span>
-              </a>
+              </motion.a>
             </div>
           </motion.div>
 
           {/* Right Column: Clean Campus Showcase & Live Countdown (5 cols) */}
           <div className="flex w-full min-w-0 flex-col items-center justify-center lg:col-span-5 relative mt-8 lg:mt-0 gap-5">
-            {/* NSIT Academic Building Showcase Card (Scale-In Reveal) */}
+            {/* NSIT Academic Building Showcase Card with Integrated Glassmorphism Countdown */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96 }}
               whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true, margin: '-100px' }}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
-              className="relative w-full overflow-hidden rounded-3xl border-2 border-[#BF982E]/30 bg-white p-2 sm:p-2.5 shadow-xl group"
+              viewport={{ once: true, margin: '-80px' }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.6, ease: 'easeOut' }}
+              className="relative w-full overflow-hidden rounded-3xl border-2 border-[#BF982E]/35 bg-white p-2.5 sm:p-3 shadow-xl group space-y-2.5"
             >
-              <div className="relative h-72 sm:h-80 lg:h-88 w-full overflow-hidden rounded-2xl bg-[#1C1917]">
+              <div className="relative h-64 sm:h-72 lg:h-80 w-full overflow-hidden rounded-2xl bg-[#1C1917]">
                 {enableParallax ? (
                   <DesktopParallaxHeroImage heroRef={heroRef} />
                 ) : (
@@ -284,22 +337,19 @@ export default function HeroSection() {
                   </div>
                 </div>
               </div>
-            </motion.div>
 
-            {/* Clean Countdown Box (Glassmorphism + Scroll Reveal) */}
-            <motion.div
-              {...REVEAL_PROPS}
-              className="w-full rounded-2xl bg-white/80 backdrop-blur-md border border-white/20 p-4 sm:p-5 text-center shadow-lg"
-            >
-              <div className="flex items-center justify-between mb-3 border-b border-[#E7E0D6]/80 pb-2.5">
-                <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-[#7B1123] font-bold">
-                  Conference Inauguration Countdown
-                </span>
-                <span className="font-mono text-[10px] text-[#BF982E] font-bold">
-                  23 July 2027 &bull; Bihta
-                </span>
+              {/* Embedded Glassmorphism Countdown Panel */}
+              <div className="w-full rounded-2xl bg-[#FAF8F5]/90 backdrop-blur-md border border-white/20 p-3.5 sm:p-4 text-center shadow-inner">
+                <div className="flex items-center justify-between mb-2.5 border-b border-[#E7E0D6]/80 pb-2">
+                  <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-[#7B1123] font-bold">
+                    Conference Inauguration Countdown
+                  </span>
+                  <span className="font-mono text-[10px] text-[#8C6D1F] font-bold">
+                    23 July 2027 &bull; Bihta
+                  </span>
+                </div>
+                <CountdownTimer targetDate={CONFERENCE.countdownTarget} />
               </div>
-              <CountdownTimer targetDate={CONFERENCE.countdownTarget} />
             </motion.div>
           </div>
         </div>

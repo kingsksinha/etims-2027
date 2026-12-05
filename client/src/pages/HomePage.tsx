@@ -1,9 +1,12 @@
-import { useState, useCallback, type ReactNode } from 'react';
+import { useState, useCallback, useEffect, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useScroll, useSpring, useReducedMotion } from 'framer-motion';
 import { ArrowRight, BookOpen } from 'lucide-react';
 import Container from '../components/common/Container';
 import HeroSection from '../sections/HeroSection';
+import SocialProofBar from '../components/sections/SocialProofBar';
+import TrackShowcase from '../components/sections/TrackShowcase';
+import TestimonialCarousel from '../components/sections/TestimonialCarousel';
 import CircularsTicker from '../components/ui/CircularsTicker';
 import ConferenceOutcomesStrip from '../components/sections/ConferenceOutcomesStrip';
 import HostConvenorSpotlight from '../components/sections/HostConvenorSpotlight';
@@ -21,10 +24,55 @@ import {
   TAB_NAV_ITEMS, FACULTY_TASK_TEAMS,
 } from '../utils/constants';
 
+function WaveDivider({ flip = false }: { flip?: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`w-full overflow-hidden leading-none bg-[#FAF8F5] ${flip ? 'rotate-180' : ''}`}
+    >
+      <svg
+        viewBox="0 0 1440 36"
+        preserveAspectRatio="none"
+        className="w-full h-6 sm:h-8 block"
+      >
+        <defs>
+          <linearGradient id="etimsWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#7B1123" stopOpacity="0.22" />
+            <stop offset="50%" stopColor="#BF982E" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#7B1123" stopOpacity="0.22" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0,18 C360,36 1080,0 1440,18 L1440,36 L0,36 Z"
+          fill="#FFFFFF"
+        />
+        <path
+          d="M0,18 C360,36 1080,0 1440,18"
+          fill="none"
+          stroke="url(#etimsWaveGrad)"
+          strokeWidth="1.5"
+        />
+      </svg>
+    </div>
+  );
+}
+
 export default function HomePage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<string>('about');
+  const shouldReduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
+  const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(null);
   const { conference: CONFERENCE, tracks: PROVISIONAL_TRACKS, convenor: LIVE_CONVENOR, hostInstitution: LIVE_HOST } = useSiteConfig();
+
+  useEffect(() => {
+    if (shouldReduceMotion || typeof window === 'undefined') return;
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    const onMove = (e: MouseEvent) => setCursorPos({ x: e.clientX, y: e.clientY });
+    window.addEventListener('mousemove', onMove, { passive: true });
+    return () => window.removeEventListener('mousemove', onMove);
+  }, [shouldReduceMotion]);
 
   const goToTab = useCallback((tabIdOrPath: string) => {
     const matched = TAB_NAV_ITEMS.find((t) => t.id === tabIdOrPath || t.path === tabIdOrPath);
@@ -46,9 +94,32 @@ export default function HomePage() {
   };
 
   return (
-    <>
+    <div className="relative">
+      {/* Scroll Progress Indicator */}
+      {!shouldReduceMotion && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX }}
+          className="fixed top-0 left-0 right-0 z-50 h-[3px] origin-left bg-gradient-to-r from-[#7B1123] via-[#BF982E] to-[#7B1123] pointer-events-none"
+        />
+      )}
+
+      {/* Desktop Cursor Spotlight (0.03 opacity) */}
+      {cursorPos && !shouldReduceMotion && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-10 hidden md:block"
+          style={{
+            background: `radial-gradient(480px circle at ${cursorPos.x}px ${cursorPos.y}px, rgba(123, 17, 35, 0.03), transparent 70%)`,
+          }}
+        />
+      )}
+
       <HeroSection />
+      <SocialProofBar />
       <CircularsTicker />
+      <TrackShowcase />
+      <WaveDivider />
 
       <section className="relative py-16 sm:py-24 bg-[#FAF8F5] border-b border-[#E7E0D6] overflow-hidden">
         <div className="pointer-events-none absolute top-16 -right-36 h-96 w-96 rounded-full bg-[#BF982E]/10 blur-[140px]" />
@@ -71,7 +142,7 @@ export default function HomePage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
+                  className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
                     activeTab === tab.id
                       ? 'bg-[#7B1123] text-white shadow-sm'
                       : 'text-[#57534E] hover:bg-[#FAF8F5] hover:text-[#7B1123]'
@@ -124,22 +195,25 @@ export default function HomePage() {
         </Container>
       </section>
 
+      <WaveDivider />
+      <TestimonialCarousel />
+
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-100px' }}
-        transition={{ duration: 0.6, ease: 'easeOut' }}
+        viewport={{ once: true, margin: '-80px' }}
+        transition={{ duration: shouldReduceMotion ? 0 : 0.5, ease: 'easeOut' }}
       >
         <HostConvenorSpotlight onReadProfile={() => goToTab('about')} />
       </motion.div>
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-100px' }}
-        transition={{ duration: 0.6, ease: 'easeOut' }}
+        viewport={{ once: true, margin: '-80px' }}
+        transition={{ duration: shouldReduceMotion ? 0 : 0.5, ease: 'easeOut' }}
       >
         <ConferenceOutcomesStrip />
       </motion.div>
-    </>
+    </div>
   );
 }

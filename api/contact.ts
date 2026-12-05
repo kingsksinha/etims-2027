@@ -489,6 +489,29 @@ export default async function handler(req: any, res: any) {
   }
 
   const resource = getQueryParam(req, 'resource');
+  if (resource === 'stats' && req.method === 'GET') {
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
+    const provider = hasCloudConfig();
+    if (!provider) {
+      res.status(200).json({ success: true, delegatesCount: 0, submissionsCount: 0 });
+      return;
+    }
+    try {
+      const [delegates, submissions] = await Promise.all([
+        listKvArray(KV_DELEGATES_KEY, 'etims_delegates'),
+        listKvArray(KV_SUBMISSIONS_KEY, 'etims_submissions'),
+      ]);
+      res.status(200).json({
+        success: true,
+        delegatesCount: delegates.length,
+        submissionsCount: submissions.length,
+      });
+    } catch {
+      res.status(200).json({ success: true, delegatesCount: 0, submissionsCount: 0 });
+    }
+    return;
+  }
+
   if (resource === 'registrations') {
     try {
       await handleRegistrations(req, res);
