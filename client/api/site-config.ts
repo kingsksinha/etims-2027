@@ -14,7 +14,7 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ success: false, message: 'Method not allowed' });
   }
 
-  res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
 
   if (!hasKvConfig()) {
     return res.status(200).json({ success: true, config: null });
