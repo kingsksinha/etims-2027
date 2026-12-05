@@ -11,11 +11,77 @@ function hasKvConfig(): boolean {
   return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
 }
 
+function hasMailProvider(): boolean {
+  return Boolean(process.env.BREVO_API_KEY?.trim() || process.env.RESEND_API_KEY?.trim());
+}
+
 function isDemoMode(): boolean {
   const flag = process.env.OTP_DEMO_MODE?.trim().toLowerCase();
   if (flag === 'true') return true;
   if (flag === 'false') return false;
-  return !process.env.RESEND_API_KEY?.trim();
+  return !hasMailProvider();
+}
+
+function extractSenderEmail(raw: string): string {
+  const match = raw.match(/<([^>]+)>/);
+  return (match ? match[1] : raw).trim();
+}
+
+async function sendEmailViaProvider(params: {
+  to: string;
+  subject: string;
+  html: string;
+  timeoutMs?: number;
+}): Promise<{ ok: boolean; status: number; provider: 'brevo' | 'resend' | 'none' }> {
+  const brevoKey = process.env.BREVO_API_KEY?.trim();
+  const signal = params.timeoutMs ? AbortSignal.timeout(params.timeoutMs) : undefined;
+
+  if (brevoKey) {
+    const senderRaw =
+      process.env.BREVO_SENDER_EMAIL?.trim() ||
+      process.env.OTP_FROM_EMAIL?.trim() ||
+      'noreply@nsiterp.in';
+    const senderEmail = extractSenderEmail(senderRaw);
+    const senderName = process.env.BREVO_SENDER_NAME?.trim() || 'ETIMS 2027';
+
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': brevoKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email: params.to }],
+        subject: params.subject,
+        htmlContent: params.html,
+      }),
+      signal,
+    });
+    return { ok: res.ok, status: res.status, provider: 'brevo' };
+  }
+
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  if (resendKey) {
+    const fromEmail = process.env.OTP_FROM_EMAIL?.trim() || 'ETIMS 2027 <noreply@nsiterp.in>';
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [params.to],
+        subject: params.subject,
+        html: params.html,
+      }),
+      signal,
+    });
+    return { ok: res.ok, status: res.status, provider: 'resend' };
+  }
+
+  return { ok: false, status: 0, provider: 'none' };
 }
 
 function getOtpPepper(): string {
@@ -284,32 +350,22 @@ export async function sendConfirmationEmail(
 </body>
 </html>`;
 
-    const resendKey = process.env.RESEND_API_KEY?.trim();
-    if (!resendKey) {
+    if (!hasMailProvider()) {
       if (!isProductionEnv()) {
         console.info(`[DEV CONFIRMATION EMAIL] type=${type} to=${toEmail} subject="${subject}"`);
       }
       return;
     }
 
-    const fromEmail = process.env.OTP_FROM_EMAIL?.trim() || 'ETIMS 2027 <noreply@nsiterp.in>';
-    const mailRes = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [toEmail],
-        subject,
-        html,
-      }),
-      signal: AbortSignal.timeout(4000),
+    const mailRes = await sendEmailViaProvider({
+      to: toEmail,
+      subject,
+      html,
+      timeoutMs: 4000,
     });
 
     if (!mailRes.ok) {
-      console.warn(`[sendConfirmationEmail] Resend returned ${mailRes.status} for ${type}`);
+      console.warn(`[sendConfirmationEmail] ${mailRes.provider} returned ${mailRes.status} for ${type}`);
     }
   } catch (err: any) {
     console.warn('[sendConfirmationEmail error]', err?.message || err);
@@ -395,8 +451,8 @@ export default async function handler(req: any, res: any) {
       }
 
       const demoMode = isDemoMode();
-      const resendKey = process.env.RESEND_API_KEY?.trim();
-      if (!demoMode && !resendKey && isProductionEnv()) {
+      const mailConfigured = hasMailProvider();
+      if (!demoMode && !mailConfigured && isProductionEnv()) {
         res.status(503).json({
           success: false,
           message: 'Verification service unavailable. Contact secretariat.',
@@ -428,29 +484,20 @@ export default async function handler(req: any, res: any) {
         return;
       }
 
-      if (!resendKey) {
+      if (!mailConfigured) {
         console.info(`[DEV OTP] ${email} -> ${otp}`);
         res.status(200).json({ success: true, expiresIn: 300, cooldown: 30 });
         return;
       }
 
-      const fromEmail = process.env.OTP_FROM_EMAIL?.trim() || 'ETIMS 2027 <noreply@nsiterp.in>';
-      const mailRes = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: [email],
-          subject: 'ETIMS 2027 — Your Registration Verification Code',
-          html: buildOtpEmailHtml(otp),
-        }),
+      const mailRes = await sendEmailViaProvider({
+        to: email,
+        subject: 'ETIMS 2027 — Your Registration Verification Code',
+        html: buildOtpEmailHtml(otp),
       });
 
       if (!mailRes.ok) {
-        console.error('[api/otp resend error]', mailRes.status);
+        console.error(`[api/otp ${mailRes.provider} error]`, mailRes.status);
         res.status(502).json({
           success: false,
           message: 'Unable to send verification email right now. Please contact etims2027@nsiterp.in.',
