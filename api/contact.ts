@@ -222,8 +222,24 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       }
     }
 
+    const receivedLength = typeof body.photoDataUrl === 'string' ? body.photoDataUrl.length : 0;
     const rawPhoto =
       typeof body.photoDataUrl === 'string' ? body.photoDataUrl.replace(/\s+/g, '') : '';
+    const regexPassed = /^data:image\/(jpeg|jpg|png);base64,[A-Za-z0-9+/=\s]+$/i.test(rawPhoto);
+    console.log('[registration photo]', {
+      delegateId,
+      receivedLength,
+      afterStripLength: rawPhoto.length,
+      prefix: rawPhoto.slice(0, 40),
+      regexPassed,
+    });
+    if (receivedLength !== rawPhoto.length) {
+      console.warn('[registration photo] characters stripped', {
+        delegateId,
+        receivedLength,
+        afterStripLength: rawPhoto.length,
+      });
+    }
     if (rawPhoto && /^data:image\/webp/i.test(rawPhoto)) {
       res.status(400).json({ success: false, message: 'Photo must be JPEG or PNG' });
       return;
@@ -232,7 +248,7 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       res.status(413).json({ success: false, message: 'Compressed delegate photo exceeds size limit.' });
       return;
     }
-    if (rawPhoto && !/^data:image\/(jpeg|jpg|png);base64,[A-Za-z0-9+/=\s]+$/i.test(rawPhoto)) {
+    if (rawPhoto && !regexPassed) {
       res.status(400).json({ success: false, message: 'Photo must be JPEG or PNG' });
       return;
     }
@@ -274,6 +290,7 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
     }
 
     if (photoDataUrl && provider === 'kv') {
+      console.log('[photo kv write]', { delegateId, bytes: photoDataUrl.length });
       await kvRequest(`/set/${encodeURIComponent(`etims2027:delegate_photo:${delegateId}`)}`, {
         method: 'POST',
         body: JSON.stringify({ photoDataUrl }),
