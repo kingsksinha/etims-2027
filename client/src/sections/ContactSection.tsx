@@ -54,11 +54,14 @@ export default function ContactSection() {
     setSubmitting(true);
     setErrorMessage(null);
 
+    const generatedTicket = `ETIMS27-INQ-${Math.floor(1000 + Math.random() * 9000)}`;
+
     try {
       // Attempt server submission; fall back cleanly only if offline / no local backend running
       try {
         await api.post('/contact', {
           ...formData,
+          ticketId: generatedTicket,
           name: trimmedName,
           email: trimmedEmail,
           message: trimmedMessage,
@@ -75,7 +78,6 @@ export default function ContactSection() {
         await new Promise((r) => setTimeout(r, 500));
       }
 
-      const generatedTicket = `ETIMS27-INQ-${Math.floor(1000 + Math.random() * 9000)}`;
       setTicketId(generatedTicket);
 
       // Persist in localStorage for device memory

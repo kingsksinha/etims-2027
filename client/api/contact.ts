@@ -1,4 +1,4 @@
-import { sendConfirmationEmail, verifyAndConsumeRegistrationToken } from './otp.js';
+import { sendConfirmationEmail, sendInquiryEmails, verifyAndConsumeRegistrationToken } from './otp.js';
 
 const KV_DELEGATES_KEY = 'etims2027:delegates';
 const KV_SUBMISSIONS_KEY = 'etims2027:submissions';
@@ -587,7 +587,7 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  const { name, email, phone, subject, message } = req.body || {};
+  const { name, email, phone, subject, message, ticketId } = req.body || {};
 
   if (!name || typeof name !== 'string' || !name.trim()) {
     res.status(400).json({ success: false, message: 'Name is required' });
@@ -604,17 +604,34 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
+  const resolvedTicket =
+    typeof ticketId === 'string' && ticketId.trim()
+      ? ticketId.trim().slice(0, 40)
+      : `ETIMS27-INQ-${Math.floor(1000 + Math.random() * 9000)}`;
+
+  const emailResult = await sendInquiryEmails({
+    ticketId: resolvedTicket,
+    name: name.trim(),
+    email: email.trim(),
+    phone: phone ? String(phone).trim() : undefined,
+    subject: subject ? String(subject).trim() : undefined,
+    message: message.trim(),
+  });
+
   console.log('[ETIMS 2027 Inquiry Received via Vercel]', {
+    ticketId: resolvedTicket,
     name: name.trim(),
     email: email.trim(),
     phone: phone ? String(phone).trim() : null,
     subject: subject ? String(subject).trim() : null,
-    message: message.trim(),
+    ...emailResult,
     timestamp: new Date().toISOString(),
   });
 
   res.status(201).json({
     success: true,
+    ticketId: resolvedTicket,
+    ...emailResult,
     message: 'Your inquiry has been successfully received by the Convenor Desk at NSIT Bihta, Patna.',
     timestamp: new Date().toISOString(),
   });

@@ -31,6 +31,7 @@ async function sendEmailViaProvider(params: {
   to: string;
   subject: string;
   html: string;
+  replyTo?: string;
   timeoutMs?: number;
 }): Promise<{ ok: boolean; status: number; provider: 'brevo' | 'resend' | 'none' }> {
   const brevoKey = process.env.BREVO_API_KEY?.trim();
@@ -53,6 +54,7 @@ async function sendEmailViaProvider(params: {
       body: JSON.stringify({
         sender: { name: senderName, email: senderEmail },
         to: [{ email: params.to }],
+        ...(params.replyTo ? { replyTo: { email: params.replyTo } } : {}),
         subject: params.subject,
         htmlContent: params.html,
       }),
@@ -73,6 +75,7 @@ async function sendEmailViaProvider(params: {
       body: JSON.stringify({
         from: fromEmail,
         to: [params.to],
+        ...(params.replyTo ? { reply_to: params.replyTo } : {}),
         subject: params.subject,
         html: params.html,
       }),
@@ -578,4 +581,96 @@ export default async function handler(req: any, res: any) {
     console.error('[api/otp error]', err);
     res.status(500).json({ success: false, message: 'Verification service error.' });
   }
+}
+
+function escapeInquiryHtml(val: unknown): string {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export async function sendInquiryEmails(inquiry: {
+  ticketId: string;
+  name: string;
+  email: string;
+  phone?: string;
+  subject?: string;
+  message: string;
+}): Promise<{ secretariatSent: boolean; userAckSent: boolean }> {
+  if (!hasMailProvider()) {
+    return { secretariatSent: false, userAckSent: false };
+  }
+
+  const secretariatTo = extractSenderEmail(
+    process.env.INQUIRY_TO_EMAIL?.trim() ||
+      process.env.BREVO_SENDER_EMAIL?.trim() ||
+      'etims2027@gmail.com'
+  );
+  const safeTicket = escapeInquiryHtml(inquiry.ticketId);
+  const safeName = escapeInquiryHtml(inquiry.name);
+  const safeEmail = escapeInquiryHtml(inquiry.email);
+  const safePhone = escapeInquiryHtml(inquiry.phone || 'Not provided');
+  const safeSubject = escapeInquiryHtml(inquiry.subject || 'General Conference Inquiry');
+  const safeMsg = escapeInquiryHtml(inquiry.message).replace(/\n/g, '<br/>');
+
+  const secretariatHtml = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8" /></head>
+<body style="margin:0;padding:24px;background:#FAF8F5;font-family:'Segoe UI',Arial,sans-serif;color:#1C1917;">
+  <div style="max-width:580px;margin:0 auto;background:#FFFFFF;border:1px solid #E7E0D6;border-radius:16px;overflow:hidden;">
+    <div style="background:#7B1123;padding:18px 24px;border-bottom:3px solid #BF982E;color:#FFFFFF;">
+      <div style="font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#F3D993;font-weight:700;">ETIMS 2027 &bull; New Desk Inquiry</div>
+      <h1 style="margin:4px 0 0;font-size:18px;font-weight:800;">${safeSubject}</h1>
+    </div>
+    <div style="padding:20px 24px;font-size:13.5px;line-height:1.6;">
+      <div style="background:#FAF8F5;border:1px solid #BF982E;border-radius:10px;padding:12px 14px;margin-bottom:16px;">
+        <div><strong>Ticket ID:</strong> <span style="font-family:Consolas,monospace;color:#7B1123;font-weight:700;">${safeTicket}</span></div>
+        <div><strong>From:</strong> ${safeName} (&lt;${safeEmail}&gt;)</div>
+        <div><strong>Phone:</strong> ${safePhone}</div>
+      </div>
+      <div style="font-size:11px;text-transform:uppercase;color:#78716C;font-weight:700;margin-bottom:6px;">Message</div>
+      <div style="background:#FAF8F5;border-radius:10px;padding:14px;color:#1C1917;">${safeMsg}</div>
+    </div>
+  </div>
+</body></html>`;
+
+  const ackHtml = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8" /></head>
+<body style="margin:0;padding:24px;background:#FAF8F5;font-family:'Segoe UI',Arial,sans-serif;color:#1C1917;">
+  <div style="max-width:580px;margin:0 auto;background:#FFFFFF;border:1px solid #E7E0D6;border-radius:16px;overflow:hidden;">
+    <div style="background:#7B1123;padding:18px 24px;border-bottom:3px solid #BF982E;color:#FFFFFF;">
+      <div style="font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#F3D993;font-weight:700;">ETIMS 2027 &bull; Convenor Secretariat Desk</div>
+      <h1 style="margin:4px 0 0;font-size:18px;font-weight:800;">Inquiry Received (${safeTicket})</h1>
+    </div>
+    <div style="padding:20px 24px;font-size:14px;line-height:1.6;color:#44403C;">
+      <p style="margin:0 0 12px;">Dear <strong>${safeName}</strong>,</p>
+      <p style="margin:0 0 14px;">Thank you for contacting the <strong>ETIMS 2027 Organizing Secretariat</strong> at NSIT Bihta, Patna. Your message has been logged and our team will respond shortly.</p>
+      <div style="background:#FAF8F5;border-left:4px solid #BF982E;padding:12px 14px;border-radius:0 8px 8px 0;margin-bottom:14px;">
+        <strong>Ticket Reference:</strong> <span style="font-family:Consolas,monospace;color:#7B1123;font-weight:700;">${safeTicket}</span><br/>
+        <strong>Subject:</strong> ${safeSubject}
+      </div>
+      <p style="margin:0;font-size:12px;color:#78716C;">Organizing Secretariat: Dr. Atif Hussain &bull; etims2027@nsiterp.in &bull; +91 83402 58426</p>
+    </div>
+  </div>
+</body></html>`;
+
+  const [secRes, ackRes] = await Promise.all([
+    sendEmailViaProvider({
+      to: secretariatTo,
+      replyTo: inquiry.email.trim(),
+      subject: `[ETIMS 2027 Inquiry] ${inquiry.subject?.trim() || 'General'} (${inquiry.ticketId})`,
+      html: secretariatHtml,
+      timeoutMs: 4000,
+    }).catch(() => ({ ok: false })),
+    sendEmailViaProvider({
+      to: inquiry.email.trim().toLowerCase(),
+      subject: `Inquiry Received (${inquiry.ticketId}) — ETIMS 2027 Secretariat`,
+      html: ackHtml,
+      timeoutMs: 4000,
+    }).catch(() => ({ ok: false })),
+  ]);
+
+  return { secretariatSent: Boolean(secRes.ok), userAckSent: Boolean(ackRes.ok) };
 }
