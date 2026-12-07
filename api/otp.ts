@@ -235,7 +235,13 @@ export async function verifyAndConsumeRegistrationToken(
   return { ok: true, verifiedAt: stored.record.verifiedAt };
 }
 
-function buildOtpEmailHtml(otp: string): string {
+function buildOtpEmailHtml(otp: string, purpose: 'registration' | 'submission' = 'registration'): string {
+  const actionLine =
+    purpose === 'submission'
+      ? 'Use the 6-digit verification code below to verify your email address and complete your manuscript submission for <strong>ETIMS 2027</strong>:'
+      : 'Use the 6-digit verification code below to verify your email address and proceed to delegate fee payment for <strong>ETIMS 2027</strong>:';
+  const ignoreNoun = purpose === 'submission' ? 'manuscript submission' : 'registration';
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /></head>
@@ -249,7 +255,7 @@ function buildOtpEmailHtml(otp: string): string {
     </div>
     <div style="padding:24px;">
       <p style="margin:0 0 14px;font-size:14px;line-height:1.5;color:#57534E;">
-        Use the 6-digit verification code below to verify your email address and proceed to delegate fee payment for <strong>ETIMS 2027</strong>:
+        ${actionLine}
       </p>
       <div style="margin:20px 0;padding:16px;background:#FAF8F5;border:1px dashed #BF982E;border-radius:12px;text-align:center;">
         <span style="font-family:Consolas,monospace;font-size:32px;font-weight:900;letter-spacing:8px;color:#7B1123;">
@@ -257,7 +263,7 @@ function buildOtpEmailHtml(otp: string): string {
         </span>
       </div>
       <p style="margin:0;font-size:13px;color:#57534E;">
-        <strong>Valid for 5 minutes.</strong> Do not share this code with anyone. If you did not request this registration, you can safely ignore this email.
+        <strong>Valid for 5 minutes.</strong> Do not share this code with anyone. If you did not request this ${ignoreNoun}, you can safely ignore this email.
       </p>
     </div>
     <div style="background:#FAF8F5;border-top:1px solid #E7E0D6;padding:14px 24px;font-size:12px;color:#57534E;">
@@ -494,10 +500,14 @@ export default async function handler(req: any, res: any) {
         return;
       }
 
+      const purpose = body?.purpose === 'submission' ? 'submission' : 'registration';
       const mailRes = await sendEmailViaProvider({
         to: email,
-        subject: 'ETIMS 2027 — Your Registration Verification Code',
-        html: buildOtpEmailHtml(otp),
+        subject:
+          purpose === 'submission'
+            ? 'ETIMS 2027 — Your Manuscript Submission Verification Code'
+            : 'ETIMS 2027 — Your Registration Verification Code',
+        html: buildOtpEmailHtml(otp, purpose),
       });
 
       if (!mailRes.ok) {

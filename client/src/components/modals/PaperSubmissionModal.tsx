@@ -261,7 +261,7 @@ export default function PaperSubmissionModal({
       const res = await guardedFetch('/api/otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'send', email: cleanEmail }),
+        body: JSON.stringify({ action: 'send', email: cleanEmail, purpose: 'submission' }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
