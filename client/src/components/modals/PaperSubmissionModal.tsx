@@ -291,6 +291,10 @@ export default function PaperSubmissionModal({
 
   const handleStep1Submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selectedFile) {
+      setValidationError('Please attach your manuscript file (.pdf, .docx, or .doc) before submitting.');
+      return;
+    }
     void sendSubmissionOtp(false);
   };
 
@@ -999,7 +1003,7 @@ Official Website: https://etims2027.nsiterp.in
                 {/* Section 3: File Upload Dropzone (Compact) */}
                 <div className="pt-2 border-t border-[#E7E0D6]">
                   <span className="text-[10px] sm:text-[11px] font-mono uppercase text-[#7B1123] font-bold block mb-1.5">
-                    03 // Attach Manuscript (PDF / DOCX)
+                    03 // Attach Manuscript (PDF / DOCX) *
                   </span>
 
                   <input

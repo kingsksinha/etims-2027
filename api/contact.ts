@@ -436,7 +436,11 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
     const cleanBase64 = fileDataRaw.includes('base64,')
       ? fileDataRaw.split('base64,')[1] || ''
       : fileDataRaw;
-    if (cleanBase64 && cleanBase64.length > 4_400_000) {
+    if (!cleanBase64 || cleanBase64.length < 100) {
+      res.status(400).json({ success: false, message: 'Manuscript file (PDF or Word document) is required.' });
+      return;
+    }
+    if (cleanBase64.length > 4_400_000) {
       res.status(413).json({ success: false, message: 'Uploaded file exceeds the 3 MB limit.' });
       return;
     }
