@@ -65,6 +65,7 @@ export default function PaperSubmissionModal({
   const [submittedRecord, setSubmittedRecord] = useState<SubmittedPaperRecord | null>(null);
   const [copied, setCopied] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [lookupStatus, setLookupStatus] = useState<'idle' | 'loading' | 'found' | 'not_found'>('idle');
 
   const [step, setStep] = useState<1 | 2>(1);
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
@@ -132,6 +133,61 @@ export default function PaperSubmissionModal({
     }, 1000);
     return () => window.clearInterval(t);
   }, [isOpen, step]);
+
+  // Auto-fetch & fill author details when a valid Delegate Pass ID is entered
+  useEffect(() => {
+    if (!isOpen) return;
+    const cleanId = delegateId.trim().toUpperCase();
+    if (!/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(cleanId)) return;
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const raw = JSON.parse(localStorage.getItem('etims_delegates') || '[]');
+        if (Array.isArray(raw)) {
+          const localMatch = raw.find(
+            (d: any) => String(d?.delegateId || '').trim().toUpperCase() === cleanId
+          );
+          if (localMatch && !cancelled) {
+            if (localMatch.fullName) setAuthorName(String(localMatch.fullName));
+            if (localMatch.email) setEmail(String(localMatch.email));
+            if (localMatch.phone && localMatch.phone !== 'Not Provided') setPhone(String(localMatch.phone));
+            if (localMatch.institution) setInstitution(String(localMatch.institution));
+            setLookupStatus('found');
+            return;
+          }
+        }
+      } catch {
+        // ignore localStorage errors
+      }
+
+      if (!cancelled) setLookupStatus('loading');
+      try {
+        const res = await guardedFetch(
+          `/api/contact?resource=registrations&delegateId=${encodeURIComponent(cleanId)}&prefill=1`
+        );
+        const data = await res.json().catch(() => ({}));
+        if (cancelled) return;
+        const del = data?.delegate;
+        if (res.ok && del) {
+          if (del.fullName) setAuthorName(String(del.fullName));
+          if (del.email) setEmail(String(del.email));
+          if (del.phone && del.phone !== 'Not Provided') setPhone(String(del.phone));
+          if (del.institution) setInstitution(String(del.institution));
+          setLookupStatus('found');
+        } else {
+          setLookupStatus('not_found');
+        }
+      } catch {
+        if (!cancelled) setLookupStatus('idle');
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isOpen, delegateId]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -764,10 +820,34 @@ Official Website: https://etims2027.nsiterp.in
                     type="text"
                     required
                     value={delegateId}
-                    onChange={(e) => setDelegateId(e.target.value.toUpperCase())}
+                    onChange={(e) => {
+                      const next = e.target.value.toUpperCase();
+                      setDelegateId(next);
+                      if (!/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(next.trim())) {
+                        setLookupStatus('idle');
+                      }
+                    }}
                     placeholder="e.g. ETIMS27-FAC-3041 (same ID will be your Paper ID)"
                     className="w-full rounded-xl border border-[#E7E0D6] bg-white px-3 py-2 font-mono text-xs font-bold text-[#1C1917] placeholder:font-normal placeholder:text-[#57534E]/60 focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
                   />
+                  {lookupStatus === 'loading' && (
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#57534E]">
+                      <Loader2 className="h-3 w-3 animate-spin text-[#7B1123]" />
+                      <span>Looking up registered delegate details...</span>
+                    </p>
+                  )}
+                  {lookupStatus === 'found' && (
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-emerald-700">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Registered Delegate found — author details auto-filled.</span>
+                    </p>
+                  )}
+                  {lookupStatus === 'not_found' && (
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-amber-800">
+                      <AlertCircle className="h-3.5 w-3.5" />
+                      <span>Delegate Pass ID not found in cloud registry. Please register first.</span>
+                    </p>
+                  )}
                 </div>
 
                 {/* Section 1: Author Information */}

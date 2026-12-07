@@ -320,14 +320,17 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       return;
     }
 
-    const delegateIdQuery = getQueryParam(req, 'delegateId');
+    const delegateIdQuery = getQueryParam(req, 'delegateId').toUpperCase();
+    const wantPrefill = getQueryParam(req, 'prefill') === '1';
     if (!delegateIdQuery) {
       res.status(400).json({ success: false, message: 'delegateId query parameter is required.' });
       return;
     }
 
     const all = await listKvArray(KV_DELEGATES_KEY, 'etims_delegates');
-    const found = all.find((d) => d.delegateId === delegateIdQuery);
+    const found = all.find(
+      (d) => String(d?.delegateId || '').trim().toUpperCase() === delegateIdQuery
+    );
     res.status(200).json({
       success: true,
       cloudSynced: true,
@@ -336,6 +339,14 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
             delegateId: found.delegateId,
             utrVerified: Boolean(found.utrVerified),
             utrVerifiedAt: found.utrVerifiedAt,
+            ...(wantPrefill
+              ? {
+                  fullName: String(found.fullName || ''),
+                  email: String(found.email || ''),
+                  phone: String(found.phone || ''),
+                  institution: String(found.institution || ''),
+                }
+              : {}),
           }
         : null,
     });
