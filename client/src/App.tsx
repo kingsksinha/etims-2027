@@ -36,6 +36,7 @@ const SubmissionPage = lazyWithRetry(() => import('./pages/SubmissionPage'));
 const RegistrationPage = lazyWithRetry(() => import('./pages/RegistrationPage'));
 const VenuePage = lazyWithRetry(() => import('./pages/VenuePage'));
 const ContactPage = lazyWithRetry(() => import('./pages/ContactPage'));
+const VerifyPage = lazyWithRetry(() => import('./pages/VerifyPage'));
 const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
 
 export default function App() {
@@ -56,6 +57,7 @@ export default function App() {
               <Route path="registration" element={<RegistrationPage />} />
               <Route path="venue" element={<VenuePage />} />
               <Route path="contact" element={<ContactPage />} />
+              <Route path="verify" element={<VerifyPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

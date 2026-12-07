@@ -562,6 +562,62 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
+  if (resource === 'verify' && req.method === 'GET') {
+    res.setHeader('Cache-Control', 'no-store');
+    const rawId = getQueryParam(req, 'id').toUpperCase();
+    if (!/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(rawId)) {
+      res.status(400).json({
+        success: false,
+        found: false,
+        message: 'Invalid Pass ID format. Expected format like ETIMS27-FAC-4608.',
+      });
+      return;
+    }
+    const provider = hasCloudConfig();
+    if (!provider) {
+      res.status(503).json({
+        success: false,
+        found: false,
+        message: 'Verification service is temporarily unavailable.',
+      });
+      return;
+    }
+    try {
+      const delegates = await listKvArray(KV_DELEGATES_KEY, 'etims_delegates');
+      const match = delegates.find(
+        (d: any) => String(d?.delegateId || '').trim().toUpperCase() === rawId
+      );
+      if (!match) {
+        res.status(404).json({
+          success: false,
+          found: false,
+          message: 'No delegate credential found for this Pass ID.',
+        });
+        return;
+      }
+      res.status(200).json({
+        success: true,
+        found: true,
+        credential: {
+          delegateId: String(match.delegateId),
+          fullName: String(match.fullName || ''),
+          institution: String(match.institution || ''),
+          category: String(match.category || ''),
+          badge: String(match.badge || ''),
+          presentationType: String(match.presentationType || ''),
+          utrVerified: Boolean(match.utrVerified),
+          checkedInDay1: Boolean(match.checkedInDay1),
+          checkedInDay2: Boolean(match.checkedInDay2),
+          registeredAt: match.registeredAt ? String(match.registeredAt) : null,
+        },
+      });
+    } catch (err) {
+      console.error('[api/contact?resource=verify error]', err);
+      res.status(500).json({ success: false, found: false, message: 'Internal server error' });
+    }
+    return;
+  }
+
   if (resource === 'registrations') {
     try {
       await handleRegistrations(req, res);

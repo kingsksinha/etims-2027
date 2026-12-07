@@ -56,6 +56,11 @@ const ROUTE_META: Record<string, MetaEntry> = {
     description:
       'Reach the ETIMS 2027 Organizing Secretariat and Convenor at NSIT Bihta, Patna for paper submissions, registration, and sponsorship inquiries.',
   },
+  '/verify': {
+    title: 'Verify Delegate Credential | ETIMS 2027',
+    description:
+      'Verify official ETIMS 2027 delegate pass authenticity and registration confirmation status.',
+  },
 };
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
