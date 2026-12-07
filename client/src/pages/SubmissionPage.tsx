@@ -25,7 +25,7 @@ import {
   CONVENOR,
 } from '../utils/constants';
 
-type ReviewStatus = 'Submitted' | 'Under Review' | 'Accepted';
+type ReviewStatus = 'Submitted' | 'Plagiarism Check' | 'Under Review' | 'Accepted';
 
 interface SavedSubmission {
   trackingId: string;
@@ -673,7 +673,14 @@ export default function SubmissionPage() {
             {/* Live Progress Timeline (When Record Selected) */}
             {trackedRecord && (() => {
               const status: ReviewStatus = trackedRecord.reviewStatus || 'Submitted';
-              const stageNum = status === 'Accepted' ? 4 : status === 'Under Review' ? 3 : 1;
+              const stageNum =
+                status === 'Accepted'
+                  ? 4
+                  : status === 'Under Review'
+                  ? 3
+                  : status === 'Plagiarism Check'
+                  ? 2
+                  : 1;
               return (
               <div className="rounded-3xl border border-[#E7E0D6] bg-white p-6 sm:p-9 shadow-md space-y-6">
                 {/* Header Status Strip */}
@@ -688,6 +695,8 @@ export default function SubmissionPage() {
                           ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
                           : status === 'Under Review'
                           ? 'bg-amber-100 border-amber-300 text-amber-800'
+                          : status === 'Plagiarism Check'
+                          ? 'bg-sky-100 border-sky-300 text-sky-800'
                           : 'bg-[#7B1123]/10 border-[#7B1123]/30 text-[#7B1123]'
                       }`}>
                         {status.toUpperCase()}
@@ -752,34 +761,46 @@ export default function SubmissionPage() {
                     <div className={`rounded-2xl p-4 space-y-2 ${
                       stageNum >= 3
                         ? 'border border-emerald-300 bg-emerald-50/50'
+                        : stageNum === 2
+                        ? 'border-2 border-[#BF982E] bg-[#FAF8F5] shadow-xs ring-1 ring-[#BF982E]/30'
                         : 'border border-[#E7E0D6] bg-white opacity-80'
                     }`}>
                       <div className="flex items-center justify-between">
                         <span className={`text-[10px] font-mono font-bold uppercase ${
-                          stageNum >= 3 ? 'text-emerald-700' : 'text-[#78716C]'
+                          stageNum >= 3
+                            ? 'text-emerald-700'
+                            : stageNum === 2
+                            ? 'text-[#7B1123]'
+                            : 'text-[#78716C]'
                         }`}>
                           STAGE 02 // SCREENING
                         </span>
                         {stageNum >= 3 ? (
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        ) : stageNum === 2 ? (
+                          <Clock className="h-4 w-4 text-[#BF982E] animate-spin-slow" />
                         ) : (
                           <Clock className="h-4 w-4 text-[#78716C]" />
                         )}
                       </div>
                       <h5 className="font-heading text-sm font-bold text-[#1C1917]">
-                        Plagiarism & Similarity
+                        Plagiarism &amp; Similarity
                       </h5>
                       <p className="text-[11px] text-[#57534E]">
                         {stageNum >= 3
                           ? 'Similarity screening cleared within the 15% tolerance threshold.'
+                          : stageNum === 2
+                          ? 'Undergoing institutional plagiarism & similarity index screening.'
                           : 'Awaiting TPC plagiarism and similarity index verification.'}
                       </p>
                       <span className={`inline-block rounded px-2 py-0.5 text-[10px] font-mono font-bold ${
                         stageNum >= 3
                           ? 'bg-emerald-100 text-emerald-800'
+                          : stageNum === 2
+                          ? 'bg-[#BF982E]/20 text-[#7B1123]'
                           : 'bg-zinc-100 text-zinc-600'
                       }`}>
-                        {stageNum >= 3 ? 'CLEARED (<15%)' : 'QUEUED'}
+                        {stageNum >= 3 ? 'CLEARED (<15%)' : stageNum === 2 ? 'IN SCREENING' : 'QUEUED'}
                       </span>
                     </div>
 
