@@ -39,10 +39,10 @@ function DesktopParallaxHeroImage({ heroRef }: { heroRef: RefObject<HTMLElement 
 }
 
 const HIGHLIGHTS = [
-  { icon: Layers, label: '08 Multidisciplinary Tracks', sub: 'AI, IoT, Clean Energy & Mgmt' },
-  { icon: BookOpen, label: 'Double-Blind Peer Review', sub: 'Strict <15% plagiarism screening' },
-  { icon: Award, label: 'Proceedings & E-Certificates', sub: 'Official ISBN conference volume' },
-  { icon: IndianRupee, label: 'Early-Bird From ₹500', sub: 'Student, Scholar & Faculty tiers' },
+  { icon: Layers, label: '08 Multidisciplinary Tracks', sub: 'AI, IoT, Clean Energy & Mgmt', to: '/tracks' },
+  { icon: BookOpen, label: 'Double-Blind Peer Review', sub: 'Strict <15% plagiarism screening', to: '/submission' },
+  { icon: Award, label: 'Proceedings & E-Certificates', sub: 'Official ISBN conference volume', to: '/about' },
+  { icon: IndianRupee, label: 'Early-Bird From ₹500', sub: 'Student, Scholar & Faculty tiers', to: '/registration' },
 ];
 
 export default function HeroSection() {
@@ -200,55 +200,62 @@ export default function HeroSection() {
             </div>
           </motion.div>
 
-          {/* Right Column: Edge-to-Edge Campus Showcase + Integrated Frosted Countdown (5 cols) */}
+          {/* Right Column: Clean Campus Showcase + Blush Brochure Dock (5 cols) */}
           <motion.div
             initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6, ease: 'easeOut' }}
             className="flex w-full min-w-0 flex-col items-center justify-center lg:col-span-5"
           >
-            <div className="relative h-[360px] sm:h-[400px] lg:h-[415px] w-full overflow-hidden rounded-3xl border-2 border-[#BF982E]/55 bg-[#2A0710] shadow-[0_24px_60px_-14px_rgba(92,19,36,0.34)] group">
-              {enableParallax ? (
-                <DesktopParallaxHeroImage heroRef={heroRef} />
-              ) : (
-                <img
-                  src="/assets/nsit-building-real.jpg"
-                  alt="Netaji Subhas Institute of Technology Academic Building, Bihta, Patna"
-                  width={1200}
-                  height={800}
-                  decoding="async"
-                  fetchPriority="high"
-                  className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
-                />
-              )}
+            <div className="w-full overflow-hidden rounded-3xl border-2 border-[#BF982E]/55 bg-[#FDF6F6] shadow-[0_24px_60px_-14px_rgba(92,19,36,0.28)] group">
+              {/* Unobstructed Campus Photograph */}
+              <div className="relative h-52 sm:h-60 lg:h-[235px] w-full overflow-hidden bg-[#2A0710]">
+                {enableParallax ? (
+                  <DesktopParallaxHeroImage heroRef={heroRef} />
+                ) : (
+                  <img
+                    src="/assets/nsit-building-real.jpg"
+                    alt="Netaji Subhas Institute of Technology Academic Building, Bihta, Patna"
+                    width={1200}
+                    height={800}
+                    decoding="async"
+                    fetchPriority="high"
+                    className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                  />
+                )}
 
-              {/* Warm Maroon-Tinted Scrim */}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#4A0D1C]/85 via-[#4A0D1C]/20 to-black/25 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#4A0D1C]/45 via-transparent to-black/25 pointer-events-none" />
 
-              {/* Top Status Pills */}
-              <div className="absolute top-3.5 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                <span className="inline-flex items-center gap-1.5 bg-black/55 backdrop-blur-md text-white border border-white/15 px-3 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                  <span>NSIT CAMPUS &bull; BIHTA</span>
-                </span>
-                <span className="bg-[#5C1324]/85 backdrop-blur-md text-[#F3D993] border border-[#BF982E]/45 px-3 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider">
-                  NH-922 &bull; 9.2 ACRES
-                </span>
+                {/* Top Status Pills */}
+                <div className="absolute top-3.5 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                  <span className="inline-flex items-center gap-1.5 bg-black/55 backdrop-blur-md text-white border border-white/15 px-3 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                    <span>NSIT CAMPUS &bull; BIHTA</span>
+                  </span>
+                  <span className="bg-[#5C1324]/90 backdrop-blur-md text-[#F3D993] border border-[#BF982E]/45 px-3 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider">
+                    NH-922 &bull; 9.2 ACRES
+                  </span>
+                </div>
               </div>
 
-              {/* Bottom Integrated Venue Caption + Dark-Glass Countdown */}
-              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 space-y-3.5">
-                <div>
-                  <h3 className="font-heading text-lg sm:text-xl font-bold text-white leading-tight drop-shadow-sm">
-                    Netaji Subhas Institute of Technology
-                  </h3>
-                  <p className="text-xs text-white/80 mt-0.5">
-                    Official Host Institution &bull; Amhara, Bihta, Patna
-                  </p>
+              {/* Crisp Blush-Rose Institutional Dock (High-Contrast Dark Ink on Blush) */}
+              <div className="bg-gradient-to-b from-[#FDF5F5] to-[#FAF0F1] border-t border-[#BF982E]/45 px-4 py-3.5 sm:px-5 sm:py-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-heading text-base sm:text-lg font-extrabold text-[#1C1917] leading-snug">
+                      Netaji Subhas Institute of Technology
+                    </h3>
+                    <p className="text-xs text-[#57534E] mt-0.5">
+                      Official Host Institution &bull; Amhara, Bihta, Patna
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-[#7B1123]/10 border border-[#7B1123]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#7B1123]">
+                    PHYSICAL
+                  </span>
                 </div>
 
-                <div className="rounded-2xl bg-[#FDF4F5]/95 backdrop-blur-md border border-[#BF982E]/55 p-3 sm:p-3.5 shadow-lg">
-                  <div className="flex items-center justify-between gap-2 mb-2 border-b border-[#7B1123]/15 pb-1.5">
+                <div className="rounded-2xl bg-white/85 border border-[#E7D8DA] px-3 py-2.5 shadow-xs">
+                  <div className="flex items-center justify-between gap-2 mb-2 border-b border-[#7B1123]/10 pb-1.5">
                     <span className="font-mono text-[10px] uppercase tracking-wider text-[#7B1123] font-bold">
                       Inauguration Countdown
                     </span>
@@ -268,18 +275,25 @@ export default function HeroSection() {
           {HIGHLIGHTS.map((item) => {
             const Icon = item.icon;
             return (
-              <div
+              <button
                 key={item.label}
-                className="flex items-center gap-3 rounded-2xl border border-[#E7E0D6] bg-white/85 px-3.5 py-2.5 shadow-xs"
+                type="button"
+                onClick={() => {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  navigate(item.to);
+                }}
+                className="flex items-center gap-3 rounded-2xl border border-[#E7E0D6] bg-white/90 hover:border-[#BF982E]/70 hover:-translate-y-0.5 hover:shadow-md px-3.5 py-2.5 shadow-xs transition-all text-left cursor-pointer group"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7B1123]/8 border border-[#7B1123]/15 text-[#7B1123]">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7B1123]/8 border border-[#7B1123]/15 text-[#7B1123] group-hover:bg-[#7B1123] group-hover:text-white transition-colors">
                   <Icon className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#1C1917] truncate">{item.label}</div>
+                  <div className="text-xs font-bold text-[#1C1917] group-hover:text-[#7B1123] truncate transition-colors">
+                    {item.label}
+                  </div>
                   <div className="text-[11px] text-[#57534E] truncate">{item.sub}</div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
