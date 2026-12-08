@@ -551,7 +551,7 @@ export const ORGANISING_STRUCTURE = {
   },
   coConvenors: [
     { name: 'Dr. Rajan Kumar', designation: 'Co-Convenor', affiliation: 'NSIT', photo: '/assets/committee/rajan-kumar.png' },
-    { name: 'Dr. Gautam', designation: 'Co-Convenor', affiliation: 'NSIT', photo: '/assets/committee/gautam.png' },
+    { name: 'Mr. Gautam', designation: 'Co-Convenor', affiliation: 'NSIT', photo: '/assets/committee/gautam.png' },
     { name: 'Mr. Deepansh Yadav', designation: 'Co-Convenor', affiliation: 'NSIT', photo: '/assets/committee/deepansh-yadav.png' },
     { name: 'Md. Farrukh', designation: 'Co-Convenor', affiliation: 'NSIT', photo: '/assets/committee/farrukh.png' },
     { name: 'Mr. Nilanjan Manna', designation: 'Co-Convenor', affiliation: 'NSIT', photo: '/assets/committee/nilanjan-manna.png' },
@@ -696,7 +696,7 @@ export const COMMITTEE_CATEGORIES: CommitteeCategory[] = [
     title: 'Convenorship & Co-Convenors',
     status: 'Headed by Dr. Atif Hussain',
     description:
-      'Conference Convenor Dr. Atif Hussain (Assistant Professor, Civil Engineering) supported by Co-Convenors Dr. Rajan Kumar, Dr. Gautam, Mr. Deepansh Yadav, Md. Farrukh, and Mr. Nilanjan Manna.',
+      'Conference Convenor Dr. Atif Hussain (Assistant Professor, Civil Engineering) supported by Co-Convenors Dr. Rajan Kumar, Mr. Gautam, Mr. Deepansh Yadav, Md. Farrukh, and Mr. Nilanjan Manna.',
   },
   {
     title: 'Advisory Committee',
@@ -813,7 +813,7 @@ export const FACULTY_TASK_TEAMS: FacultyInCharge[] = [
   {
     taskCategory: 'Convenorship & Co-Convenors',
     taskTitle: 'Co-Convenor',
-    leadName: 'Dr. Gautam',
+    leadName: 'Mr. Gautam',
     leadDesignation: 'Co-Convenor, ETIMS 2027',
     leadDepartment: 'Faculty Secretariat',
     institution: 'Netaji Subhas Institute of Technology (NSIT)',
