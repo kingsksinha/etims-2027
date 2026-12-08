@@ -67,7 +67,7 @@ export default function HeroSection() {
   return (
     <section
       ref={heroRef}
-      className="relative overflow-hidden bg-[#FAF8F5] pt-6 pb-10 sm:pt-12 sm:pb-14 lg:pt-14 lg:pb-16 border-b border-[#E7E0D6]"
+      className="relative overflow-hidden bg-[#FAF8F5] pt-5 pb-8 sm:pt-7 sm:pb-10 lg:pt-8 lg:pb-10 border-b border-[#E7E0D6]"
     >
       {/* Subtle Architectural Maroon Accent Band behind Right Showcase on Desktop */}
       <div
@@ -95,7 +95,7 @@ export default function HeroSection() {
             className="flex w-full min-w-0 flex-col items-start lg:col-span-7"
           >
             {/* Single Institutional Eyebrow */}
-            <div className="mb-4 inline-flex items-center gap-2.5 rounded-full border border-[#7B1123]/25 bg-white px-3.5 py-1.5 shadow-xs">
+            <div className="mb-3 inline-flex items-center gap-2.5 rounded-full border border-[#7B1123]/25 bg-white px-3.5 py-1 shadow-xs">
               <span className="h-2 w-2 rounded-full bg-[#7B1123] shrink-0" />
               <span className="font-mono text-[11px] font-bold tracking-wider text-[#7B1123] uppercase">
                 1st National Conference &bull; ETIMS 2027
@@ -105,24 +105,24 @@ export default function HeroSection() {
             {/* Monumental Headline with Crisp Editorial Left Rule */}
             <div className="w-full min-w-0 border-l-4 border-[#7B1123] pl-4 sm:pl-5">
               <h1
-                className="font-heading font-black leading-[1.08] tracking-tight text-[#1C1917] break-words"
-                style={{ fontSize: 'clamp(2.1rem, 4.6vw, 3.65rem)' }}
+                className="font-heading font-black leading-[1.06] tracking-tight text-[#1C1917] break-words"
+                style={{ fontSize: 'clamp(2rem, 4.2vw, 3.35rem)' }}
               >
                 Emerging Technologies,{' '}
                 <span className="text-[#7B1123]">Innovation</span> and Multidisciplinary Studies
               </h1>
-              <p className="mt-3 text-xs sm:text-sm font-mono font-bold uppercase tracking-widest text-[#8C6D1F]">
+              <p className="mt-2 text-xs sm:text-sm font-mono font-bold uppercase tracking-widest text-[#8C6D1F]">
                 Engineering &bull; Applied Sciences &bull; Management &bull; Humanities
               </p>
             </div>
 
             {/* Lead Copy */}
-            <p className="mt-5 max-w-xl text-sm sm:text-base leading-relaxed text-[#57534E]">
+            <p className="mt-3.5 max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#57534E]">
               Hosted at <strong className="text-[#1C1917] font-semibold">{HOST_INSTITUTION.name}</strong>, Amhara, Bihta, Patna — bringing together researchers, faculty, industry practitioners, and scholars for two days of peer-reviewed paper presentations and keynotes.
             </p>
 
             {/* High-Contrast Maroon & Gold Key-Facts Ribbon */}
-            <div className="mt-6 w-full max-w-xl rounded-2xl bg-gradient-to-r from-[#5C1324] via-[#6D1023] to-[#7B1123] p-4 sm:px-5 sm:py-4 text-white border border-[#BF982E]/50 shadow-[0_14px_30px_-10px_rgba(92,19,36,0.45)]">
+            <div className="mt-4 w-full max-w-xl rounded-2xl bg-gradient-to-r from-[#5C1324] via-[#6D1023] to-[#7B1123] p-3.5 sm:px-5 sm:py-3.5 text-white border border-[#BF982E]/50 shadow-[0_14px_30px_-10px_rgba(92,19,36,0.45)]">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/12 border border-[#F3D993]/35 text-[#F3D993]">
@@ -161,7 +161,7 @@ export default function HeroSection() {
             </div>
 
             {/* Action CTAs */}
-            <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 w-full sm:w-auto">
+            <div className="mt-4 sm:mt-5 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => {
@@ -207,7 +207,7 @@ export default function HeroSection() {
             transition={{ duration: 0.6, ease: 'easeOut' }}
             className="flex w-full min-w-0 flex-col items-center justify-center lg:col-span-5"
           >
-            <div className="relative h-[380px] sm:h-[430px] lg:h-[465px] w-full overflow-hidden rounded-3xl border-2 border-[#BF982E]/55 bg-[#2A0710] shadow-[0_24px_60px_-14px_rgba(92,19,36,0.34)] group">
+            <div className="relative h-[360px] sm:h-[400px] lg:h-[415px] w-full overflow-hidden rounded-3xl border-2 border-[#BF982E]/55 bg-[#2A0710] shadow-[0_24px_60px_-14px_rgba(92,19,36,0.34)] group">
               {enableParallax ? (
                 <DesktopParallaxHeroImage heroRef={heroRef} />
               ) : (
@@ -264,13 +264,13 @@ export default function HeroSection() {
         </div>
 
         {/* Bottom Institutional Highlights Bar */}
-        <div className="mt-10 sm:mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-6 border-t border-[#E7E0D6]">
+        <div className="mt-6 sm:mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-5 border-t border-[#E7E0D6]">
           {HIGHLIGHTS.map((item) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.label}
-                className="flex items-center gap-3 rounded-2xl border border-[#E7E0D6] bg-white/85 px-4 py-3 shadow-xs"
+                className="flex items-center gap-3 rounded-2xl border border-[#E7E0D6] bg-white/85 px-3.5 py-2.5 shadow-xs"
               >
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7B1123]/8 border border-[#7B1123]/15 text-[#7B1123]">
                   <Icon className="h-4 w-4" />
