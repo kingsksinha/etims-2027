@@ -1,4 +1,20 @@
-import { sendConfirmationEmail, sendInquiryEmails, verifyAndConsumeRegistrationToken } from './otp.js';
+import {
+  sendConfirmationEmail,
+  sendInquiryEmails,
+  sendPrefillOtp,
+  verifyAndConsumeRegistrationToken,
+  verifyPrefillOtp,
+} from './otp.js';
+
+function maskEmailHint(rawEmail: unknown): string {
+  const email = String(rawEmail || '').trim().toLowerCase();
+  const at = email.indexOf('@');
+  if (at <= 0) return '';
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  const prefix = local.slice(0, Math.min(2, local.length));
+  return `${prefix}***@${domain}`;
+}
 
 const KV_DELEGATES_KEY = 'etims2027:delegates';
 const KV_SUBMISSIONS_KEY = 'etims2027:submissions';
@@ -321,7 +337,6 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
     }
 
     const delegateIdQuery = getQueryParam(req, 'delegateId').toUpperCase();
-    const wantPrefill = getQueryParam(req, 'prefill') === '1';
     if (!delegateIdQuery) {
       res.status(400).json({ success: false, message: 'delegateId query parameter is required.' });
       return;
@@ -339,14 +354,7 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
             delegateId: found.delegateId,
             utrVerified: Boolean(found.utrVerified),
             utrVerifiedAt: found.utrVerifiedAt,
-            ...(wantPrefill
-              ? {
-                  fullName: String(found.fullName || ''),
-                  email: String(found.email || ''),
-                  phone: String(found.phone || ''),
-                  institution: String(found.institution || ''),
-                }
-              : {}),
+            maskedEmail: maskEmailHint(found.email),
           }
         : null,
     });
@@ -629,6 +637,67 @@ export default async function handler(req: any, res: any) {
     } catch (err) {
       console.error('[api/contact?resource=verify error]', err);
       res.status(500).json({ success: false, found: false, message: 'Internal server error' });
+    }
+    return;
+  }
+
+  if (resource === 'delegate-prefill' && req.method === 'POST') {
+    const provider = hasCloudConfig();
+    if (!provider) {
+      res.status(503).json({ success: false, message: 'Cloud verification unavailable.' });
+      return;
+    }
+    try {
+      const body = req.body || {};
+      const action = String(body.action || '').trim();
+      const delegateId = String(body.delegateId || '').trim().toUpperCase();
+      if (!/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(delegateId)) {
+        res.status(400).json({ success: false, message: 'Valid Delegate Pass ID is required.' });
+        return;
+      }
+      const all = await listKvArray(KV_DELEGATES_KEY, 'etims_delegates');
+      const found = all.find(
+        (d: any) => String(d?.delegateId || '').trim().toUpperCase() === delegateId
+      );
+      if (!found || !found.email) {
+        res.status(404).json({ success: false, message: 'Delegate Pass ID not found.' });
+        return;
+      }
+
+      if (action === 'send_otp') {
+        const otpRes = await sendPrefillOtp(String(found.email), delegateId);
+        res.status(otpRes.status).json({
+          success: otpRes.ok,
+          maskedEmail: maskEmailHint(found.email),
+          ...(otpRes.demoMode ? { demoMode: true, demoOtp: otpRes.demoOtp } : {}),
+          ...(otpRes.message ? { message: otpRes.message } : {}),
+        });
+        return;
+      }
+
+      if (action === 'verify_otp') {
+        const verifyRes = await verifyPrefillOtp(String(found.email), delegateId, String(body.otp || ''));
+        if (!verifyRes.ok) {
+          res.status(verifyRes.status).json({ success: false, message: verifyRes.message });
+          return;
+        }
+        res.status(200).json({
+          success: true,
+          delegate: {
+            delegateId: String(found.delegateId),
+            fullName: String(found.fullName || ''),
+            email: String(found.email || ''),
+            phone: String(found.phone || ''),
+            institution: String(found.institution || ''),
+          },
+        });
+        return;
+      }
+
+      res.status(400).json({ success: false, message: 'Invalid action.' });
+    } catch (err) {
+      console.error('[api/contact?resource=delegate-prefill error]', err);
+      res.status(500).json({ success: false, message: 'Internal server error' });
     }
     return;
   }

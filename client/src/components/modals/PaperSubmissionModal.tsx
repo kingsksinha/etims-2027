@@ -65,7 +65,15 @@ export default function PaperSubmissionModal({
   const [submittedRecord, setSubmittedRecord] = useState<SubmittedPaperRecord | null>(null);
   const [copied, setCopied] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [lookupStatus, setLookupStatus] = useState<'idle' | 'loading' | 'found' | 'not_found'>('idle');
+  const [lookupStatus, setLookupStatus] = useState<
+    'idle' | 'loading' | 'verify_required' | 'found' | 'not_found'
+  >('idle');
+  const [maskedEmail, setMaskedEmail] = useState('');
+  const [prefillOtpSent, setPrefillOtpSent] = useState(false);
+  const [prefillOtpInput, setPrefillOtpInput] = useState('');
+  const [prefillOtpBusy, setPrefillOtpBusy] = useState(false);
+  const [prefillOtpError, setPrefillOtpError] = useState<string | null>(null);
+  const [prefillDemoOtp, setPrefillDemoOtp] = useState<string | null>(null);
 
   const [step, setStep] = useState<1 | 2>(1);
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
@@ -164,17 +172,18 @@ export default function PaperSubmissionModal({
       if (!cancelled) setLookupStatus('loading');
       try {
         const res = await guardedFetch(
-          `/api/contact?resource=registrations&delegateId=${encodeURIComponent(cleanId)}&prefill=1`
+          `/api/contact?resource=registrations&delegateId=${encodeURIComponent(cleanId)}`
         );
         const data = await res.json().catch(() => ({}));
         if (cancelled) return;
         const del = data?.delegate;
         if (res.ok && del) {
-          if (del.fullName) setAuthorName(String(del.fullName));
-          if (del.email) setEmail(String(del.email));
-          if (del.phone && del.phone !== 'Not Provided') setPhone(String(del.phone));
-          if (del.institution) setInstitution(String(del.institution));
-          setLookupStatus('found');
+          setMaskedEmail(String(del.maskedEmail || 'registered email'));
+          setPrefillOtpSent(false);
+          setPrefillOtpInput('');
+          setPrefillOtpError(null);
+          setPrefillDemoOtp(null);
+          setLookupStatus('verify_required');
         } else {
           setLookupStatus('not_found');
         }
@@ -188,6 +197,68 @@ export default function PaperSubmissionModal({
       window.clearTimeout(timer);
     };
   }, [isOpen, delegateId]);
+
+  const handleSendPrefillOtp = async () => {
+    const cleanId = delegateId.trim().toUpperCase();
+    if (!cleanId) return;
+    setPrefillOtpBusy(true);
+    setPrefillOtpError(null);
+    try {
+      const res = await guardedFetch('/api/contact?resource=delegate-prefill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send_otp', delegateId: cleanId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        setPrefillOtpError(data?.message || 'Unable to send OTP right now.');
+        return;
+      }
+      if (data.maskedEmail) setMaskedEmail(String(data.maskedEmail));
+      setPrefillDemoOtp(data?.demoMode && data?.demoOtp ? String(data.demoOtp) : null);
+      setPrefillOtpSent(true);
+    } catch {
+      setPrefillOtpError('Network error while sending OTP.');
+    } finally {
+      setPrefillOtpBusy(false);
+    }
+  };
+
+  const handleVerifyPrefillOtp = async () => {
+    const cleanId = delegateId.trim().toUpperCase();
+    const code = prefillOtpInput.trim();
+    if (!/^\d{6}$/.test(code)) {
+      setPrefillOtpError('Enter the 6-digit code sent to your email.');
+      return;
+    }
+    setPrefillOtpBusy(true);
+    setPrefillOtpError(null);
+    try {
+      const res = await guardedFetch('/api/contact?resource=delegate-prefill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify_otp', delegateId: cleanId, otp: code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success || !data?.delegate) {
+        setPrefillOtpError(data?.message || 'Invalid or expired code.');
+        return;
+      }
+      const del = data.delegate;
+      if (del.fullName) setAuthorName(String(del.fullName));
+      if (del.email) setEmail(String(del.email));
+      if (del.phone && del.phone !== 'Not Provided') setPhone(String(del.phone));
+      if (del.institution) setInstitution(String(del.institution));
+      setPrefillOtpSent(false);
+      setPrefillOtpInput('');
+      setPrefillDemoOtp(null);
+      setLookupStatus('found');
+    } catch {
+      setPrefillOtpError('Network error while verifying OTP.');
+    } finally {
+      setPrefillOtpBusy(false);
+    }
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -827,6 +898,8 @@ Official Website: https://etims2027.nsiterp.in
                     onChange={(e) => {
                       const next = e.target.value.toUpperCase();
                       setDelegateId(next);
+                      setPrefillOtpSent(false);
+                      setPrefillOtpError(null);
                       if (!/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(next.trim())) {
                         setLookupStatus('idle');
                       }
@@ -837,13 +910,66 @@ Official Website: https://etims2027.nsiterp.in
                   {lookupStatus === 'loading' && (
                     <p className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#57534E]">
                       <Loader2 className="h-3 w-3 animate-spin text-[#7B1123]" />
-                      <span>Looking up registered delegate details...</span>
+                      <span>Checking Delegate Pass ID...</span>
                     </p>
+                  )}
+                  {lookupStatus === 'verify_required' && (
+                    <div className="rounded-xl border border-[#BF982E]/40 bg-white p-2.5 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-mono text-[#1C1917]">
+                          Pass ID found (<strong className="text-[#7B1123]">{maskedEmail}</strong>)
+                        </span>
+                        {!prefillOtpSent && (
+                          <button
+                            type="button"
+                            disabled={prefillOtpBusy}
+                            onClick={() => void handleSendPrefillOtp()}
+                            className="rounded-lg bg-[#7B1123] hover:bg-[#5C1324] px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+                          >
+                            {prefillOtpBusy ? 'Sending OTP...' : 'Verify OTP to Auto-Fill'}
+                          </button>
+                        )}
+                      </div>
+                      {prefillOtpSent && (
+                        <div className="space-y-1.5">
+                          {prefillDemoOtp && (
+                            <p className="text-[10px] font-mono text-[#8C6D1F]">
+                              Demo OTP: <strong>{prefillDemoOtp}</strong>
+                            </p>
+                          )}
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              value={prefillOtpInput}
+                              onChange={(e) =>
+                                setPrefillOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))
+                              }
+                              placeholder="Enter 6-digit OTP"
+                              aria-label="6-digit OTP to unlock delegate details"
+                              className="w-36 rounded-lg border border-[#E7E0D6] bg-[#FAF8F5] px-2.5 py-1 font-mono text-xs font-bold tracking-widest text-[#1C1917] focus:border-[#7B1123] focus:bg-white focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              disabled={prefillOtpBusy || prefillOtpInput.length !== 6}
+                              onClick={() => void handleVerifyPrefillOtp()}
+                              className="rounded-lg bg-[#7B1123] hover:bg-[#5C1324] px-3 py-1 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+                            >
+                              {prefillOtpBusy ? 'Verifying...' : 'Unlock Details'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      {prefillOtpError && (
+                        <p className="text-[11px] font-mono text-red-700">{prefillOtpError}</p>
+                      )}
+                    </div>
                   )}
                   {lookupStatus === 'found' && (
                     <p className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-emerald-700">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Registered Delegate found — author details auto-filled.</span>
+                      <span>Verified — author details auto-filled.</span>
                     </p>
                   )}
                   {lookupStatus === 'not_found' && (

@@ -602,6 +602,93 @@ function escapeInquiryHtml(val: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
+export async function sendPrefillOtp(
+  emailRaw: string,
+  delegateId: string
+): Promise<{ ok: boolean; status: number; message?: string; demoMode?: boolean; demoOtp?: string }> {
+  const email = emailRaw.trim().toLowerCase();
+  const pepper = getOtpPepper();
+  const otpKey = `etims2027:prefill_otp:${delegateId.toUpperCase()}`;
+
+  const emailLimit = await checkRateLimit(`etims2027:ratelimit:prefill:email:${email}`, 5, 900);
+  if (!emailLimit.allowed) {
+    return {
+      ok: false,
+      status: 429,
+      message: 'Maximum OTP requests reached for this account. Try again in 15 minutes.',
+    };
+  }
+
+  const demoMode = isDemoMode();
+  const mailConfigured = hasMailProvider();
+  if (!demoMode && !mailConfigured && isProductionEnv()) {
+    return { ok: false, status: 503, message: 'Verification service unavailable. Contact secretariat.' };
+  }
+
+  const otp = String(crypto.randomInt(100000, 1000000));
+  const hash = hashOtp(otp, email, pepper);
+  await setOtpRecord(otpKey, { hash, sentAt: Date.now(), attempts: 0, verified: false }, 300);
+
+  if (demoMode) {
+    return { ok: true, status: 200, demoMode: true, demoOtp: otp };
+  }
+  if (!mailConfigured) {
+    console.info(`[DEV PREFILL OTP] ${delegateId} (${email}) -> ${otp}`);
+    return { ok: true, status: 200 };
+  }
+
+  const mailRes = await sendEmailViaProvider({
+    to: email,
+    subject: `ETIMS 2027 — Verify ${delegateId} Auto-Fill Code`,
+    html: buildOtpEmailHtml(otp, 'submission'),
+  });
+  if (!mailRes.ok) {
+    return { ok: false, status: 502, message: 'Unable to send verification email right now.' };
+  }
+  return { ok: true, status: 200 };
+}
+
+export async function verifyPrefillOtp(
+  emailRaw: string,
+  delegateId: string,
+  inputOtpRaw: string
+): Promise<{ ok: boolean; status: number; message?: string }> {
+  const email = emailRaw.trim().toLowerCase();
+  const inputOtp = inputOtpRaw.trim();
+  if (!/^\d{6}$/.test(inputOtp)) {
+    return { ok: false, status: 400, message: 'Enter a valid 6-digit code.' };
+  }
+
+  const pepper = getOtpPepper();
+  const otpKey = `etims2027:prefill_otp:${delegateId.toUpperCase()}`;
+  const stored = await getOtpRecord(otpKey);
+  if (!stored || !stored.record || typeof stored.record.hash !== 'string') {
+    return { ok: false, status: 400, message: 'Code expired. Request a new one.' };
+  }
+
+  const { record, remainingTtlSec } = stored;
+  const currentAttempts = Number(record.attempts || 0);
+  if (currentAttempts >= 5) {
+    await deleteOtpRecord(otpKey);
+    return { ok: false, status: 429, message: 'Too many failed attempts. Please request a new code.' };
+  }
+
+  const inputHash = hashOtp(inputOtp, email, pepper);
+  if (!safeCompareHex(inputHash, record.hash)) {
+    const nextAttempts = currentAttempts + 1;
+    if (nextAttempts >= 5) {
+      await deleteOtpRecord(otpKey);
+      return { ok: false, status: 429, message: 'Too many failed attempts. Please request a new code.' };
+    }
+    await setOtpRecord(otpKey, { ...record, attempts: nextAttempts }, remainingTtlSec);
+    const left = 5 - nextAttempts;
+    return { ok: false, status: 400, message: `Invalid code. ${left} attempt${left === 1 ? '' : 's'} remaining.` };
+  }
+
+  await deleteOtpRecord(otpKey);
+  return { ok: true, status: 200 };
+}
+
 export async function sendInquiryEmails(inquiry: {
   ticketId: string;
   name: string;
