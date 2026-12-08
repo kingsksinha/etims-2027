@@ -114,24 +114,6 @@ export default function PaperSubmissionModal({
     }
   }, [defaultTrackId]);
 
-  // Auto-fill from latest local delegate registration if available
-  useEffect(() => {
-    if (!isOpen || delegateId) return;
-    try {
-      const raw = JSON.parse(localStorage.getItem('etims_delegates') || '[]');
-      if (Array.isArray(raw) && raw[0]?.delegateId) {
-        const latest = raw[0];
-        setDelegateId(String(latest.delegateId || ''));
-        if (!authorName && latest.fullName) setAuthorName(String(latest.fullName));
-        if (!email && latest.email) setEmail(String(latest.email));
-        if (!phone && latest.phone && latest.phone !== 'Not Provided') setPhone(String(latest.phone));
-        if (!institution && latest.institution) setInstitution(String(latest.institution));
-      }
-    } catch {
-      // ignore
-    }
-  }, [isOpen, delegateId, authorName, email, phone, institution]);
-
   // OTP countdown & cooldown timers
   useEffect(() => {
     if (!isOpen || step !== 2) return;
@@ -150,25 +132,6 @@ export default function PaperSubmissionModal({
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      try {
-        const raw = JSON.parse(localStorage.getItem('etims_delegates') || '[]');
-        if (Array.isArray(raw)) {
-          const localMatch = raw.find(
-            (d: any) => String(d?.delegateId || '').trim().toUpperCase() === cleanId
-          );
-          if (localMatch && !cancelled) {
-            if (localMatch.fullName) setAuthorName(String(localMatch.fullName));
-            if (localMatch.email) setEmail(String(localMatch.email));
-            if (localMatch.phone && localMatch.phone !== 'Not Provided') setPhone(String(localMatch.phone));
-            if (localMatch.institution) setInstitution(String(localMatch.institution));
-            setLookupStatus('found');
-            return;
-          }
-        }
-      } catch {
-        // ignore localStorage errors
-      }
-
       if (!cancelled) setLookupStatus('loading');
       try {
         const res = await guardedFetch(
