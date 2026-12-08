@@ -23,7 +23,7 @@ const TimeBox = memo(function TimeBox({ value, label, variant }: TimeBoxProps) {
         className={`relative flex h-11 w-11 sm:h-13 sm:w-13 items-center justify-center rounded-xl backdrop-blur-md border shadow-xs ${
           isDark
             ? 'bg-white/12 border-[#BF982E]/50 text-white'
-            : 'bg-white/90 border-[#BF982E]/40 text-[#7B1123]'
+            : 'bg-gradient-to-b from-white to-[#FDF2F4] border-[#7B1123]/25 text-[#7B1123]'
         }`}
       >
         <span

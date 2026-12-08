@@ -222,8 +222,8 @@ export default function HeroSection() {
                 />
               )}
 
-              {/* Rich Crimson-to-Dark Scrim for High Readability */}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#24060E] via-[#24060E]/45 to-black/35 pointer-events-none" />
+              {/* Warm Maroon-Tinted Scrim */}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#4A0D1C]/85 via-[#4A0D1C]/20 to-black/25 pointer-events-none" />
 
               {/* Top Status Pills */}
               <div className="absolute top-3.5 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
@@ -247,16 +247,16 @@ export default function HeroSection() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-black/45 backdrop-blur-md border border-[#BF982E]/40 p-3 sm:p-3.5">
-                  <div className="flex items-center justify-between gap-2 mb-2 border-b border-white/15 pb-1.5">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#F3D993] font-bold">
+                <div className="rounded-2xl bg-[#FDF4F5]/95 backdrop-blur-md border border-[#BF982E]/55 p-3 sm:p-3.5 shadow-lg">
+                  <div className="flex items-center justify-between gap-2 mb-2 border-b border-[#7B1123]/15 pb-1.5">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#7B1123] font-bold">
                       Inauguration Countdown
                     </span>
-                    <span className="font-mono text-[10px] text-white/80 font-semibold">
+                    <span className="font-mono text-[10px] text-[#8C6D1F] font-bold">
                       23 July 2027
                     </span>
                   </div>
-                  <CountdownTimer targetDate={CONFERENCE.countdownTarget} variant="dark" />
+                  <CountdownTimer targetDate={CONFERENCE.countdownTarget} variant="light" />
                 </div>
               </div>
             </div>
