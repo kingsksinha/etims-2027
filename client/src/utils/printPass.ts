@@ -199,7 +199,13 @@ export function printDelegatePass(record: {
     refLabel: 'Delegate Pass ID',
     refId: record.delegateId,
     qrPayload: `${typeof window !== 'undefined' ? window.location.origin : 'https://etims--2027.vercel.app'}/verify?id=${encodeURIComponent(record.delegateId)}`,
-    status: record.utrVerified ? 'UTR VERIFIED • CONFIRMED DELEGATE PASS' : 'PROVISIONAL SEAT CONFIRMED',
+    status: record.utrVerified
+      ? record.paymentMode?.toLowerCase().includes('desk')
+        ? 'DESK PAID & VERIFIED • CONFIRMED DELEGATE PASS'
+        : 'UTR VERIFIED • CONFIRMED DELEGATE PASS'
+      : record.paymentMode?.toLowerCase().includes('desk')
+      ? 'PROVISIONAL SEAT • PAY AT NSIT REGISTRATION DESK'
+      : 'PROVISIONAL SEAT CONFIRMED',
     rows: [
       ['Delegate Name', record.fullName],
       ['Institution / Org', record.institution],
@@ -243,6 +249,8 @@ export function printFeeReceipt(record: {
     qrPayload: `${typeof window !== 'undefined' ? window.location.origin : 'https://etims--2027.vercel.app'}/verify?id=${encodeURIComponent(record.delegateId)}`,
     status: record.utrVerified
       ? `PAYMENT VERIFIED${record.utrVerifiedAt ? ` (${record.utrVerifiedAt})` : ''}`
+      : record.paymentMode?.toLowerCase().includes('desk')
+      ? 'DESK PAYMENT PENDING (PAY AT REGISTRATION DESK)'
       : 'PENDING FINANCE UTR VERIFICATION',
     rows: [
       ['Received From', record.fullName],

@@ -481,12 +481,20 @@ export default function RegistrationPage() {
                         {pass.utrVerified ? (
                           <>
                             <CheckCircle2 className="h-2.5 w-2.5" />
-                            <span>UTR Verified</span>
+                            <span>
+                              {pass.paymentMode?.toLowerCase().includes('desk')
+                                ? 'Desk Paid & Verified'
+                                : 'UTR Verified'}
+                            </span>
                           </>
                         ) : (
                           <>
                             <Clock className="h-2.5 w-2.5" />
-                            <span>Pending Check</span>
+                            <span>
+                              {pass.paymentMode?.toLowerCase().includes('desk')
+                                ? 'Desk Payment Pending'
+                                : 'Pending Check'}
+                            </span>
                           </>
                         )}
                       </span>
@@ -646,12 +654,20 @@ export default function RegistrationPage() {
                     {lookupResult.utrVerified ? (
                       <>
                         <CheckCircle2 className="h-3 w-3" />
-                        <span>UTR Verified</span>
+                        <span>
+                          {lookupResult.paymentMode?.toLowerCase().includes('desk')
+                            ? 'Desk Paid & Verified'
+                            : 'UTR Verified'}
+                        </span>
                       </>
                     ) : (
                       <>
                         <Clock className="h-3 w-3" />
-                        <span>Pending Finance Verification</span>
+                        <span>
+                          {lookupResult.paymentMode?.toLowerCase().includes('desk')
+                            ? 'Desk Payment Pending'
+                            : 'Pending Finance Verification'}
+                        </span>
                       </>
                     )}
                   </span>
