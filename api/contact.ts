@@ -226,6 +226,21 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       return;
     }
 
+    if (utrRaw && provider) {
+      const existingDelegates = await listKvArray(KV_DELEGATES_KEY, 'etims_delegates');
+      const dup = existingDelegates.find(
+        (d: any) => String(d?.utrNumber || '').trim().toUpperCase() === utrRaw
+      );
+      if (dup) {
+        res.status(409).json({
+          success: false,
+          code: 'DUPLICATE_UTR',
+          message: `UTR ${utrRaw} is already registered with another delegate (${dup.delegateId || 'existing pass'}). If someone misused your UTR, please contact the Conference Secretariat.`,
+        });
+        return;
+      }
+    }
+
     const verifiedEmail = String(body.verifiedEmail || '').trim().toLowerCase();
     const emailVerificationToken = String(body.emailVerificationToken || '').trim();
     if (!verifiedEmail || !emailVerificationToken || email.toLowerCase() !== verifiedEmail) {
@@ -324,6 +339,7 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       presentationType: String(body.presentationType || ''),
       paymentMode: String(body.paymentMode || ''),
       utrNumber: utrRaw,
+      payerName: body.payerName ? String(body.payerName).trim().slice(0, 120) : undefined,
       hasPaymentProof: Boolean(proofBase64),
       paymentProofName: proofBase64 ? proofName || 'payment-proof' : undefined,
       hasPhoto: Boolean(photoDataUrl),

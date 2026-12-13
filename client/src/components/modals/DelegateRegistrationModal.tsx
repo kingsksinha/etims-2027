@@ -129,6 +129,7 @@ export default function DelegateRegistrationModal({
 
   // Step 3 Payment & Submission state
   const [paymentMode, setPaymentMode] = useState<'upi' | 'neft' | 'desk'>('upi');
+  const [payerName, setPayerName] = useState('');
   const [utrNumber, setUtrNumber] = useState('');
   const [paymentProof, setPaymentProof] = useState<{
     name: string;
@@ -220,7 +221,7 @@ export default function DelegateRegistrationModal({
   const upiUri = `upi://pay?pa=${encodeURIComponent(ETIMS_UPI_ID)}&pn=${encodeURIComponent(
     'ETIMS 2027 NSIT Bihta'
   )}&am=${encodeURIComponent(numericFee)}&cu=INR&tn=${encodeURIComponent(
-    `ETIMS2027 ${selectedCat.badge}`
+    `ETIMS2027 - ${(fullName.trim() || selectedCat.badge).slice(0, 32)}`
   )}`;
   const upiQr = useMemo(() => buildUpiQrModules(upiUri), [upiUri]);
 
@@ -466,6 +467,14 @@ export default function DelegateRegistrationModal({
     e.preventDefault();
     setValidationError(null);
 
+    const cleanPayer = payerName.trim();
+    if ((paymentMode === 'upi' || paymentMode === 'neft') && cleanPayer.length < 2) {
+      setValidationError(
+        'Please enter the Payer Account Holder Name or UPI ID used for this transaction (for bank statement verification).'
+      );
+      return;
+    }
+
     const cleanUtr = utrNumber.trim().toUpperCase();
     if ((paymentMode === 'upi' || paymentMode === 'neft') && !/^[A-Z0-9]{12}$/.test(cleanUtr)) {
       setValidationError(
@@ -521,6 +530,7 @@ export default function DelegateRegistrationModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...newRecord,
+          payerName: paymentMode === 'desk' ? undefined : cleanPayer,
           photoDataUrl,
           emailVerificationToken: verificationToken,
           verifiedEmail: verifiedEmail || email.trim().toLowerCase(),
@@ -634,6 +644,7 @@ export default function DelegateRegistrationModal({
     setEmail('');
     setPhone('');
     setInstitution('');
+    setPayerName('');
     setUtrNumber('');
     setPaymentProof(null);
     setTermsAgreed(false);
@@ -1309,6 +1320,28 @@ export default function DelegateRegistrationModal({
                           </div>
                         </div>
                       )}
+
+                      <div className="pt-2 border-t border-[#E7E0D6]">
+                        <label className="block text-[11px] font-mono font-bold text-[#1C1917] mb-1">
+                          Payer Account Name / UPI ID <span className="text-[#7B1123]">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          maxLength={120}
+                          value={payerName}
+                          onChange={(e) => setPayerName(e.target.value)}
+                          placeholder={
+                            paymentMode === 'upi'
+                              ? 'e.g. Rahul Kumar or rahul@okaxis'
+                              : 'Account holder name on bank transfer'
+                          }
+                          className="w-full rounded-xl border border-[#E7E0D6] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:outline-none"
+                        />
+                        <p className="mt-1 text-[10px] text-[#78716C]">
+                          Used by NSIT Finance to match your UTR against the bank statement.
+                        </p>
+                      </div>
 
                       <div className="pt-2 border-t border-[#E7E0D6]">
                         <div className="flex items-center justify-between mb-1">
