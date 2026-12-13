@@ -45,7 +45,9 @@ export default function RegistrationPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('Faculty');
   const [recentPasses, setRecentPasses] = useState<SavedDelegatePass[]>([]);
 
+  const [lookupMode, setLookupMode] = useState<'id' | 'email'>('id');
   const [lookupId, setLookupId] = useState('');
+  const [lookupEmail, setLookupEmail] = useState('');
   const [lookupOtp, setLookupOtp] = useState('');
   const [lookupMaskedEmail, setLookupMaskedEmail] = useState('');
   const [lookupStep, setLookupStep] = useState<'idle' | 'otp_sent' | 'verified'>('idle');
@@ -56,8 +58,13 @@ export default function RegistrationPage() {
   const handleSendLookupOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanedId = lookupId.trim().toUpperCase();
-    if (!/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(cleanedId)) {
+    const cleanedEmail = lookupEmail.trim().toLowerCase();
+    if (lookupMode === 'id' && !/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(cleanedId)) {
       setLookupError('Enter a valid Delegate Pass ID (e.g., ETIMS27-FAC-1234).');
+      return;
+    }
+    if (lookupMode === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanedEmail)) {
+      setLookupError('Enter a valid registered email address.');
       return;
     }
     setLookupLoading(true);
@@ -66,11 +73,17 @@ export default function RegistrationPage() {
       const res = await guardedFetch('/api/contact?resource=delegate-prefill', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'send_otp', delegateId: cleanedId, purpose: 'lookup' }),
+        body: JSON.stringify({
+          action: 'send_otp',
+          ...(lookupMode === 'id' ? { delegateId: cleanedId } : { email: cleanedEmail }),
+          purpose: 'lookup',
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
-        setLookupError(data.message || 'Delegate Pass ID not found.');
+        setLookupError(
+          data.message || (lookupMode === 'id' ? 'Delegate Pass ID not found.' : 'Email not found.')
+        );
         return;
       }
       setLookupMaskedEmail(data.maskedEmail || 'your registered email');
@@ -88,6 +101,7 @@ export default function RegistrationPage() {
   const handleVerifyLookupOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanedId = lookupId.trim().toUpperCase();
+    const cleanedEmail = lookupEmail.trim().toLowerCase();
     if (!/^\d{6}$/.test(lookupOtp.trim())) {
       setLookupError('Enter the 6-digit OTP sent to your registered email.');
       return;
@@ -98,7 +112,11 @@ export default function RegistrationPage() {
       const res = await guardedFetch('/api/contact?resource=delegate-prefill', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'verify_otp', delegateId: cleanedId, otp: lookupOtp.trim() }),
+        body: JSON.stringify({
+          action: 'verify_otp',
+          ...(lookupMode === 'id' ? { delegateId: cleanedId } : { email: cleanedEmail }),
+          otp: lookupOtp.trim(),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success || !data.delegate) {
@@ -588,23 +606,66 @@ export default function RegistrationPage() {
           </div>
 
           {lookupStep === 'idle' && (
-            <form onSubmit={handleSendLookupOtp} className="flex flex-col sm:flex-row gap-2.5">
-              <input
-                type="text"
-                value={lookupId}
-                onChange={(e) => setLookupId(e.target.value.toUpperCase())}
-                placeholder="Enter Delegate Pass ID (e.g., ETIMS27-FAC-1234)"
-                className="flex-1 rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-4 py-2.5 font-mono text-xs sm:text-sm text-[#1C1917] focus:border-[#7B1123] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={lookupLoading}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] disabled:opacity-60 px-5 py-2.5 text-xs font-bold text-white transition-all cursor-pointer shrink-0"
-              >
-                {lookupLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                <span>Send Email OTP</span>
-              </button>
-            </form>
+            <div className="space-y-2.5">
+              <div className="inline-flex rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] p-1 gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLookupMode('id');
+                    setLookupError('');
+                  }}
+                  className={`rounded-lg px-3 py-1 text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+                    lookupMode === 'id'
+                      ? 'bg-[#7B1123] text-white'
+                      : 'text-[#57534E] hover:text-[#1C1917]'
+                  }`}
+                >
+                  By Pass ID
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLookupMode('email');
+                    setLookupError('');
+                  }}
+                  className={`rounded-lg px-3 py-1 text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+                    lookupMode === 'email'
+                      ? 'bg-[#7B1123] text-white'
+                      : 'text-[#57534E] hover:text-[#1C1917]'
+                  }`}
+                >
+                  Forgot Pass ID? (By Email)
+                </button>
+              </div>
+
+              <form onSubmit={handleSendLookupOtp} className="flex flex-col sm:flex-row gap-2.5">
+                {lookupMode === 'id' ? (
+                  <input
+                    type="text"
+                    value={lookupId}
+                    onChange={(e) => setLookupId(e.target.value.toUpperCase())}
+                    placeholder="Enter Delegate Pass ID (e.g., ETIMS27-FAC-1234)"
+                    className="flex-1 rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-4 py-2.5 font-mono text-xs sm:text-sm text-[#1C1917] focus:border-[#7B1123] focus:outline-none"
+                  />
+                ) : (
+                  <input
+                    type="email"
+                    value={lookupEmail}
+                    onChange={(e) => setLookupEmail(e.target.value)}
+                    placeholder="Enter your registered email address"
+                    className="flex-1 rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-4 py-2.5 text-xs sm:text-sm text-[#1C1917] focus:border-[#7B1123] focus:outline-none"
+                  />
+                )}
+                <button
+                  type="submit"
+                  disabled={lookupLoading}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] disabled:opacity-60 px-5 py-2.5 text-xs font-bold text-white transition-all cursor-pointer shrink-0"
+                >
+                  {lookupLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                  <span>Send Email OTP</span>
+                </button>
+              </form>
+            </div>
           )}
 
           {lookupStep === 'otp_sent' && (

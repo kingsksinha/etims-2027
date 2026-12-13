@@ -720,22 +720,32 @@ export default async function handler(req: any, res: any) {
       const body = req.body || {};
       const action = String(body.action || '').trim();
       const delegateId = String(body.delegateId || '').trim().toUpperCase();
-      if (!/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(delegateId)) {
-        res.status(400).json({ success: false, message: 'Valid Delegate Pass ID is required.' });
-        return;
-      }
-      const all = await listKvArray(KV_DELEGATES_KEY, 'etims_delegates');
-      const found = all.find(
-        (d: any) => String(d?.delegateId || '').trim().toUpperCase() === delegateId
-      );
-      if (!found || !found.email) {
-        res.status(404).json({ success: false, message: 'Delegate Pass ID not found.' });
+      const emailQuery = String(body.email || '').trim().toLowerCase();
+
+      const hasValidId = /^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(delegateId);
+      const hasValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailQuery);
+      if (!hasValidId && !hasValidEmail) {
+        res.status(400).json({ success: false, message: 'Valid Delegate Pass ID or registered email is required.' });
         return;
       }
 
+      const all = await listKvArray(KV_DELEGATES_KEY, 'etims_delegates');
+      const found = hasValidId
+        ? all.find((d: any) => String(d?.delegateId || '').trim().toUpperCase() === delegateId)
+        : all.find((d: any) => String(d?.email || '').trim().toLowerCase() === emailQuery);
+      if (!found || !found.email) {
+        res.status(404).json({
+          success: false,
+          message: hasValidId ? 'Delegate Pass ID not found.' : 'No registration found for this email address.',
+        });
+        return;
+      }
+
+      const otpScopeKey = hasValidId ? delegateId : `EMAIL:${emailQuery}`;
+
       if (action === 'send_otp') {
         const purpose = body.purpose === 'lookup' ? 'lookup' : 'submission';
-        const otpRes = await sendPrefillOtp(String(found.email), delegateId, purpose);
+        const otpRes = await sendPrefillOtp(String(found.email), otpScopeKey, purpose);
         res.status(otpRes.status).json({
           success: otpRes.ok,
           maskedEmail: maskEmailHint(found.email),
@@ -746,7 +756,7 @@ export default async function handler(req: any, res: any) {
       }
 
       if (action === 'verify_otp') {
-        const verifyRes = await verifyPrefillOtp(String(found.email), delegateId, String(body.otp || ''));
+        const verifyRes = await verifyPrefillOtp(String(found.email), otpScopeKey, String(body.otp || ''));
         if (!verifyRes.ok) {
           res.status(verifyRes.status).json({ success: false, message: verifyRes.message });
           return;

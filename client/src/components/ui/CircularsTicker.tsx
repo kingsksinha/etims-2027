@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
@@ -12,6 +12,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import Container from '../common/Container';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 interface ConferenceCircular {
   id: string;
@@ -79,11 +80,34 @@ const OFFICIAL_CIRCULARS: ConferenceCircular[] = [
 ];
 
 export default function CircularsTicker() {
+  const { isEarlyFeeActive, terms } = useSiteConfig();
   const sectionRef = useRef<HTMLElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+
+  const circulars = useMemo(
+    () =>
+      OFFICIAL_CIRCULARS.map((item) => {
+        if (item.id !== 'CIRC-2027-03') return item;
+        return isEarlyFeeActive
+          ? {
+              ...item,
+              date: terms.earlyDeadline,
+              title: `Early-Bird Delegate Registration Open Until ${terms.earlyDeadline} (₹500 – ₹3,500)`,
+              summary:
+                'Discounted early-bird tariffs are active for UG Students, Research Scholars, Faculty, Industry Delegates, and Non-Presenting Attendees.',
+            }
+          : {
+              ...item,
+              date: terms.finalDeadline,
+              title: `Regular Delegate Registration Open Until ${terms.finalDeadline}`,
+              summary: `Regular registration tariffs are currently active for all delegate categories until ${terms.finalDeadline}.`,
+            };
+      }),
+    [isEarlyFeeActive, terms.earlyDeadline, terms.finalDeadline]
+  );
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -103,10 +127,10 @@ export default function CircularsTicker() {
   useEffect(() => {
     if (!isVisible || paused || modalOpen) return;
     const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % OFFICIAL_CIRCULARS.length);
+      setActiveIndex((prev) => (prev + 1) % circulars.length);
     }, 4500);
     return () => window.clearInterval(timer);
-  }, [isVisible, paused, modalOpen]);
+  }, [isVisible, paused, modalOpen, circulars.length]);
 
   useEffect(() => {
     if (!modalOpen) return;
@@ -122,14 +146,14 @@ export default function CircularsTicker() {
     };
   }, [modalOpen]);
 
-  const current = OFFICIAL_CIRCULARS[activeIndex];
+  const current = circulars[activeIndex];
 
   const handlePrev = () => {
-    setActiveIndex((prev) => (prev - 1 + OFFICIAL_CIRCULARS.length) % OFFICIAL_CIRCULARS.length);
+    setActiveIndex((prev) => (prev - 1 + circulars.length) % circulars.length);
   };
 
   const handleNext = () => {
-    setActiveIndex((prev) => (prev + 1) % OFFICIAL_CIRCULARS.length);
+    setActiveIndex((prev) => (prev + 1) % circulars.length);
   };
 
   return (
@@ -176,7 +200,7 @@ export default function CircularsTicker() {
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
                 <span className="text-[10px] font-mono text-[#78716C] px-1">
-                  {activeIndex + 1}/{OFFICIAL_CIRCULARS.length}
+                  {activeIndex + 1}/{circulars.length}
                 </span>
                 <button
                   type="button"
@@ -245,7 +269,7 @@ export default function CircularsTicker() {
 
               {/* Body */}
               <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3.5 bg-[#FAF8F5]">
-                {OFFICIAL_CIRCULARS.map((item) => (
+                {circulars.map((item) => (
                   <div
                     key={item.id}
                     className="rounded-2xl border border-[#E7E0D6] bg-white p-4 shadow-2xs space-y-2"
