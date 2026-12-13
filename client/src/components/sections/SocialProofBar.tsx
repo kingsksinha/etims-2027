@@ -27,7 +27,7 @@ function useCountUp(target: number, durationMs = 700, disabled = false): number 
 export default function SocialProofBar() {
   const reduced = useReducedMotion();
   const { isEarlyFeeActive, terms } = useSiteConfig();
-  const [counts, setCounts] = useState({ delegates: 0, submissions: 0 });
+  const [counts, setCounts] = useState<{ delegates: number; submissions: number } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -50,16 +50,15 @@ export default function SocialProofBar() {
   const [nowMs] = useState(() => Date.now());
   const daysLeft = useMemo(() => {
     const rawDeadline = isEarlyFeeActive ? terms.earlyDeadline : terms.finalDeadline;
-    const iso =
-      parseDeadlineToIsoDate(rawDeadline) || (isEarlyFeeActive ? '2027-06-20' : '2027-07-10');
+    const iso = parseDeadlineToIsoDate(rawDeadline) || (isEarlyFeeActive ? '2027-06-20' : '2027-07-10');
     return Math.max(
       0,
-      Math.ceil((new Date(`${iso}T23:59:59+05:30`).getTime() - nowMs) / (1000 * 60 * 60 * 24))
+      Math.ceil((new Date(`${iso}T23:59:59+05:30`).getTime() - nowMs) / (1000 * 60 * 60 * 24)),
     );
   }, [isEarlyFeeActive, terms.earlyDeadline, terms.finalDeadline, nowMs]);
 
-  const animDelegates = useCountUp(counts.delegates, 700, Boolean(reduced));
-  const animSubmissions = useCountUp(counts.submissions, 700, Boolean(reduced));
+  const animDelegates = useCountUp(counts?.delegates ?? 0, 700, Boolean(reduced));
+  const animSubmissions = useCountUp(counts?.submissions ?? 0, 700, Boolean(reduced));
   const animDays = useCountUp(daysLeft, 700, Boolean(reduced));
 
   return (
@@ -68,22 +67,30 @@ export default function SocialProofBar() {
       <div className="bg-[#5C1324] text-white py-3 px-4">
         <Container>
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium">
-            <span className="inline-flex items-center gap-2">
-              <GraduationCap className="h-4 w-4 text-[#F3D993]" />
-              <span>
-                <strong className="font-mono font-black text-[#F3D993] tabular-nums">{animDelegates}</strong>{' '}
-                Registered Delegates
-              </span>
-            </span>
-            <span className="hidden sm:inline text-white/30">&bull;</span>
-            <span className="inline-flex items-center gap-2">
-              <FileText className="h-4 w-4 text-[#F3D993]" />
-              <span>
-                <strong className="font-mono font-black text-[#F3D993] tabular-nums">{animSubmissions}</strong>{' '}
-                Papers Submitted
-              </span>
-            </span>
-            <span className="hidden sm:inline text-white/30">&bull;</span>
+            {counts && (
+              <>
+                <span className="inline-flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4 text-[#F3D993]" />
+                  <span>
+                    <strong className="font-mono font-black text-[#F3D993] tabular-nums">
+                      {animDelegates}
+                    </strong>{' '}
+                    Registered Delegates
+                  </span>
+                </span>
+                <span className="hidden sm:inline text-white/30">&bull;</span>
+                <span className="inline-flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-[#F3D993]" />
+                  <span>
+                    <strong className="font-mono font-black text-[#F3D993] tabular-nums">
+                      {animSubmissions}
+                    </strong>{' '}
+                    Papers Submitted
+                  </span>
+                </span>
+                <span className="hidden sm:inline text-white/30">&bull;</span>
+              </>
+            )}
             <span className="inline-flex items-center gap-2">
               <Hourglass className="h-4 w-4 text-[#F3D993]" />
               <span>
