@@ -224,6 +224,23 @@ export function printDelegatePass(record: {
   openOrDownloadPass(html, `${record.delegateId}_Delegate_Pass.html`);
 }
 
+export function amountWords(value:string):string {
+  const text=String(value||'').replace(/₹|INR|Rs\.?|[\s,]/gi,'');
+  if(!/^\d{1,9}(\.\d{1,2})?$/.test(text))return 'Amount unavailable';
+  const small='Zero One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' ');
+  const tens='- - Twenty Thirty Forty Fifty Sixty Seventy Eighty Ninety'.split(' ');
+  function say(n:number):string {
+    if(n<20)return small[n];
+    for(const [unit,name] of [[10000000,'Crore'],[100000,'Lakh'],[1000,'Thousand'],[100,'Hundred']] as const){
+      if(n>=unit)return say(Math.floor(n/unit))+' '+name+(n%unit?' '+say(n%unit):'');
+    }
+    return tens[Math.floor(n/10)]+(n%10?' '+small[n%10]:'');
+  }
+  const cents=Math.round(Number(text)*100);
+  return say(Math.floor(cents/100))+' Rupees'+(cents%100?' and '+say(cents%100)+' Paise':'')+' Only';
+}
+
+
 export function printFeeReceipt(record: {
   delegateId: string;
   fullName: string;
@@ -240,12 +257,15 @@ export function printFeeReceipt(record: {
   utrVerifiedAt?: string;
   registeredAt: string;
 }): void {
+  const paid = Boolean(record.utrVerified);
+  const desk = /desk|cash/i.test(record.paymentMode||'');
   const receiptNo = `RCPT-${record.delegateId.replace(/^ETIMS27-/, '')}`;
   const html = renderPassDocument({
-    title: 'Official Registration Fee Receipt',
-    badge: record.utrVerified ? 'PAYMENT VERIFIED' : 'PROVISIONAL RECEIPT',
-    refLabel: 'Receipt / Delegate ID',
-    refId: `${receiptNo} • ${record.delegateId}`,
+    title: paid ? (desk ? 'Official Cash Payment Receipt' : 'Official Registration Fee Receipt')
+      : desk ? 'Registration Acknowledgement' : 'Provisional Payment Acknowledgement',
+    badge: record.utrVerified ? 'PAYMENT VERIFIED' : 'PAYMENT NOT VERIFIED',
+    refLabel: paid ? 'Receipt / Delegate ID' : 'Delegate ID',
+    refId: paid ? `${receiptNo} • ${record.delegateId}` : record.delegateId,
     qrPayload: `${typeof window !== 'undefined' ? window.location.origin : 'https://etims--2027.vercel.app'}/verify?id=${encodeURIComponent(record.delegateId)}`,
     status: record.utrVerified
       ? `PAYMENT VERIFIED${record.utrVerifiedAt ? ` (${record.utrVerifiedAt})` : ''}`
@@ -253,19 +273,20 @@ export function printFeeReceipt(record: {
       ? 'DESK PAYMENT PENDING (PAY AT REGISTRATION DESK)'
       : 'PENDING FINANCE UTR VERIFICATION',
     rows: [
-      ['Received From', record.fullName],
+      [paid ? 'Received From' : 'Delegate', record.fullName],
       ['Institution / Affiliation', record.institution || 'Not Provided'],
       ['Delegate Category', record.badge ? `${record.category} (${record.badge})` : record.category],
-      ['Amount Paid (INR)', record.feeAmount],
+      [paid ? 'Amount Paid (INR)' : 'Registration Fee (INR)', record.feeAmount],
+      ['Amount in words', amountWords(record.feeAmount)],
       ['Payment Mode', record.paymentMode || 'Online / Conference Desk'],
       ...(record.utrNumber ? [['UTR / Transaction Reference', record.utrNumber] as [string, string]] : []),
       ['Verification Status', record.utrVerified ? 'Verified by ETIMS Finance Desk' : 'Pending Verification (24–48 hrs)'],
       ['Participation Role', record.presentationType || 'Conference Delegate'],
       ['Registered Email', record.email],
-      ['Receipt Date', record.registeredAt],
+      [paid?'Verification Date (IST)':'Registration Date (IST)',paid?(record.utrVerifiedAt||'Date unavailable'):record.registeredAt],
     ],
-    footerNote:
+    footerNote: !paid ? 'This acknowledgement does not confirm payment and is not valid for reimbursement.' :
       'This computer-generated receipt is issued by the ETIMS 2027 Conference Secretariat, Netaji Subhas Institute of Technology (NSIT), Amhara, Bihta, Patna for institutional reimbursement and record purposes.',
   });
-  openOrDownloadPass(html, `${record.delegateId}_Fee_Receipt.html`);
+  openOrDownloadPass(html, `${record.delegateId}_${paid?"Fee_Receipt":"Acknowledgement"}.html`);
 }

@@ -9,6 +9,10 @@ import { printDelegatePass, printFeeReceipt } from '../utils/printPass';
 import { guardedFetch } from '../utils/apiGuard';
 
 interface SavedDelegatePass {
+  rejectionReason?:string;
+  paymentVersion?:number;
+  correctionRequested?:boolean;
+  proofChanged?:boolean;
   delegateId: string;
   fullName: string;
   email?: string;
@@ -24,6 +28,38 @@ interface SavedDelegatePass {
   utrVerifiedAt?: string;
   registeredAt: string;
 }
+
+function ProofCorrection({pass,token,onSaved}:{pass:SavedDelegatePass;token:string;onSaved:(utr:string)=>void}){
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  return <form className="mt-3 grid gap-2 rounded-xl bg-amber-50 p-3 text-xs" onSubmit={async e=>{
+    e.preventDefault();
+    const form=new FormData(e.currentTarget);
+    const proof=form.get('proof') as File;
+    if(!proof.size||proof.size>2097152){setError('Choose a file up to 2 MB.');return}
+    const utrNumber=String(form.get('utr')).trim().toUpperCase();
+    setBusy(true);setError('');
+    try{
+      const fileData=await new Promise<string>((resolve,reject)=>{
+        const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(proof);
+      });
+      const res=await guardedFetch('/api/contact?resource=delegate-prefill',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'resubmit_proof',token,delegateId:pass.delegateId,paymentVersion:pass.paymentVersion,
+          payerName:form.get('payer'),utrNumber,fileData,fileName:proof.name,fileMimeType:proof.type})});
+      const result=await res.json();
+      if(!result.success) setError(result.message||'Try again.');else onSaved(utrNumber);
+    }catch{setError('Upload could not be confirmed. Please retry.')}finally{setBusy(false)}
+  }}>
+    <strong>Finance requested a correction</strong><p>{pass.rejectionReason}</p>
+    <p>Upload the corrected proof for your existing payment. Do not pay again.</p>
+    <label>Payer name or UPI ID<input className="block w-full bg-white p-2" name="payer" required minLength={2} maxLength={120}/></label>
+    <label>12-character UTR<input className="block w-full bg-white p-2" name="utr" required defaultValue={pass.utrNumber} pattern="[a-zA-Z0-9]{12}"/></label>
+    <label>Payment proof (image or PDF up to 2 MB)<input type="file" name="proof" required className="block max-w-full py-2" accept="application/pdf,image/jpeg,image/png,image/webp"/></label>
+    <button disabled={busy} className="rounded-lg bg-[#7B1123] p-2 text-white">{busy?'Uploading…':'Resubmit payment proof'}</button>
+    {error&&<p role="alert">{error}</p>}
+  </form>
+}
+
 
 const INCLUSIONS = [
   'Access to all Keynote Lectures & Parallel Technical Sessions',
@@ -53,6 +89,7 @@ export default function RegistrationPage() {
   const [lookupStep, setLookupStep] = useState<'idle' | 'otp_sent' | 'verified'>('idle');
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState('');
+  const [lookupToken,setLookupToken]=useState('');
   const [lookupResults, setLookupResults] = useState<SavedDelegatePass[]>([]);
 
   const handleSendLookupOtp = async (e: React.FormEvent) => {
@@ -127,6 +164,17 @@ export default function RegistrationPage() {
         Array.isArray(data.delegates) && data.delegates.length > 0
           ? data.delegates
           : [data.delegate];
+      // Refresh locally saved references only after the pass owner verifies their email.
+      try {
+        const stored = JSON.parse(localStorage.getItem('etims_delegates') || '[]') as SavedDelegatePass[];
+        const next = stored.map(pass => {
+          const fresh = list.find(item=>item.delegateId===pass.delegateId);
+          return fresh ? {...pass, ...fresh, correctionRequested:Boolean(fresh.rejectionReason)} : pass;
+        });
+        localStorage.setItem('etims_delegates',JSON.stringify(next));
+        setRecentPasses(next);
+      } catch { /* Lookup still works when browser storage is disabled. */ }
+      setLookupToken(data.verificationToken);
       setLookupResults(list);
       setLookupStep('verified');
     } catch {
@@ -170,6 +218,8 @@ export default function RegistrationPage() {
               if (data?.cloudSynced && data.delegate) {
                 return {
                   ...p,
+                  utrNumber:data.delegate.proofChanged && !p.proofChanged ? undefined : p.utrNumber,
+                  correctionRequested:data.delegate.correctionRequested,
                   utrVerified: data.delegate.utrVerified,
                   utrVerifiedAt: data.delegate.utrVerifiedAt,
                 };
@@ -180,6 +230,7 @@ export default function RegistrationPage() {
             return p;
           })
         ).then((synced) => {
+          if(localStorage.getItem('etims_delegates')!==stored)return;
           localStorage.setItem('etims_delegates', JSON.stringify([...synced, ...parsed.slice(5)]));
           setRecentPasses([...synced, ...parsed.slice(5)]);
         });
@@ -515,7 +566,7 @@ export default function RegistrationPage() {
                             <span>
                               {pass.paymentMode?.toLowerCase().includes('desk')
                                 ? 'Desk Payment Pending'
-                                : 'Pending Check'}
+                                : pass.correctionRequested ? 'Correction needed • Use pass lookup' : 'Pending Check'}
                             </span>
                           </>
                         )}
@@ -572,7 +623,7 @@ export default function RegistrationPage() {
                       className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#BF982E]/50 bg-[#FAF8F5] hover:bg-[#BF982E]/20 px-2 py-1.5 text-[10.5px] font-bold text-[#8C6D1F] transition-colors cursor-pointer"
                     >
                       <Receipt className="h-3 w-3" />
-                      <span>Fee Receipt</span>
+                      <span>{pass.utrVerified?'Fee Receipt':'Acknowledgement'}</span>
                     </button>
                   </div>
                 </div>
@@ -600,7 +651,7 @@ export default function RegistrationPage() {
                   setLookupStep('idle');
                   setLookupOtp('');
                   setLookupError('');
-                  setLookupResults([]);
+                  setLookupResults([]);setLookupToken('');
                 }}
                 className="text-xs font-mono font-bold text-[#7B1123] hover:underline cursor-pointer"
               >
@@ -733,7 +784,7 @@ export default function RegistrationPage() {
                             <span>
                               {lookupResult.paymentMode?.toLowerCase().includes('desk')
                                 ? 'Desk Payment Pending'
-                                : 'Pending Finance Verification'}
+                                : lookupResult.rejectionReason ? 'Correction requested' : 'Pending Finance Verification'}
                             </span>
                           </>
                         )}
@@ -748,6 +799,16 @@ export default function RegistrationPage() {
                     </p>
                   </div>
 
+                  {lookupResult.rejectionReason&&<ProofCorrection pass={lookupResult} token={lookupToken} onSaved={utr=>{
+                    const update = (item:SavedDelegatePass) => item.delegateId===lookupResult.delegateId
+                    ? {...item,utrNumber:utr,rejectionReason:undefined,correctionRequested:false,proofChanged:true} : item;
+                  setLookupResults(prev=>prev.map(update));
+                  setRecentPasses(prev=>prev.map(update));
+                  try {
+                    const saved=JSON.parse(localStorage.getItem('etims_delegates')||'[]');
+                    localStorage.setItem('etims_delegates', JSON.stringify(saved.map(update)));
+                  } catch { /* The updated record is already saved on the server. */ }
+                  }}/>}
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
@@ -796,7 +857,7 @@ export default function RegistrationPage() {
                       className="inline-flex items-center gap-1.5 rounded-xl border border-[#BF982E]/50 bg-white hover:bg-[#BF982E]/10 px-3.5 py-2 text-xs font-bold text-[#7B1123] cursor-pointer"
                     >
                       <Receipt className="h-3.5 w-3.5 text-[#8C6D1F]" />
-                      <span>Print Fee Receipt</span>
+                      <span>{lookupResult.utrVerified?'Print Fee Receipt':'Print Acknowledgement'}</span>
                     </button>
                   </div>
                 </div>

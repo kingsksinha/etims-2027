@@ -38,6 +38,7 @@ interface DelegateRegistrationModalProps {
 }
 
 interface SubmittedDelegateRecord {
+  confirmationSent?: boolean;
   delegateId: string;
   fullName: string;
   email: string;
@@ -97,7 +98,7 @@ export default function DelegateRegistrationModal({
   onClose,
   defaultCategory,
 }: DelegateRegistrationModalProps) {
-  const { categories: REGISTRATION_CATEGORIES, paymentInfo, isEarlyFeeActive } = useSiteConfig();
+  const { categories: REGISTRATION_CATEGORIES, paymentInfo, isEarlyFeeActive, registrationStatus, refresh } = useSiteConfig();
   const ETIMS_UPI_ID = paymentInfo.upiId;
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedCategoryIdx, setSelectedCategoryIdx] = useState<number>(() =>
@@ -216,6 +217,15 @@ export default function DelegateRegistrationModal({
 
   const selectedCat = REGISTRATION_CATEGORIES[selectedCategoryIdx] || REGISTRATION_CATEGORIES[0];
   const activeFee = isEarlyFeeActive ? selectedCat.earlyFormatted : selectedCat.regularFormatted;
+  const paymentTerms = JSON.stringify([activeFee,paymentInfo]);
+  const [acceptedTerms,acceptTerms]=useState('');
+  const [checkingFee,checkFee]=useState(false);
+  const checkPayment=async()=>{
+    checkFee(true);
+    const ok=await refresh();
+    acceptTerms(ok?paymentTerms:'');
+    checkFee(false);
+  };
   const activeTariffLabel = isEarlyFeeActive ? 'Early Bird' : 'Regular';
   const numericFee = activeFee.replace(/[^0-9]/g, '') || '1500';
   const upiUri = `upi://pay?pa=${encodeURIComponent(ETIMS_UPI_ID)}&pn=${encodeURIComponent(
@@ -344,6 +354,7 @@ export default function DelegateRegistrationModal({
       setVerifiedEmail(cleanEmail);
       setValidationError(null);
       setStep(3);
+      await checkPayment();
     } catch {
       setOtpError(`Verification failed due to network error. Please try again.`);
     } finally {
@@ -467,6 +478,7 @@ export default function DelegateRegistrationModal({
     e.preventDefault();
     setValidationError(null);
 
+    if(!registrationStatus.isOpen || acceptedTerms!==paymentTerms || checkingFee)return;
     const cleanPayer = payerName.trim();
     if ((paymentMode === 'upi' || paymentMode === 'neft') && cleanPayer.length < 2) {
       setValidationError(
@@ -498,12 +510,8 @@ export default function DelegateRegistrationModal({
     setSubmitting(true);
     setStatusMessage('Locking delegate tariff & verifying email proof...');
 
-    const prefix = selectedCat.badge.split(' ')[0].toUpperCase().slice(0, 3);
-    const num = Math.floor(1000 + Math.random() * 9000);
-    const delegateId = `ETIMS27-${prefix}-${num}`;
-
     const newRecord: SubmittedDelegateRecord = {
-      delegateId,
+      delegateId: '',
       fullName: fullName.trim(),
       email: verifiedEmail || email.trim().toLowerCase(),
       phone: phone.trim() || 'Not Provided',
@@ -544,7 +552,7 @@ export default function DelegateRegistrationModal({
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || !data?.delegate?.delegateId) {
         if (data?.code === 'EMAIL_NOT_VERIFIED') {
           setValidationError('Email verification expired. Returning to verification step.');
           setStep(2);
@@ -554,6 +562,11 @@ export default function DelegateRegistrationModal({
         setSubmitting(false);
         return;
       }
+      newRecord.delegateId = data.delegate.delegateId;
+      newRecord.registeredAt = data.delegate.registeredAt;
+      newRecord.feeAmount = data.delegate.feeAmount;
+      newRecord.badge = data.delegate.badge;
+      newRecord.confirmationSent = data.confirmationSent;
     } catch {
       setValidationError('Unable to reach registration server. Please check your connection.');
       setSubmitting(false);
@@ -717,6 +730,11 @@ export default function DelegateRegistrationModal({
                 <p className="text-xs sm:text-sm text-[#57534E] mt-1">
                   Your seat is reserved for physical participation at NSIT Bihta on {CONFERENCE.dateDisplay}.
                 </p>
+                {submittedRecord.confirmationSent === false && (
+                  <p role="status" className="mt-2 text-sm text-[#7B1123]">
+                    We saved your registration but could not send the email. Keep your pass below. You do not need to submit again.
+                  </p>
+                )}
               </div>
 
               <div className="rounded-2xl border border-[#BF982E]/40 bg-[#FAF8F5] p-5 text-left space-y-3 shadow-xs">
@@ -781,7 +799,7 @@ export default function DelegateRegistrationModal({
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-[#BF982E]/50 bg-[#FAF8F5] hover:bg-[#BF982E]/15 px-4 py-3 text-xs font-bold text-[#7B1123] shadow-xs transition-all cursor-pointer"
                 >
                   <Printer className="h-4 w-4 text-[#8C6D1F]" />
-                  <span>Print Fee Receipt</span>
+                  <span>Print Acknowledgement</span>
                 </button>
 
                 <button
@@ -1174,7 +1192,15 @@ export default function DelegateRegistrationModal({
               )}
 
               {/* STEP 3: PAYMENT & CONFIRMATION */}
-              {step === 3 && (
+              {step === 3 && (!registrationStatus.isOpen || checkingFee || acceptedTerms!==paymentTerms ? (
+                <div role="status" className="space-y-3 rounded-xl bg-amber-50 p-5 text-sm">
+                  {checkingFee ? 'Checking the current fee…' : !registrationStatus.isOpen ?
+                    'Registration is '+registrationStatus.label.toLowerCase()+'. Please do not pay.' :
+                    acceptedTerms ? 'Payment details changed. The current fee is '+activeFee+'. If you already paid, contact the Secretariat before paying again.' :
+                    'We could not confirm the fee. Please check your connection before paying.'}
+                  {!checkingFee&&<button type="button" className="block bg-[#7B1123] text-white px-4 py-2 rounded-lg" onClick={checkPayment}>Recheck payment details</button>}
+                </div>
+              ) : (
                 <form onSubmit={handleFinalSubmit} className="space-y-4">
                   <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
                     <span className="inline-flex items-center gap-1.5 font-semibold truncate">
@@ -1442,7 +1468,7 @@ export default function DelegateRegistrationModal({
                     )}
                   </button>
                 </form>
-              )}
+              ))}
             </div>
           )}
         </motion.div>

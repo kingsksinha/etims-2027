@@ -1,0 +1,256 @@
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import { createHmac } from 'node:crypto';
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+import { stripTypeScriptTypes } from 'node:module';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve, join } from 'node:path';
+
+const temp = mkdtempSync(join(tmpdir(), 'etims-test-'));
+process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
+for (const name of readdirSync('api').filter((n) => n.endsWith('.ts'))) {
+  assert.deepEqual(readFileSync('api/' + name), readFileSync('client/api/' + name));
+}
+for (const file of [
+  'api/contact.ts',
+  'api/otp.ts',
+  'api/registrations.ts',
+  resolve(process.argv[2] || '../etims-2027-admin', 'api/delegates.ts'),
+  resolve(process.argv[2] || '../etims-2027-admin', 'api/_utils.ts'),
+]) {
+  const js = stripTypeScriptTypes(readFileSync(file, 'utf8'));
+  writeFileSync(join(temp, file.split(/[\\/]/).pop().replace('.ts', '.js')), js);
+}
+writeFileSync(join(temp, 'package.json'), '{"type":"module"}');
+const db = spawn(process.env.PYTHON || 'python', ['tests/mock_redis.py'], {
+  env: { ...process.env, PYTHONUTF8: '1' },
+  stdio: ['pipe', 'pipe', 'inherit'],
+});
+const queue = [];
+createInterface({ input: db.stdout }).on('line', (l) => {
+  const d = JSON.parse(l);
+  if (d.error) console.error(d.error);
+  queue.shift()(d);
+});
+const cmd = (...args) =>
+  new Promise((resolve) => {
+    queue.push(resolve);
+    db.stdin.write(JSON.stringify(args) + '\n');
+  });
+let fail = false;
+global.fetch = async (url, init) => {
+  if (!url.startsWith('http://mock/')) throw Error('external request blocked');
+  const args =
+    url === 'http://mock/' ? JSON.parse(init.body) : url.slice(12).split('/').map(decodeURIComponent);
+  if (fail && args[0] === 'EVAL') {
+    fail = false;
+    return Response.json({ error: 'test' });
+  }
+  return Response.json(await cmd(...args));
+};
+Object.assign(process.env, { KV_REST_API_URL: 'http://mock', KV_REST_API_TOKEN: 'mock', OTP_PEPPER: 'test' });
+const { default: contact } = await import(pathToFileURL(join(temp, 'contact.js')));
+const { default: legacy } = await import(pathToFileURL(join(temp, 'registrations.js')));
+writeFileSync(
+  join(temp, '_delegateMail.js'),
+  'export async function sendDelegateReceiptEmail(){return {ok:true}}',
+);
+const { default: finance } = await import(pathToFileURL(join(temp, 'delegates.js')));
+const admin = await import(pathToFileURL(join(temp, '_utils.js')));
+const delegates = 'etims2027:delegates',
+  papers = 'etims2027:submissions',
+  cms = 'etims2027:site_config';
+const set = (key, obj) => cmd('SET', key, JSON.stringify(obj));
+const get = async (key) => JSON.parse((await cmd('GET', key)).result);
+let n = 0;
+async function post(body, resource = 'registrations', handler = contact) {
+  const res = {
+    status(code) {
+      this.code = code;
+      return this;
+    },
+    json(data) {
+      this.data = data;
+    },
+    setHeader() {},
+  };
+  await handler(
+    { method: 'POST', headers: { 'x-forwarded-for': 'test' + ++n }, query: { resource }, body },
+    res,
+  );
+  return res;
+}
+const otp = (email) => 'etims2027:otp:' + email;
+async function form(id) {
+  const email = id + '@example.test',
+    verifiedAt = new Date().toISOString();
+  await set(otp(email), { verified: true, verifiedAt });
+  return {
+    email,
+    verifiedEmail: email,
+    emailVerificationToken: createHmac('sha256', 'test')
+      .update(email + verifiedAt)
+      .digest('hex'),
+    category: 'UG Students',
+    badge: 'bad',
+    feeAmount: '₹ 800',
+    paymentMode: 'UPI QR Transfer',
+    payerName: 'tester',
+    utrNumber: String(id).padStart(12, '0'),
+    phone: '1234567890',
+    fullName: 'Test',
+    institution: 'ABC',
+    delegateId: 'ignored',
+    photoDataUrl: 'data:image/png;base64,AAAA',
+    paymentProofMimeType: 'image/png',
+    paymentProofData: 'AAAA',
+  };
+}
+try {
+  const seed = Array.from({ length: 500 }, (_, i) => ({ delegateId: 'old' + i, legacy: [1, 2] }));
+  await set(delegates, seed);
+  await set(cms, { feeTierMode: 'early' });
+  const b = await form(1);
+  for (const [patch, status] of [
+    [{ feeAmount: '₹ 1' }, 409],
+    [{ payerName: '' }, 400],
+    [{ paymentMode: 'Unknown' }, 400],
+    [{ utrNumber: '' }, 400],
+    [{ photoDataUrl: 'bad' }, 400],
+    [{ paymentProofData: '?' }, 400],
+    [{ paymentMode: 'Institutional NEFT / RTGS', paymentProofData: '' }, 400],
+  ]) {
+    assert.equal((await post({ ...b, ...patch })).code, status);
+  }
+  assert.ok(await get(otp(b.email)));
+  fail = true;
+  const log = console.error;
+  try {
+    console.error = () => {};
+    assert.equal((await post(b)).code, 500);
+  } finally {
+    console.error = log;
+  }
+  assert.ok(await get(otp(b.email)));
+  assert.deepEqual(await get(delegates), seed);
+  const r = await post(b, 'registrations', legacy);
+  assert.equal(r.code, 201, JSON.stringify(r.data));
+  const id = r.data.delegate.delegateId;
+  assert.match(id, /^ETIMS27-UND-[0-9]{4}$/);
+  assert.equal(await get(otp(b.email)), null);
+  assert.ok(await get('etims2027:delegate_photo:' + id));
+  assert.ok(await get('etims2027:payment_proof:' + id));
+  assert.equal((await post({ ...b, delegateId: 'new' })).data.delegate.delegateId, id);
+  assert.deepEqual((await get(delegates)).slice(1), seed);
+  const forms = await Promise.all([2, 3, 4, 5].map(form));
+  forms[1].utrNumber = forms[0].utrNumber;
+  const results = await Promise.all([
+    ...forms.map((f) => post(f)),
+    admin.patchKvItem(delegates, 'delegateId', id, { utrVerified: true }),
+    admin.patchKvItem(delegates, 'delegateId', id, { checkedInDay1: true }),
+  ]);
+  assert.deepEqual(
+    results
+      .slice(0, 4)
+      .map((x) => x.code)
+      .sort(),
+    [201, 201, 201, 409],
+  );
+  assert.ok(await get(otp(forms[results.findIndex((x) => x.code === 409)].email)));
+  const all = await get(delegates);
+  assert.equal(all.length, 504);
+  const match = all.find((x) => x.delegateId === id);
+  assert.ok(match.utrVerified && match.checkedInDay1);
+  await set(
+    papers,
+    seed.map((x) => ({ trackingId: x.delegateId })),
+  );
+  const paper = {
+    ...(await form(1)),
+    delegateId: id,
+    trackingId: id,
+    authorName: 'Test',
+    paperTitle: 'Test',
+    abstract: 'word '.repeat(151),
+    fileData: 'AAAA'.repeat(30),
+  };
+  assert.equal((await post({ ...paper, fileData: '' }, 'submissions')).code, 400);
+  assert.ok(await get(otp(b.email)));
+  assert.equal((await post(paper, 'submissions')).code, 201);
+  assert.equal((await post(paper, 'submissions')).code, 200);
+  assert.equal((await get(papers)).length, 501);
+  assert.ok(await get('etims2027:file:' + id));
+  await admin.deleteKvItem(papers, 'trackingId', id);
+  assert.equal(await get('etims2027:file:' + id), null);
+  await set(cms, { feeTierMode: 'regular', categories: [{}, {}, {}, { regularFee: 1250 }] });
+  const desk = {
+    ...(await form(8)),
+    paymentMode: 'Payment at NSIT Registration Desk',
+    utrNumber: '',
+    payerName: '',
+  };
+  assert.equal((await post(desk)).code, 409);
+  assert.equal((await post({ ...desk, feeAmount: '₹ 1,250' })).code, 201);
+  await set(cms, { registrationMode: 'paused' });
+  const neft = { ...(await form(10)), paymentMode: 'Institutional NEFT / RTGS' };
+  assert.equal((await post(neft)).code, 403);
+  assert.ok(await get(otp(neft.email)));
+  await set(cms, { feeTierMode: 'auto', earlyDeadline: '20 June 2099' });
+  const repeated = await Promise.all([post(neft), post(neft)]);
+  assert.deepEqual(repeated.map((x) => x.code).sort(), [200, 201]);
+  assert.equal(repeated[0].data.delegate.delegateId, repeated[1].data.delegate.delegateId);
+  assert.equal((await get(delegates)).filter((row) => row.email === neft.email).length, 1);
+  const pass = repeated[0].data.delegate.delegateId;
+  const change = (body, permission = 'delegates', method = 'PATCH') =>
+    post({ delegateId: pass, ...body }, '', (req, res) => {
+      req.method = method;
+      req.headers.cookie =
+        admin.COOKIE_NAME +
+        '=' +
+        admin.signJwt({
+          email: 'finance@example.test',
+          name: 'Finance',
+          role: 'faculty',
+          permissions: [permission],
+        });
+      return finance(req, res);
+    });
+  assert.equal((await change({ utrVerified: true }, 'checkin')).code, 403);
+  assert.equal((await change({ rejectReason: 'Unreadable reference' })).code, 200);
+  assert.equal((await change({ utrVerified: true })).code, 409);
+  const replacement = {
+    action: 'resubmit_proof',
+    delegateId: pass,
+    token: (await form(10)).emailVerificationToken,
+    utrNumber: 'ABCDE1234567',
+    payerName: 'Test',
+    fileData: 'BBBB',
+    fileMimeType: 'image/png',
+    paymentVersion: 1,
+  };
+  const submitProof = (body) => post(body, 'delegate-prefill');
+  assert.equal((await submitProof({ ...replacement, token: 'bad' })).code, 403);
+  assert.equal((await submitProof({ ...replacement, utrNumber: b.utrNumber })).code, 409);
+  assert.equal((await submitProof(replacement)).code, 200);
+  assert.equal((await submitProof(replacement)).code, 200);
+  assert.equal((await get('etims2027:payment_proof:' + pass + ':revision:1')).fileData, 'AAAA');
+  assert.equal((await get('etims2027:payment_proof:' + pass)).fileData, 'BBBB');
+  assert.equal((await change({ utrVerified: true, paymentVersion: 1 })).code, 409);
+  const paid = await change({ utrVerified: true, paymentVersion: 2 });
+  assert.equal(paid.code, 200);
+  assert.ok(paid.data.delegate.verifiedAtIso);
+  assert.equal((await change({ action: 'email_pass' }, 'delegates', 'POST')).code, 200);
+  const history = (await get(delegates)).find((d) => d.delegateId === pass).paymentHistory;
+  assert.deepEqual(
+    history.map((h) => h.action),
+    ['Correction requested', 'Proof resubmitted', 'Verified', 'Receipt reissued'],
+  );
+  console.log(
+    'PASS finance permissions, replacement, archival, stale writes, verification and reissue history',
+  );
+  console.log('PASS validation, retry, OTP, CMS, 501+, file writes, races, deletion');
+} finally {
+  db.stdin.end();
+}

@@ -30,6 +30,7 @@ interface PaperSubmissionModalProps {
 }
 
 interface SubmittedPaperRecord {
+  confirmationSent?: boolean;
   trackingId: string;
   authorName: string;
   email: string;
@@ -417,11 +418,13 @@ export default function PaperSubmissionModal({
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || !data?.submission?.trackingId) {
         setOtpError(data?.message || 'Submission failed. Please try again.');
         setSubmitting(false);
         return;
       }
+      record.submittedAt = data.submission.submittedAt;
+      record.confirmationSent = data.confirmationSent;
     } catch {
       setOtpError('Unable to reach Secretariat server. Please try again.');
       setSubmitting(false);
@@ -666,6 +669,11 @@ Official Website: https://etims2027.nsiterp.in
                   <p className="text-xs text-[#57534E] mt-0.5 max-w-sm mx-auto">
                     Your paper has entered the formal double-blind review queue of ETIMS 2027.
                   </p>
+                {submittedRecord.confirmationSent === false && (
+                  <p role="status" className="mt-2 text-sm text-[#7B1123]">
+                    We saved your submission but could not send the email. Keep your tracking ID below. You do not need to submit again.
+                  </p>
+                )}
                 </div>
 
                 {/* Tracking ID Badge */}

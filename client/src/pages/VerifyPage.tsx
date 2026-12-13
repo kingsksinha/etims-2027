@@ -20,6 +20,7 @@ interface VerifiedCredential {
   badge: string;
   presentationType: string;
   paymentMode?: string;
+  correctionRequested?:boolean;
   utrVerified: boolean;
   checkedInDay1: boolean;
   checkedInDay2: boolean;
@@ -162,7 +163,7 @@ export default function VerifyPage() {
                   <>
                     <Clock className="h-3.5 w-3.5" />
                     <span>
-                      {credential.paymentMode?.toLowerCase().includes('desk')
+                      {credential.correctionRequested ? 'PAYMENT CORRECTION REQUESTED' : credential.paymentMode?.toLowerCase().includes('desk')
                         ? 'DESK PAYMENT PENDING'
                         : 'PROVISIONAL • UTR PENDING'}
                     </span>

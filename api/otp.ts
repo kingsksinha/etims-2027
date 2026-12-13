@@ -203,7 +203,8 @@ function safeCompareHex(a: string, b: string): boolean {
 
 export async function verifyAndConsumeRegistrationToken(
   verifiedEmail: string,
-  token: string
+  token: string,
+  deferConsumption = false
 ): Promise<{ ok: boolean; verifiedAt?: string }> {
   const email = verifiedEmail.trim().toLowerCase();
   if (!email || !token) return { ok: false };
@@ -230,7 +231,7 @@ export async function verifyAndConsumeRegistrationToken(
     return { ok: false };
   }
 
-  await deleteOtpRecord(otpKey);
+  if (!deferConsumption) await deleteOtpRecord(otpKey);
   return { ok: true, verifiedAt: stored.record.verifiedAt };
 }
 
@@ -291,10 +292,10 @@ function escapeHtml(val: unknown): string {
 export async function sendConfirmationEmail(
   type: 'registration' | 'submission',
   data: Record<string, any>
-): Promise<void> {
+): Promise<boolean> {
   try {
     const toEmail = String(data?.email || '').trim().toLowerCase();
-    if (!toEmail || !toEmail.includes('@')) return;
+    if (!toEmail || !toEmail.includes('@')) return false;
 
     const subject =
       type === 'registration'
@@ -370,7 +371,7 @@ export async function sendConfirmationEmail(
       if (!isProductionEnv()) {
         console.info(`[DEV CONFIRMATION EMAIL] type=${type} to=${toEmail} subject="${subject}"`);
       }
-      return;
+      return false;
     }
 
     const mailRes = await sendEmailViaProvider({
@@ -383,8 +384,10 @@ export async function sendConfirmationEmail(
     if (!mailRes.ok) {
       console.warn(`[sendConfirmationEmail] ${mailRes.provider} returned ${mailRes.status} for ${type}`);
     }
+    return mailRes.ok;
   } catch (err: any) {
     console.warn('[sendConfirmationEmail error]', err?.message || err);
+    return false;
   }
 }
 

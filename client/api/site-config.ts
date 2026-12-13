@@ -29,10 +29,9 @@ export default async function handler(req: any, res: any) {
         'Content-Type': 'application/json',
       },
     });
-    if (!kvRes.ok) {
-      return res.status(200).json({ success: true, config: null });
-    }
+    if (!kvRes.ok) throw new Error('Configuration fetch failed');
     const data = await kvRes.json();
+    if (data.error || !('result' in data)) throw new Error('Configuration unavailable');
     const config = data?.result
       ? typeof data.result === 'string'
         ? JSON.parse(data.result)
@@ -42,6 +41,6 @@ export default async function handler(req: any, res: any) {
     return res.status(200).json({ success: true, config });
   } catch (err: any) {
     console.error('[api/site-config error]', err?.message || err);
-    return res.status(200).json({ success: true, config: null });
+    return res.status(503).json({ success: false });
   }
 }

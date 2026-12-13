@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef, type ReactNode } from 'react';
 import {
   CONFERENCE,
   CONFERENCE_TIMELINE,
@@ -29,7 +29,8 @@ export interface PortalStatus {
 export function resolvePortalState(
   mode: PortalMode | undefined,
   openAt?: string,
-  closeAt?: string
+  closeAt?: string,
+  todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 ): PortalStatus {
   const safeMode: PortalMode =
     mode === 'paused' || mode === 'closed' || mode === 'auto' ? mode : 'open';
@@ -41,7 +42,6 @@ export function resolvePortalState(
     return { mode: safeMode, state: 'closed', isOpen: false, openAt, closeAt, label: 'Closed' };
   }
   if (safeMode === 'auto') {
-    const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     if (openAt && todayIst < openAt) {
       return {
         mode: safeMode,
@@ -127,6 +127,7 @@ export function isEarlyBirdActive(earlyDeadline: string): boolean {
 }
 
 export interface LiveSiteConfig {
+  refresh: () => Promise<boolean>;
   announcementEnabled: boolean;
   announcementText: string;
   submissionsDemoMode: boolean;
@@ -187,6 +188,7 @@ export interface LiveSiteConfig {
 }
 
 const DEFAULT_VALUE: LiveSiteConfig = {
+  refresh:async()=>false,
   announcementEnabled: false,
   announcementText: '',
   submissionsDemoMode: false,
@@ -245,25 +247,45 @@ function formatInrCompact(amount: number): string {
 export function SiteConfigProvider({ children }: { children: ReactNode }) {
   const [rawOverride, setRawOverride] = useState<Record<string, any> | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    guardedFetch('/api/site-config')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data?.config && typeof data.config === 'object') {
-          setRawOverride(data.config);
-        }
-      })
-      .catch(() => {
-        // Silent fallback to static brochure defaults
-      });
-    return () => {
-      active = false;
+  const [notice,setNotice]=useState('');
+  const [day,setDay]=useState(()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}));
+  const inflight=useRef<Promise<boolean>|null>(null);
+  const refresh=useCallback(()=>{
+    if(inflight.current)return inflight.current;
+    const request=async()=>{
+      try{
+        const response=await guardedFetch('/api/site-config',{cache:'no-store',skipDedup:true});
+        if(!response.ok)return false;
+        const data=await response.json();
+        if(!data.success||!(data.config===null||typeof data.config==='object'))return false;
+        const config=data.config||{};
+        setRawOverride(prev=>JSON.stringify(prev)===JSON.stringify(config)?prev:config);
+        return true;
+      }catch{return false}
+      finally{inflight.current=null}
     };
-  }, []);
+    inflight.current=request();
+    return inflight.current;
+  },[]);
+  useEffect(()=>{
+    const sync=()=>{
+      if(document.visibilityState==='hidden')return;
+      setDay(new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}));
+      void refresh();
+    };
+    sync();
+    const timer=window.setInterval(sync,60000);
+    window.addEventListener('focus',sync);
+    document.addEventListener('visibilitychange',sync);
+    return ()=>{
+      clearInterval(timer);
+      window.removeEventListener('focus',sync);
+      document.removeEventListener('visibilitychange',sync);
+    };
+  },[refresh]);
 
   const value = useMemo<LiveSiteConfig>(() => {
-    if (!rawOverride) return DEFAULT_VALUE;
+    if (!rawOverride) return {...DEFAULT_VALUE,refresh};
 
     const mergedTimeline: TimelineItem[] = Array.isArray(rawOverride.timeline)
       ? CONFERENCE_TIMELINE.map((base, idx) => {
@@ -331,13 +353,14 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
       typeof rawOverride.submissionCloseAt === 'string' ? rawOverride.submissionCloseAt : '2027-03-30';
 
     return {
+      refresh,
       announcementEnabled: Boolean(rawOverride.announcementEnabled),
       announcementText:
         typeof rawOverride.announcementText === 'string' ? rawOverride.announcementText.trim() : '',
       submissionsDemoMode: Boolean(rawOverride.submissionsDemoMode),
       registrationDemoMode: Boolean(rawOverride.registrationDemoMode),
-      registrationStatus: resolvePortalState(regMode, regOpenAt, regCloseAt),
-      submissionStatus: resolvePortalState(subMode, subOpenAt, subCloseAt),
+      registrationStatus: resolvePortalState(regMode, regOpenAt, regCloseAt, day),
+      submissionStatus: resolvePortalState(subMode, subOpenAt, subCloseAt, day),
       conference: {
         ...CONFERENCE,
         dateDisplay: pickStr('dateDisplay', CONFERENCE.dateDisplay),
@@ -392,9 +415,26 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
         plagiarismLimit: pickStr('plagiarismLimit', DEFAULT_VALUE.submissionPolicy.plagiarismLimit),
       },
     };
-  }, [rawOverride]);
+  }, [rawOverride,refresh,day]);
 
-  return <SiteConfigContext.Provider value={value}>{children}</SiteConfigContext.Provider>;
+
+  const previous=useRef('');
+  useEffect(()=>{
+    if(!rawOverride)return;
+    const signature=JSON.stringify([value.registrationStatus,value.submissionStatus,value.isEarlyFeeActive,
+      value.categories.map(c=>[c.earlyFee,c.regularFee]),value.terms.earlyDeadline,value.paymentInfo]);
+    if(previous.current && previous.current!==signature){
+      setNotice('Conference settings changed. Registration is '+value.registrationStatus.label.toLowerCase()+
+      ' and submissions are '+value.submissionStatus.label.toLowerCase()+'. Review current fees before paying.');
+    }
+    previous.current=signature;
+  },[rawOverride,value]);
+
+  return <SiteConfigContext.Provider value={value}>{children}
+    {notice&&<div role="status" className="fixed bottom-4 left-4 right-4 z-[9999] mx-auto max-w-xl rounded-xl bg-[#5C1324] p-4 text-sm text-white shadow-lg">
+      {notice} <button className="underline font-semibold" onClick={()=>setNotice('')}>Dismiss</button>
+    </div>}
+    </SiteConfigContext.Provider>;
 }
 
 export function useSiteConfig(): LiveSiteConfig {

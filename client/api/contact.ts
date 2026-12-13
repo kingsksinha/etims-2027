@@ -1,3 +1,4 @@
+import { createHash, randomInt } from 'node:crypto';
 import {
   sendConfirmationEmail,
   sendInquiryEmails,
@@ -22,13 +23,13 @@ const KV_SITE_CONFIG_KEY = 'etims2027:site_config';
 
 async function checkPortalOpen(
   portal: 'registration' | 'submission'
-): Promise<{ open: boolean; message?: string }> {
+): Promise<{ open: boolean; message?: string; config?: any; revision?: string }> {
   if (hasCloudConfig() !== 'kv') return { open: true };
   try {
     const raw = await kvRequest(`/get/${encodeURIComponent(KV_SITE_CONFIG_KEY)}`);
-    if (!raw?.result) return { open: true };
+    if (raw?.result === null) return { open: true, revision: '' };
     const cfg = typeof raw.result === 'string' ? JSON.parse(raw.result) : raw.result;
-    if (!cfg || typeof cfg !== 'object') return { open: true };
+    if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) throw new Error('Invalid CMS configuration');
 
     const mode = portal === 'registration' ? cfg.registrationMode : cfg.submissionMode;
     const openAt = portal === 'registration' ? cfg.registrationOpenAt : cfg.submissionOpenAt;
@@ -50,9 +51,9 @@ async function checkPortalOpen(
         return { open: false, message: `${noun} closed after ${closeAt}.` };
       }
     }
-    return { open: true };
+    return { open: true, config: cfg, revision: raw.result };
   } catch {
-    return { open: true };
+    throw new Error('Could not load portal settings');
   }
 }
 
@@ -131,7 +132,9 @@ async function kvRequest(path: string, init?: { method?: string; body?: string }
     },
   });
   if (!res.ok) throw new Error(`KV error ${res.status}`);
-  return res.json();
+  const reply = await res.json();
+  if (!reply || reply.error || !('result' in reply)) throw new Error('KV command failed');
+  return reply;
 }
 
 async function supabaseRequest(path: string, init?: { method?: string; body?: string }): Promise<any> {
@@ -167,33 +170,234 @@ async function listKvArray(kvKey: string, supaTable: string): Promise<any[]> {
   return [];
 }
 
-async function insertKvItemIfNew(
-  kvKey: string,
-  supaTable: string,
-  idField: string,
-  record: any
-): Promise<{ conflict: boolean }> {
-  const provider = hasCloudConfig();
-  if (provider === 'kv') {
-    const existing = await listKvArray(kvKey, supaTable);
-    if (existing.some((d) => d[idField] === record[idField])) {
-      return { conflict: true };
-    }
-    const updated = [record, ...existing].slice(0, 500);
-    await kvRequest(`/set/${encodeURIComponent(kvKey)}`, {
-      method: 'POST',
-      body: JSON.stringify(updated),
-    });
-    return { conflict: false };
+// Defaults match client/src/utils/constants.ts. The CMS overrides prices by index.
+const tariffs = [
+  { category: 'Faculty / Academicians', badge: 'Faculty Delegate', earlyFee: 2500, regularFee: 3000 },
+  { category: 'Industry Professionals', badge: 'Corporate / Industry', earlyFee: 3500, regularFee: 4000 },
+  { category: 'Research Scholars / PG', badge: 'PG & PhD Scholars', earlyFee: 1500, regularFee: 2000 },
+  { category: 'UG Students', badge: 'Undergraduate', earlyFee: 800, regularFee: 1000 },
+  { category: 'Non-presenting Co-author / Attendee', badge: 'Attendee / Co-author', earlyFee: 500, regularFee: 500 },
+];
+
+const MONTH_INDEX: Record<string, string> = {
+  jan: '01',
+  january: '01',
+  feb: '02',
+  february: '02',
+  mar: '03',
+  march: '03',
+  apr: '04',
+  april: '04',
+  may: '05',
+  jun: '06',
+  june: '06',
+  jul: '07',
+  july: '07',
+  aug: '08',
+  august: '08',
+  sep: '09',
+  sept: '09',
+  september: '09',
+  oct: '10',
+  october: '10',
+  nov: '11',
+  november: '11',
+  dec: '12',
+  december: '12',
+};
+
+function parseDeadlineToIsoDate(raw: string): string | null {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const match = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+  if (match) {
+    const day = match[1].padStart(2, '0');
+    const month = MONTH_INDEX[match[2].toLowerCase()];
+    const year = match[3];
+    if (month) return `${year}-${month}-${day}`;
   }
-  if (provider === 'supabase') {
-    await supabaseRequest(supaTable, {
-      method: 'POST',
-      body: JSON.stringify(record),
-    });
+  const parsed = Date.parse(s);
+  if (!Number.isNaN(parsed)) {
+    return new Date(parsed).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   }
-  return { conflict: false };
+  return null;
 }
+
+function isEarlyBirdActive(earlyDeadline: string): boolean {
+  const iso = parseDeadlineToIsoDate(earlyDeadline);
+  if (!iso) return true;
+  const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  return todayIst <= iso;
+}
+
+function quote(category: string, cfg: any = {}) {
+  const index = tariffs.findIndex(t => t.category === category);
+  const base = tariffs[index];
+  if (!base) return null;
+  const early = cfg.feeTierMode === 'early' || (cfg.feeTierMode !== 'regular' &&
+    isEarlyBirdActive(String(cfg.earlyDeadline || '').trim() || '20 June 2027'));
+  const field = early ? 'earlyFee' : 'regularFee';
+  const override = cfg.categories?.[index]?.[field];
+  const price = typeof override === 'number' && override >= 0 ? override : base[field];
+  return { category, badge: base.badge, feeAmount: '₹ ' + price.toLocaleString('en-IN') };
+}
+
+// All checks precede MSET. Only the successful writer consumes the verified OTP.
+const insertScript = `
+  if (redis.call('GET', KEYS[1]) or '') ~= ARGV[1] then return 'retry' end
+  if (redis.call('GET', KEYS[3]) or '') ~= ARGV[2] then return 'config' end
+  local otp = redis.call('GET', KEYS[2])
+  if not otp or cjson.decode(otp).verifiedAt ~= ARGV[3] then return 'expired' end
+  -- The caller parsed and checked this exact array. Preserve legacy JSON bytes.
+  local items = ARGV[1] == '' and '' or string.match(ARGV[1], '^%s*%[(.*)%]%s*$')
+  if not items then return 'invalid' end
+  local suffix = string.find(items, '%S') and (',' .. items) or ''
+  local writes = {KEYS[1], '[' .. ARGV[4] .. suffix .. ']'}
+  for i=4,#KEYS do
+    if redis.call('EXISTS', KEYS[i]) == 1 then return 'occupied' end
+    table.insert(writes, KEYS[i])
+    table.insert(writes, ARGV[i+1])
+  end
+  redis.call('MSET', unpack(writes))
+  redis.call('DEL', KEYS[2])
+  return 'saved'
+`;
+
+async function commit(req: any, res: any, kind: 'delegate' | 'submission',
+  record: any, files: Record<string, unknown>, revision?: string) {
+  const registration = kind === 'delegate';
+  const key = registration ? KV_DELEGATES_KEY : KV_SUBMISSIONS_KEY;
+  const field = registration ? 'delegateId' : 'trackingId';
+  const email = record.email.toLowerCase();
+  const token = String(req.body.emailVerificationToken).trim();
+  const provider = hasCloudConfig();
+  if (!provider && (process.env.VERCEL || process.env.NODE_ENV === 'production')) {
+    return res.status(503).json({ success: false, message: 'Storage unavailable. Please retry later.' });
+  }
+  // The same verified form may be retried after a lost HTTP response.
+  const requestHash = createHash('sha256').update(JSON.stringify({
+    ...req.body, delegateId: registration ? undefined : record.trackingId,
+    registeredAt: undefined, submittedAt: undefined,
+  })).digest('hex');
+  const reply = (item: any, status: number, confirmationSent?: boolean) => {
+    const safe = { ...item };
+    delete safe.requestHash;
+    delete safe.submittedIp;
+    return res.status(status).json({ success: true, cloudSynced: Boolean(provider), confirmationSent, [kind]: safe });
+  };
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const raw = provider === 'kv' ? (await kvRequest('/get/' + encodeURIComponent(key))).result : null;
+    const table = registration ? 'etims_delegates' : 'etims_submissions';
+    const rows: any[] = provider === 'kv' ? (raw === null ? [] : JSON.parse(raw)) : await listKvArray(key, table);
+    if (!Array.isArray(rows)) throw new Error('Invalid record collection');
+    const prior = rows.find(row => row.requestHash === requestHash);
+    if (prior) return reply(prior, 200);
+    if (registration) {
+      if (record.utrNumber && rows.some(row => String(row.utrNumber || '').trim().toUpperCase() === record.utrNumber)) {
+        return res.status(409).json({ success: false, code: 'DUPLICATE_UTR', message: 'This UTR is already registered. Contact the Secretariat for assistance.' });
+      }
+      const prefix = 'ETIMS27-' + record.badge.split(' ')[0].slice(0, 3).toUpperCase() + '-';
+      const used = new Set(rows.map(row => row.delegateId));
+      const start = randomInt(9000);
+      let offset = 0;
+      while (offset < 9000 && used.has(prefix + (1000 + (start + offset) % 9000))) offset++;
+      if (offset === 9000) throw new Error('Pass ID range full');
+      record.delegateId = prefix + (1000 + (start + offset) % 9000);
+    } else if (rows.some(row => row.trackingId === record.trackingId)) {
+      return res.status(409).json({ success: false, message: 'Tracking ID already exists.' });
+    }
+    const check = await verifyAndConsumeRegistrationToken(email, token, provider === 'kv');
+    if (!check.ok) {
+      // A competing identical request may have just consumed the token.
+      if (provider === 'kv') {
+        const saved = (await listKvArray(key, table)).find(row => row.requestHash === requestHash);
+        if (saved) return reply(saved, 200);
+      }
+      return res.status(403).json({ success: false, code: 'EMAIL_NOT_VERIFIED', message: 'Email verification expired or invalid. Please verify your email again.' });
+    }
+    if (registration) record.emailVerifiedAt = check.verifiedAt;
+    if (provider === 'kv') {
+      record.requestHash = requestHash;
+      const keys = [key, 'etims2027:otp:' + email, KV_SITE_CONFIG_KEY,
+        ...Object.keys(files).map(name => 'etims2027:' + name + ':' + record[field])];
+      const command = ['EVAL', insertScript, keys.length, ...keys, raw ?? '', revision,
+        check.verifiedAt, JSON.stringify(record), ...Object.values(files).map(value => JSON.stringify(value))];
+      const { result } = await kvRequest('/', { method: 'POST', body: JSON.stringify(command) });
+      if (result === 'occupied' && !registration) {
+        return res.status(409).json({ success: false, message: 'A file already exists for this pass. Contact the Secretariat.' });
+      }
+      if (result === 'retry' || result === 'expired' || result === 'occupied') {
+        await new Promise(resolve => setTimeout(resolve, randomInt(5, 55)));
+        continue;
+      }
+      if (result === 'config') return res.status(409).json({ success: false, message: 'Conference settings changed. Refresh and check the current terms before retrying.' });
+      if (result !== 'saved') throw new Error('Unexpected storage response');
+    } else if (provider === 'supabase') {
+      await supabaseRequest(table, { method: 'POST', body: JSON.stringify(record) });
+    }
+    const sent = await sendConfirmationEmail(registration ? 'registration' : 'submission', record);
+    return reply(record, 201, sent);
+  }
+  return res.status(503).json({ success: false, message: 'Server busy. Retry with the same details.' });
+}
+
+function validBase64(value: string) {
+  return value.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(value);
+}
+
+// A replacement is tied to the latest rejection and the verified owner's email.
+// The previous upload is kept separately for finance reconciliation.
+async function resubmitProof(body:any, id:string, rows:any[], owner:any, res:any) {
+  const email = String(owner.email).trim().toLowerCase();
+  const utr = String(body.utrNumber || '').trim().toUpperCase();
+  const payer = String(body.payerName || '').trim();
+  const fileData = String(body.fileData || '');
+  const fileMimeType = String(body.fileMimeType || '');
+  const fileName = String(body.fileName || 'proof').slice(0,120);
+  const fail=(status:number,message:string)=>res.status(status).json({success:false,message});
+  if (hasCloudConfig() !== 'kv' || id !== owner.delegateId) return fail(400,'Use your delegate pass ID.');
+  if (!/^[A-Z0-9]{12}$/.test(utr)||payer.length<2||payer.length>120||fileData.length>2800000||
+    !validBase64(fileData)||!['image/png','image/jpeg','image/webp','application/pdf'].includes(fileMimeType))
+    return fail(400,'Check the payer, 12-character reference and proof (JPEG, PNG, WebP or PDF up to 2 MB).');
+  const hash=createHash('sha256').update(JSON.stringify([id,body.token,utr,payer,fileData])).digest('hex');
+  if(owner.correctionHash===hash)return res.status(200).json({success:true});
+  if(!owner.rejectionReason||owner.utrVerified||owner.paymentVersion!==body.paymentVersion||/desk|cash/i.test(owner.paymentMode))
+    return fail(409,'Payment status changed. Look up your pass again.');
+  const check=await verifyAndConsumeRegistrationToken(email,String(body.token||''),true);
+  if(!check.ok)return fail(403,'Verification expired. Look up your pass again.');
+  if(rows.some(row=>row.delegateId!==id&&String(row.utrNumber||'').trim().toUpperCase()===utr))
+    return fail(409,'This transaction reference belongs to another registration.');
+  const raw=(await kvRequest('/get/'+encodeURIComponent(KV_DELEGATES_KEY))).result;
+  if(!raw||JSON.stringify(JSON.parse(raw))!==JSON.stringify(rows))return fail(409,'Records changed. Please retry.');
+  const at=new Date().toISOString();
+  const proofKey='etims2027:payment_proof:'+id;
+  const archive=proofKey+':revision:'+owner.paymentVersion;
+  owner.paymentHistory=[...(owner.paymentHistory||[]),{at,action:'Proof resubmitted',by:email,reference:utr,
+    previousPayer:owner.payerName,previousProof:owner.hasPaymentProof?archive:undefined}];
+  Object.assign(owner,{correctionHash:hash,utrNumber:utr,payerName:payer,hasPaymentProof:true,paymentProofName:fileName,
+    rejectionReason:undefined,paymentVersion:owner.paymentVersion+1});
+  const script=`
+    if redis.call('GET',KEYS[1]) ~= ARGV[1] then return 0 end
+    local otp=redis.call('GET',KEYS[2])
+    if not otp or cjson.decode(otp).verifiedAt ~= ARGV[2] then return 0 end
+    local old=redis.call('GET',KEYS[3])
+    if old then
+      if redis.call('EXISTS',KEYS[4])==1 then return 0 end
+      redis.call('MSET',KEYS[1],ARGV[3],KEYS[3],ARGV[4],KEYS[4],old)
+    else
+      redis.call('MSET',KEYS[1],ARGV[3],KEYS[3],ARGV[4])
+    end
+    redis.call('DEL',KEYS[2])
+    return 1
+  `;
+  const command=['EVAL',script,4,KV_DELEGATES_KEY,'etims2027:otp:'+email,proofKey,archive,raw,check.verifiedAt,
+    JSON.stringify(rows),JSON.stringify({fileData,fileMimeType,fileName,uploadedAt:at})];
+  const {result}=await kvRequest('/',{method:'POST',body:JSON.stringify(command)});
+  if(result!==1)return fail(409,'The record changed. Please retry.');
+  return res.status(200).json({success:true});
+}
+
 
 async function handleRegistrations(req: any, res: any): Promise<void> {
   const provider = hasCloudConfig();
@@ -205,13 +409,21 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       return;
     }
     const body = req.body || {};
-    const delegateId = String(body.delegateId || '').trim();
+    const tariff = quote(body.category, portalStatus.config);
+    if (!tariff || tariff.feeAmount !== body.feeAmount) {
+      return res.status(409).json({ success: false, code: 'FEE_CHANGED', message: 'Registration fee changed. Refresh to review the fee. If already paid, contact the Secretariat before paying again.' });
+    }
+    const desk = body.paymentMode === 'Payment at NSIT Registration Desk';
+    if (!desk && (!['UPI QR Transfer', 'Institutional NEFT / RTGS'].includes(body.paymentMode) ||
+        typeof body.payerName !== 'string' || body.payerName.trim().length < 2 || !String(body.utrNumber || '').trim())) {
+      return res.status(400).json({ success: false, message: 'Select a valid payment mode and provide the payer name and UTR for electronic transfers.' });
+    }
     const fullName = String(body.fullName || '').trim();
     const email = String(body.email || '').trim();
     const institution = String(body.institution || '').trim();
 
     const phone = String(body.phone || '').trim();
-    if (!delegateId || !fullName || !email.includes('@') || !institution) {
+    if (!fullName || !email.includes('@') || !institution) {
       res.status(400).json({ success: false, message: 'Missing required delegate fields.' });
       return;
     }
@@ -220,25 +432,10 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       return;
     }
 
-    const utrRaw = body.utrNumber ? String(body.utrNumber).trim().toUpperCase() : undefined;
+    const utrRaw = !desk && body.utrNumber ? String(body.utrNumber).trim().toUpperCase() : undefined;
     if (utrRaw && !/^[A-Z0-9]{12}$/.test(utrRaw)) {
       res.status(400).json({ success: false, message: 'UTR must be an exact 12-character alphanumeric code.' });
       return;
-    }
-
-    if (utrRaw && provider) {
-      const existingDelegates = await listKvArray(KV_DELEGATES_KEY, 'etims_delegates');
-      const dup = existingDelegates.find(
-        (d: any) => String(d?.utrNumber || '').trim().toUpperCase() === utrRaw
-      );
-      if (dup) {
-        res.status(409).json({
-          success: false,
-          code: 'DUPLICATE_UTR',
-          message: `UTR ${utrRaw} is already registered with another delegate (${dup.delegateId || 'existing pass'}). If someone misused your UTR, please contact the Conference Secretariat.`,
-        });
-        return;
-      }
     }
 
     const verifiedEmail = String(body.verifiedEmail || '').trim().toLowerCase();
@@ -248,16 +445,6 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
         success: false,
         code: 'EMAIL_NOT_VERIFIED',
         message: 'Email verification is required before registering.',
-      });
-      return;
-    }
-
-    const tokenCheck = await verifyAndConsumeRegistrationToken(verifiedEmail, emailVerificationToken);
-    if (!tokenCheck.ok) {
-      res.status(403).json({
-        success: false,
-        code: 'EMAIL_NOT_VERIFIED',
-        message: 'Email verification expired or invalid. Please verify your email again.',
       });
       return;
     }
@@ -285,7 +472,7 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
     }
 
     if (proofBase64) {
-      if (!ALLOWED_PROOF_MIMES.has(proofMime)) {
+      if (!ALLOWED_PROOF_MIMES.has(proofMime) || !validBase64(proofBase64)) {
         res.status(400).json({ success: false, message: 'Unsupported payment proof file type.' });
         return;
       }
@@ -295,24 +482,9 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       }
     }
 
-    const receivedLength = typeof body.photoDataUrl === 'string' ? body.photoDataUrl.length : 0;
     const rawPhoto =
       typeof body.photoDataUrl === 'string' ? body.photoDataUrl.replace(/\s+/g, '') : '';
     const regexPassed = /^data:image\/(jpeg|jpg|png);base64,[A-Za-z0-9+/=\s]+$/i.test(rawPhoto);
-    console.log('[registration photo]', {
-      delegateId,
-      receivedLength,
-      afterStripLength: rawPhoto.length,
-      prefix: rawPhoto.slice(0, 40),
-      regexPassed,
-    });
-    if (receivedLength !== rawPhoto.length) {
-      console.warn('[registration photo] characters stripped', {
-        delegateId,
-        receivedLength,
-        afterStripLength: rawPhoto.length,
-      });
-    }
     if (rawPhoto && /^data:image\/webp/i.test(rawPhoto)) {
       res.status(400).json({ success: false, message: 'Photo must be JPEG or PNG' });
       return;
@@ -321,77 +493,39 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       res.status(413).json({ success: false, message: 'Compressed delegate photo exceeds size limit.' });
       return;
     }
-    if (rawPhoto && !regexPassed) {
+    if (rawPhoto && (!regexPassed || !validBase64(rawPhoto.split(',')[1]))) {
       res.status(400).json({ success: false, message: 'Photo must be JPEG or PNG' });
       return;
     }
     const photoDataUrl = rawPhoto;
 
     const record = {
-      delegateId,
+      ...tariff,
       fullName,
       email,
       phone: body.phone ? String(body.phone).trim() : '',
       institution,
-      category: String(body.category || 'Delegate'),
-      badge: String(body.badge || 'Delegate'),
-      feeAmount: String(body.feeAmount || ''),
       presentationType: String(body.presentationType || ''),
       paymentMode: String(body.paymentMode || ''),
       utrNumber: utrRaw,
-      payerName: body.payerName ? String(body.payerName).trim().slice(0, 120) : undefined,
+      payerName: !desk && body.payerName ? String(body.payerName).trim().slice(0, 120) : undefined,
       hasPaymentProof: Boolean(proofBase64),
       paymentProofName: proofBase64 ? proofName || 'payment-proof' : undefined,
       hasPhoto: Boolean(photoDataUrl),
-      photoDataUrl: photoDataUrl || undefined,
+      photoDataUrl: provider === 'kv' ? undefined : photoDataUrl || undefined,
       submittedIp: getClientIp(req),
-      registeredAt: String(body.registeredAt || new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })),
+      registeredAtIso: new Date().toISOString(),
+      registeredAt: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
       utrVerified: false,
       emailVerified: true,
-      emailVerifiedAt: tokenCheck.verifiedAt,
     };
-
-    if (!provider) {
-      await sendConfirmationEmail('registration', record);
-      res.status(201).json({ success: true, cloudSynced: false, delegate: record });
-      return;
-    }
-
-    const { conflict } = await insertKvItemIfNew(KV_DELEGATES_KEY, 'etims_delegates', 'delegateId', record);
-    if (conflict) {
-      res.status(409).json({ success: false, message: 'Delegate ID already exists.' });
-      return;
-    }
-
-    const postWrites: Promise<unknown>[] = [];
-    if (photoDataUrl && provider === 'kv') {
-      console.log('[photo kv write]', { delegateId, bytes: photoDataUrl.length });
-      postWrites.push(
-        kvRequest(`/set/${encodeURIComponent(`etims2027:delegate_photo:${delegateId}`)}`, {
-          method: 'POST',
-          body: JSON.stringify({ photoDataUrl }),
-        })
-      );
-    }
-
-    if (proofBase64 && provider === 'kv') {
-      postWrites.push(
-        kvRequest(`/set/${encodeURIComponent(`etims2027:payment_proof:${delegateId}`)}`, {
-          method: 'POST',
-          body: JSON.stringify({
-            fileName: proofName || `${delegateId}-proof`,
-            fileMimeType: proofMime,
-            fileData: proofBase64,
-            uploadedAt: new Date().toISOString(),
-          }),
-        })
-      );
-    }
-
-    postWrites.push(sendConfirmationEmail('registration', record));
-    await Promise.all(postWrites);
-    res.status(201).json({ success: true, cloudSynced: true, delegate: record });
-    return;
+    const files: Record<string, unknown> = {};
+    if (photoDataUrl) files.delegate_photo = { photoDataUrl };
+    if (proofBase64) files.payment_proof = {
+      fileName: proofName || 'payment-proof', fileMimeType: proofMime,
+      fileData: proofBase64, uploadedAt: new Date().toISOString(),
+    };
+    return commit(req, res, 'delegate', record, files, portalStatus.revision);
   }
 
   if (req.method === 'GET') {
@@ -416,6 +550,8 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       delegate: found
         ? {
             delegateId: found.delegateId,
+            correctionRequested:Boolean(found.rejectionReason),
+            proofChanged:Boolean(found.correctionHash),
             utrVerified: Boolean(found.utrVerified),
             utrVerifiedAt: found.utrVerifiedAt,
             maskedEmail: maskEmailHint(found.email),
@@ -499,21 +635,11 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
       return;
     }
 
-    const tokenCheck = await verifyAndConsumeRegistrationToken(verifiedEmail, emailVerificationToken);
-    if (!tokenCheck.ok) {
-      res.status(403).json({
-        success: false,
-        code: 'EMAIL_NOT_VERIFIED',
-        message: 'Email verification expired or invalid. Please verify your email again.',
-      });
-      return;
-    }
-
     const fileDataRaw = typeof body.fileData === 'string' ? body.fileData.trim() : '';
     const cleanBase64 = fileDataRaw.includes('base64,')
       ? fileDataRaw.split('base64,')[1] || ''
       : fileDataRaw;
-    if (!cleanBase64 || cleanBase64.length < 100) {
+    if (!cleanBase64 || cleanBase64.length < 100 || !validBase64(cleanBase64)) {
       res.status(400).json({ success: false, message: 'Manuscript file (PDF or Word document) is required.' });
       return;
     }
@@ -538,36 +664,12 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
       fileName,
       fileSize: String(body.fileSize || 'PDF').trim(),
       hasFile: Boolean(cleanBase64),
-      submittedAt: String(body.submittedAt || new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })),
+      submittedAt: new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' }),
       reviewStatus: 'Submitted',
     };
-
-    if (!provider) {
-      await sendConfirmationEmail('submission', record);
-      res.status(201).json({ success: true, cloudSynced: false, submission: record });
-      return;
-    }
-
-    const { conflict } = await insertKvItemIfNew(KV_SUBMISSIONS_KEY, 'etims_submissions', 'trackingId', record);
-    if (conflict) {
-      res.status(409).json({ success: false, message: 'Tracking ID already exists.' });
-      return;
-    }
-
-    if (cleanBase64 && provider === 'kv') {
-      await kvRequest(`/set/${encodeURIComponent(`etims2027:file:${trackingId}`)}`, {
-        method: 'POST',
-        body: JSON.stringify({
-          fileName,
-          fileMimeType,
-          fileData: cleanBase64,
-        }),
-      });
-    }
-
-    await sendConfirmationEmail('submission', record);
-    res.status(201).json({ success: true, cloudSynced: true, submission: record });
-    return;
+    return commit(req, res, 'submission', record, {
+      file: { fileName, fileMimeType, fileData: cleanBase64 },
+    }, portalStatus.revision);
   }
 
   if (req.method === 'GET') {
@@ -698,6 +800,7 @@ export default async function handler(req: any, res: any) {
           badge: String(match.badge || ''),
           presentationType: String(match.presentationType || ''),
           paymentMode: String(match.paymentMode || ''),
+          correctionRequested:Boolean(match.rejectionReason),
           utrVerified: Boolean(match.utrVerified),
           checkedInDay1: Boolean(match.checkedInDay1),
           checkedInDay2: Boolean(match.checkedInDay2),
@@ -742,6 +845,10 @@ export default async function handler(req: any, res: any) {
         return;
       }
 
+      if (action === 'resubmit_proof') {
+        await resubmitProof(body,delegateId,all,found,res);
+        return;
+      }
       const otpScopeKey = hasValidId ? delegateId : `EMAIL:${emailQuery}`;
 
       if (action === 'send_otp') {
@@ -774,6 +881,9 @@ export default async function handler(req: any, res: any) {
           presentationType: String(d.presentationType || ''),
           paymentMode: String(d.paymentMode || ''),
           utrNumber: String(d.utrNumber || ''),
+          rejectionReason:d.rejectionReason,
+          proofChanged:Boolean(d.correctionHash),
+          paymentVersion:d.paymentVersion,
           utrVerified: Boolean(d.utrVerified),
           utrVerifiedAt: d.utrVerifiedAt ? String(d.utrVerifiedAt) : undefined,
           registeredAt: String(d.registeredAt || ''),
