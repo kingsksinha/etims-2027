@@ -888,8 +888,21 @@ Official Website: https://etims2027.nsiterp.in
                       }
                     }}
                     placeholder="e.g. ETIMS27-FAC-3041 (same ID will be your Paper ID)"
-                    className="w-full rounded-xl border border-[#E7E0D6] bg-white px-3 py-2 font-mono text-xs font-bold text-[#1C1917] placeholder:font-normal placeholder:text-[#57534E]/60 focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
+                    className={`w-full rounded-xl border bg-white px-3 py-2 font-mono text-xs font-bold text-[#1C1917] placeholder:font-normal placeholder:text-[#57534E]/60 focus:outline-none focus:ring-1 ${
+                      delegateId.trim().length >= 5 &&
+                      !/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(delegateId.trim()) &&
+                      (!'ETIMS27-'.startsWith(delegateId.trim()) || delegateId.trim().length > 18)
+                        ? 'border-red-400 focus:border-red-500 focus:ring-red-500'
+                        : 'border-[#E7E0D6] focus:border-[#7B1123] focus:ring-[#7B1123]'
+                    }`}
                   />
+                  {delegateId.trim().length >= 5 &&
+                    !/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(delegateId.trim()) &&
+                    (!'ETIMS27-'.startsWith(delegateId.trim()) || delegateId.trim().length > 18) && (
+                      <p className="text-[11px] font-medium text-red-600">
+                        Invalid Delegate Pass ID format. Expected e.g. <span className="font-mono font-bold">ETIMS27-FAC-3041</span>.
+                      </p>
+                    )}
                   {lookupStatus === 'loading' && (
                     <p className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#57534E]">
                       <Loader2 className="h-3 w-3 animate-spin text-[#7B1123]" />
