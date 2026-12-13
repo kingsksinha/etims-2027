@@ -793,33 +793,6 @@ export default function DelegateRegistrationModal({
                   <span>Pass (.txt)</span>
                 </button>
 
-                <a
-                  href={`mailto:${submittedRecord.email}?subject=${encodeURIComponent(`ETIMS 2027 Delegate Pass - ${submittedRecord.delegateId}`)}&body=${encodeURIComponent(
-                    `========================================================================\n` +
-                    `          ETIMS 2027 - OFFICIAL CONFERENCE DELEGATE PASS\n` +
-                    `    Netaji Subhas Institute of Technology (NSIT), Bihta, Patna\n` +
-                    `========================================================================\n\n` +
-                    `DELEGATE PASS ID      : ${submittedRecord.delegateId}\n` +
-                    `DELEGATE NAME         : ${submittedRecord.fullName}\n` +
-                    `INSTITUTION           : ${submittedRecord.institution}\n` +
-                    `CATEGORY              : ${submittedRecord.category}\n` +
-                    `REGISTRATION TARIFF   : ${submittedRecord.feeAmount}\n` +
-                    `ROLE / PARTICIPATION  : ${submittedRecord.presentationType}\n` +
-                    `CONFERENCE DATES      : 23–24 July 2027 (Provisional)\n` +
-                    `VENUE                 : NSIT Campus, Amhara, Bihta, Patna, Bihar\n` +
-                    `PAYMENT MODE          : ${submittedRecord.paymentMode}\n` +
-                    (submittedRecord.utrNumber ? `UTR / REF NUMBER      : ${submittedRecord.utrNumber}\n` : '') +
-                    `PAYMENT STATUS        : Provisional Pass (Verification at Desk)\n\n` +
-                    `CONFERENCE CONVENOR SECRETARIAT:\n` +
-                    `Dr. Atif Hussain (Assistant Professor, Dept of Civil Engineering)\n` +
-                    `Email: etims2027@nsiterp.in | Phone: +91 83402 58426\n`
-                  )}`}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-[#7B1123]/30 bg-white hover:bg-[#FAF8F5] px-4 py-3 text-xs font-bold text-[#7B1123] transition-all cursor-pointer shadow-xs"
-                >
-                  <Mail className="h-4 w-4" />
-                  <span>Email Copy to Me</span>
-                </a>
-
                 <button
                   type="button"
                   onClick={handleReset}
