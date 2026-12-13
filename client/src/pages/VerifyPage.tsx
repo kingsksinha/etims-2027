@@ -19,6 +19,7 @@ interface VerifiedCredential {
   category: string;
   badge: string;
   presentationType: string;
+  paymentMode?: string;
   utrVerified: boolean;
   checkedInDay1: boolean;
   checkedInDay2: boolean;
@@ -151,12 +152,20 @@ export default function VerifyPage() {
                 {credential.utrVerified ? (
                   <>
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span>UTR VERIFIED • CONFIRMED</span>
+                    <span>
+                      {credential.paymentMode?.toLowerCase().includes('desk')
+                        ? 'DESK PAID & VERIFIED'
+                        : 'UTR VERIFIED • CONFIRMED'}
+                    </span>
                   </>
                 ) : (
                   <>
                     <Clock className="h-3.5 w-3.5" />
-                    <span>PROVISIONAL • UTR PENDING</span>
+                    <span>
+                      {credential.paymentMode?.toLowerCase().includes('desk')
+                        ? 'DESK PAYMENT PENDING'
+                        : 'PROVISIONAL • UTR PENDING'}
+                    </span>
                   </>
                 )}
               </span>

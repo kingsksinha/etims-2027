@@ -167,6 +167,45 @@ export default function VenuePage() {
             ))}
           </div>
         </div>
+
+        {/* Outstation Accommodation & Hospitality */}
+        <div className="rounded-3xl border border-[#BF982E]/40 bg-white p-6 sm:p-8 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7B1123]">
+                Outstation Delegates
+              </span>
+              <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#1C1917] mt-0.5">
+                Campus Accommodation &amp; Nearby Stay
+              </h3>
+            </div>
+            <span className="rounded-full bg-[#FAF8F5] border border-[#E7E0D6] px-3 py-1 font-mono text-[11px] font-bold text-[#7B1123]">
+              Bihta &bull; Patna
+            </span>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3 text-xs text-[#57534E] leading-relaxed">
+            <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-4 space-y-1.5">
+              <div className="font-heading text-sm font-bold text-[#1C1917]">NSIT Campus Guest House &amp; Hostels</div>
+              <p>
+                Limited on-campus guest rooms and separate student hostel rooms are available for outstation presenters on prior request (first-come, first-served).
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-4 space-y-1.5">
+              <div className="font-heading text-sm font-bold text-[#1C1917]">Bihta &amp; Danapur Hotels</div>
+              <p>
+                Budget and business hotels are located within 10–25 minutes along NH-922 (Bihta Chowk) and Bailey Road / Danapur, with frequent auto and cab connectivity.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-4 space-y-1.5">
+              <div className="font-heading text-sm font-bold text-[#1C1917]">Hospitality Desk Support</div>
+              <p>
+                For group bookings or accommodation assistance after registration, email{' '}
+                <strong className="text-[#7B1123]">etims2027@nsiterp.in</strong> with your Delegate Pass ID.
+              </p>
+            </div>
+          </div>
+        </div>
       </Container>
 
       <ImageLightbox

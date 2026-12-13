@@ -672,7 +672,7 @@ export async function verifyPrefillOtp(
   emailRaw: string,
   delegateId: string,
   inputOtpRaw: string
-): Promise<{ ok: boolean; status: number; message?: string }> {
+): Promise<{ ok: boolean; status: number; message?: string; verificationToken?: string }> {
   const email = emailRaw.trim().toLowerCase();
   const inputOtp = inputOtpRaw.trim();
   if (!/^\d{6}$/.test(inputOtp)) {
@@ -705,8 +705,17 @@ export async function verifyPrefillOtp(
     return { ok: false, status: 400, message: `Invalid code. ${left} attempt${left === 1 ? '' : 's'} remaining.` };
   }
 
-  await deleteOtpRecord(otpKey);
-  return { ok: true, status: 200 };
+  const verifiedAt = new Date().toISOString();
+  const verificationToken = crypto
+    .createHmac('sha256', pepper)
+    .update(`${email}${verifiedAt}`)
+    .digest('hex');
+
+  await Promise.all([
+    deleteOtpRecord(otpKey),
+    setOtpRecord(`etims2027:otp:${email}`, { verified: true, verifiedAt }, 900),
+  ]);
+  return { ok: true, status: 200, verificationToken };
 }
 
 export async function sendInquiryEmails(inquiry: {

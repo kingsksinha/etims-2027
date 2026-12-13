@@ -226,6 +226,49 @@ export default function DatesPage() {
           </div>
         </div>
 
+        {/* Tentative 2-Day Program Schedule */}
+        <div className="mt-10 rounded-3xl border border-[#E7E0D6] bg-white p-6 sm:p-8 shadow-sm space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E0D6] pb-3">
+            <div>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7B1123]">
+                Conference Program Outline
+              </span>
+              <h3 className="font-heading text-xl font-bold text-[#1C1917] mt-0.5">
+                Tentative 2-Day Schedule (23–24 July 2027)
+              </h3>
+            </div>
+            <span className="rounded-full bg-[#FAF8F5] border border-[#E7E0D6] px-3 py-1 font-mono text-[11px] font-bold text-[#8C6D1F]">
+              Physical Mode &bull; IST
+            </span>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2 text-xs">
+            <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-5 space-y-3">
+              <div className="font-mono text-[11px] font-bold uppercase text-[#7B1123]">
+                Day 01 &bull; Friday, 23 July 2027
+              </div>
+              <ul className="space-y-2 text-[#57534E]">
+                <li><strong className="text-[#1C1917] font-mono">08:30 – 09:30</strong> &mdash; On-Site Registration, Kit &amp; I-Card Distribution</li>
+                <li><strong className="text-[#1C1917] font-mono">09:30 – 11:00</strong> &mdash; Inaugural Ceremony &amp; Lamp Lighting</li>
+                <li><strong className="text-[#1C1917] font-mono">11:15 – 13:00</strong> &mdash; Keynote Addresses (Track Plenary)</li>
+                <li><strong className="text-[#1C1917] font-mono">14:00 – 17:00</strong> &mdash; Parallel Technical Track Sessions (I &amp; II)</li>
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-5 space-y-3">
+              <div className="font-mono text-[11px] font-bold uppercase text-[#7B1123]">
+                Day 02 &bull; Saturday, 24 July 2027
+              </div>
+              <ul className="space-y-2 text-[#57534E]">
+                <li><strong className="text-[#1C1917] font-mono">09:30 – 11:00</strong> &mdash; Invited Industry &amp; Academic Talks</li>
+                <li><strong className="text-[#1C1917] font-mono">11:15 – 13:30</strong> &mdash; Parallel Technical &amp; Poster Sessions (III &amp; IV)</li>
+                <li><strong className="text-[#1C1917] font-mono">14:30 – 15:45</strong> &mdash; Best Paper Evaluations &amp; Panel Discussion</li>
+                <li><strong className="text-[#1C1917] font-mono">16:00 – 17:00</strong> &mdash; Valedictory Function &amp; Certificate Distribution</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
         {/* Action Link */}
         <div className="mt-10 rounded-3xl bg-white/80 backdrop-blur-md border border-white/20 p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
           <div className="text-xs text-[#57534E]">

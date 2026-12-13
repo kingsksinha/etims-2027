@@ -1,0 +1,50 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8" />
+<title>ETIMS 2027 Manuscript Template</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 10pt; line-height: 1.35; color: #111111; }
+  .header-note { font-size: 8.5pt; color: #7B1123; border-bottom: 1px solid #BF982E; padding-bottom: 4pt; margin-bottom: 10pt; text-align: center; }
+  h1.title { font-size: 18pt; font-weight: bold; text-align: center; margin: 6pt 0 8pt; }
+  .author { font-size: 10.5pt; text-align: center; margin-bottom: 12pt; color: #333333; }
+  .cols { column-count: 2; column-gap: 16pt; text-align: justify; }
+  h2 { font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 4pt; color: #000000; }
+  p { margin: 0 0 6pt; }
+  .abstract { font-weight: bold; }
+</style>
+</head>
+<body>
+  <div class="header-note">
+    1st National Conference on Emerging Technologies, Innovation and Multidisciplinary Studies (ETIMS 2027) &bull; NSIT Bihta, Patna
+  </div>
+
+  <h1 class="title">Paper Title: Replace with Your Manuscript Title (6&ndash;8 Pages, A4)</h1>
+  <div class="author">
+    <strong>Anonymous Author(s) for Double-Blind Peer Review</strong><br />
+    <em>(Omit author names, emails, and institutional affiliations in the initial review draft)</em>
+  </div>
+
+  <div class="cols">
+    <p><span class="abstract">Abstract&mdash;</span>Provide a concise 150&ndash;250 word summary of your research objectives, methodology, experimental or analytical results, and conclusions. Do not include citations or equations in the abstract.</p>
+    <p><span class="abstract">Keywords&mdash;</span>Keyword 1; Keyword 2; Keyword 3; Keyword 4; ETIMS 2027.</p>
+
+    <h2>I. Introduction</h2>
+    <p>Introduce the background, motivation, and key contributions of your work. Ensure similarity remains strictly below 15% including references.</p>
+
+    <h2>II. Methodology / Proposed Work</h2>
+    <p>Describe the proposed model, algorithm, experimental setup, or analytical framework in clear detail.</p>
+
+    <h2>III. Results and Discussion</h2>
+    <p>Summarize findings using clear tables, charts, and comparative analysis.</p>
+
+    <h2>IV. Conclusion</h2>
+    <p>State the principal conclusions and future scope of the research.</p>
+
+    <h2>References</h2>
+    <p>[1] A. Author and B. Author, &ldquo;Sample paper title,&rdquo; <em>Conference/Journal Name</em>, pp. 1&ndash;8, 2026.</p>
+  </div>
+</body>
+</html>

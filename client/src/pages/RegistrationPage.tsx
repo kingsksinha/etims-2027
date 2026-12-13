@@ -53,7 +53,7 @@ export default function RegistrationPage() {
   const [lookupStep, setLookupStep] = useState<'idle' | 'otp_sent' | 'verified'>('idle');
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState('');
-  const [lookupResult, setLookupResult] = useState<SavedDelegatePass | null>(null);
+  const [lookupResults, setLookupResults] = useState<SavedDelegatePass[]>([]);
 
   const handleSendLookupOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,7 +123,11 @@ export default function RegistrationPage() {
         setLookupError(data.message || 'Invalid or expired OTP.');
         return;
       }
-      setLookupResult(data.delegate as SavedDelegatePass);
+      const list: SavedDelegatePass[] =
+        Array.isArray(data.delegates) && data.delegates.length > 0
+          ? data.delegates
+          : [data.delegate];
+      setLookupResults(list);
       setLookupStep('verified');
     } catch {
       setLookupError('Verification failed. Please try again.');
@@ -596,7 +600,7 @@ export default function RegistrationPage() {
                   setLookupStep('idle');
                   setLookupOtp('');
                   setLookupError('');
-                  setLookupResult(null);
+                  setLookupResults([]);
                 }}
                 className="text-xs font-mono font-bold text-[#7B1123] hover:underline cursor-pointer"
               >
@@ -700,99 +704,103 @@ export default function RegistrationPage() {
             </p>
           )}
 
-          {lookupStep === 'verified' && lookupResult && (
-            <div className="rounded-xl border border-[#BF982E]/40 bg-[#FAF8F5] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-[#7B1123]">{lookupResult.delegateId}</span>
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold border ${
-                      lookupResult.utrVerified
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-amber-50 text-amber-800 border-amber-200'
-                    }`}
-                  >
-                    {lookupResult.utrVerified ? (
-                      <>
-                        <CheckCircle2 className="h-3 w-3" />
-                        <span>
-                          {lookupResult.paymentMode?.toLowerCase().includes('desk')
-                            ? 'Desk Paid & Verified'
-                            : 'UTR Verified'}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Clock className="h-3 w-3" />
-                        <span>
-                          {lookupResult.paymentMode?.toLowerCase().includes('desk')
-                            ? 'Desk Payment Pending'
-                            : 'Pending Finance Verification'}
-                        </span>
-                      </>
-                    )}
-                  </span>
-                </div>
-                <p className="font-heading text-sm font-bold text-[#1C1917]">
-                  {lookupResult.fullName} {lookupResult.institution ? `• ${lookupResult.institution}` : ''}
-                </p>
-                <p className="text-xs text-[#57534E]">
-                  {lookupResult.category} • {lookupResult.feeAmount || 'As per tariff'}
-                  {lookupResult.utrNumber ? ` • UTR: ${lookupResult.utrNumber}` : ''}
-                </p>
-              </div>
+          {lookupStep === 'verified' && lookupResults.length > 0 && (
+            <div className="space-y-3">
+              {lookupResults.map((lookupResult) => (
+                <div key={lookupResult.delegateId} className="rounded-xl border border-[#BF982E]/40 bg-[#FAF8F5] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-[#7B1123]">{lookupResult.delegateId}</span>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold border ${
+                          lookupResult.utrVerified
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
+                      >
+                        {lookupResult.utrVerified ? (
+                          <>
+                            <CheckCircle2 className="h-3 w-3" />
+                            <span>
+                              {lookupResult.paymentMode?.toLowerCase().includes('desk')
+                                ? 'Desk Paid & Verified'
+                                : 'UTR Verified'}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <Clock className="h-3 w-3" />
+                            <span>
+                              {lookupResult.paymentMode?.toLowerCase().includes('desk')
+                                ? 'Desk Payment Pending'
+                                : 'Pending Finance Verification'}
+                            </span>
+                          </>
+                        )}
+                      </span>
+                    </div>
+                    <p className="font-heading text-sm font-bold text-[#1C1917]">
+                      {lookupResult.fullName} {lookupResult.institution ? `• ${lookupResult.institution}` : ''}
+                    </p>
+                    <p className="text-xs text-[#57534E]">
+                      {lookupResult.category} • {lookupResult.feeAmount || 'As per tariff'}
+                      {lookupResult.utrNumber ? ` • UTR: ${lookupResult.utrNumber}` : ''}
+                    </p>
+                  </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() =>
-                    printDelegatePass({
-                      delegateId: lookupResult.delegateId,
-                      fullName: lookupResult.fullName,
-                      email: lookupResult.email || 'Not Provided',
-                      phone: lookupResult.phone || '',
-                      institution: lookupResult.institution || 'Academic / Industry Delegate',
-                      category: lookupResult.category,
-                      badge: lookupResult.badge || 'Delegate',
-                      feeAmount: lookupResult.feeAmount || 'As per tariff',
-                      presentationType: lookupResult.presentationType || 'Conference Delegate',
-                      paymentMode: lookupResult.paymentMode || 'Registration Desk',
-                      utrNumber: lookupResult.utrNumber,
-                      utrVerified: lookupResult.utrVerified,
-                      registeredAt: lookupResult.registeredAt,
-                    })
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
-                >
-                  <Printer className="h-3.5 w-3.5 text-[#F3D993]" />
-                  <span>Print QR Pass</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    printFeeReceipt({
-                      delegateId: lookupResult.delegateId,
-                      fullName: lookupResult.fullName,
-                      email: lookupResult.email || 'Not Provided',
-                      phone: lookupResult.phone || '',
-                      institution: lookupResult.institution || 'Academic / Industry Delegate',
-                      category: lookupResult.category,
-                      badge: lookupResult.badge || 'Delegate',
-                      feeAmount: lookupResult.feeAmount || 'As per tariff',
-                      presentationType: lookupResult.presentationType || 'Conference Delegate',
-                      paymentMode: lookupResult.paymentMode || 'Registration Desk',
-                      utrNumber: lookupResult.utrNumber,
-                      utrVerified: lookupResult.utrVerified,
-                      utrVerifiedAt: lookupResult.utrVerifiedAt,
-                      registeredAt: lookupResult.registeredAt,
-                    })
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#BF982E]/50 bg-white hover:bg-[#BF982E]/10 px-3.5 py-2 text-xs font-bold text-[#7B1123] cursor-pointer"
-                >
-                  <Receipt className="h-3.5 w-3.5 text-[#8C6D1F]" />
-                  <span>Print Fee Receipt</span>
-                </button>
-              </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        printDelegatePass({
+                          delegateId: lookupResult.delegateId,
+                          fullName: lookupResult.fullName,
+                          email: lookupResult.email || 'Not Provided',
+                          phone: lookupResult.phone || '',
+                          institution: lookupResult.institution || 'Academic / Industry Delegate',
+                          category: lookupResult.category,
+                          badge: lookupResult.badge || 'Delegate',
+                          feeAmount: lookupResult.feeAmount || 'As per tariff',
+                          presentationType: lookupResult.presentationType || 'Conference Delegate',
+                          paymentMode: lookupResult.paymentMode || 'Registration Desk',
+                          utrNumber: lookupResult.utrNumber,
+                          utrVerified: lookupResult.utrVerified,
+                          registeredAt: lookupResult.registeredAt,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+                    >
+                      <Printer className="h-3.5 w-3.5 text-[#F3D993]" />
+                      <span>Print QR Pass</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        printFeeReceipt({
+                          delegateId: lookupResult.delegateId,
+                          fullName: lookupResult.fullName,
+                          email: lookupResult.email || 'Not Provided',
+                          phone: lookupResult.phone || '',
+                          institution: lookupResult.institution || 'Academic / Industry Delegate',
+                          category: lookupResult.category,
+                          badge: lookupResult.badge || 'Delegate',
+                          feeAmount: lookupResult.feeAmount || 'As per tariff',
+                          presentationType: lookupResult.presentationType || 'Conference Delegate',
+                          paymentMode: lookupResult.paymentMode || 'Registration Desk',
+                          utrNumber: lookupResult.utrNumber,
+                          utrVerified: lookupResult.utrVerified,
+                          utrVerifiedAt: lookupResult.utrVerifiedAt,
+                          registeredAt: lookupResult.registeredAt,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#BF982E]/50 bg-white hover:bg-[#BF982E]/10 px-3.5 py-2 text-xs font-bold text-[#7B1123] cursor-pointer"
+                    >
+                      <Receipt className="h-3.5 w-3.5 text-[#8C6D1F]" />
+                      <span>Print Fee Receipt</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

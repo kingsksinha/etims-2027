@@ -697,6 +697,7 @@ export default async function handler(req: any, res: any) {
           category: String(match.category || ''),
           badge: String(match.badge || ''),
           presentationType: String(match.presentationType || ''),
+          paymentMode: String(match.paymentMode || ''),
           utrVerified: Boolean(match.utrVerified),
           checkedInDay1: Boolean(match.checkedInDay1),
           checkedInDay2: Boolean(match.checkedInDay2),
@@ -761,24 +762,30 @@ export default async function handler(req: any, res: any) {
           res.status(verifyRes.status).json({ success: false, message: verifyRes.message });
           return;
         }
+        const mapDelegate = (d: any) => ({
+          delegateId: String(d.delegateId),
+          fullName: String(d.fullName || ''),
+          email: String(d.email || ''),
+          phone: String(d.phone || ''),
+          institution: String(d.institution || ''),
+          category: String(d.category || ''),
+          badge: String(d.badge || ''),
+          feeAmount: String(d.feeAmount || ''),
+          presentationType: String(d.presentationType || ''),
+          paymentMode: String(d.paymentMode || ''),
+          utrNumber: String(d.utrNumber || ''),
+          utrVerified: Boolean(d.utrVerified),
+          utrVerifiedAt: d.utrVerifiedAt ? String(d.utrVerifiedAt) : undefined,
+          registeredAt: String(d.registeredAt || ''),
+        });
+        const matchingList = hasValidId
+          ? [found]
+          : all.filter((d: any) => String(d?.email || '').trim().toLowerCase() === emailQuery);
         res.status(200).json({
           success: true,
-          delegate: {
-            delegateId: String(found.delegateId),
-            fullName: String(found.fullName || ''),
-            email: String(found.email || ''),
-            phone: String(found.phone || ''),
-            institution: String(found.institution || ''),
-            category: String(found.category || ''),
-            badge: String(found.badge || ''),
-            feeAmount: String(found.feeAmount || ''),
-            presentationType: String(found.presentationType || ''),
-            paymentMode: String(found.paymentMode || ''),
-            utrNumber: String(found.utrNumber || ''),
-            utrVerified: Boolean(found.utrVerified),
-            utrVerifiedAt: found.utrVerifiedAt ? String(found.utrVerifiedAt) : undefined,
-            registeredAt: String(found.registeredAt || ''),
-          },
+          verificationToken: verifyRes.verificationToken,
+          delegate: mapDelegate(found),
+          delegates: matchingList.map(mapDelegate),
         });
         return;
       }

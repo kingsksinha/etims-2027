@@ -533,10 +533,28 @@ export default function SubmissionPage() {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#E7E0D6]">
+              <div className="pt-4 border-t border-[#E7E0D6] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <p className="text-xs text-[#57534E]">
-                  Official MS Word and LaTeX templates will be provided with the formal Call for Papers circular release. Authors may format drafts according to standard conference formats.
+                  Download the starter ETIMS 2027 two-column templates below (remember to omit author names in the initial double-blind review draft).
                 </p>
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <a
+                    href="/templates/ETIMS_2027_Word_Template.doc"
+                    download="ETIMS_2027_Word_Template.doc"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-[#F3D993]" />
+                    <span>Word Template (.doc)</span>
+                  </a>
+                  <a
+                    href="/templates/ETIMS_2027_LaTeX_Template.tex"
+                    download="ETIMS_2027_LaTeX_Template.tex"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#7B1123]/30 bg-[#FAF8F5] hover:bg-[#7B1123]/10 px-4 py-2 text-xs font-bold text-[#7B1123] transition-colors"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    <span>LaTeX Template (.tex)</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>

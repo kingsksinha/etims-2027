@@ -74,6 +74,8 @@ export default function PaperSubmissionModal({
   const [prefillOtpBusy, setPrefillOtpBusy] = useState(false);
   const [prefillOtpError, setPrefillOtpError] = useState<string | null>(null);
   const [prefillDemoOtp, setPrefillDemoOtp] = useState<string | null>(null);
+  const [prefillToken, setPrefillToken] = useState('');
+  const [prefillVerifiedEmail, setPrefillVerifiedEmail] = useState('');
 
   const [step, setStep] = useState<1 | 2>(1);
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
@@ -209,7 +211,14 @@ export default function PaperSubmissionModal({
       }
       const del = data.delegate;
       if (del.fullName) setAuthorName(String(del.fullName));
-      if (del.email) setEmail(String(del.email));
+      if (del.email) {
+        const normalized = String(del.email).trim().toLowerCase();
+        setEmail(String(del.email));
+        setPrefillVerifiedEmail(normalized);
+      }
+      if (data.verificationToken) {
+        setPrefillToken(String(data.verificationToken));
+      }
       if (del.phone && del.phone !== 'Not Provided') setPhone(String(del.phone));
       if (del.institution) setInstitution(String(del.institution));
       setPrefillOtpSent(false);
@@ -285,6 +294,17 @@ export default function PaperSubmissionModal({
       setValidationError('Please accept the academic integrity & similarity confirmation.');
       return;
     }
+
+    if (!isResend && prefillToken && prefillVerifiedEmail && cleanEmail === prefillVerifiedEmail) {
+      setOtpSending(true);
+      try {
+        await finalizeSubmission(prefillToken, prefillVerifiedEmail);
+      } finally {
+        setOtpSending(false);
+      }
+      return;
+    }
+
     if (isResend && resendsUsed >= 3) {
       setOtpError(`Maximum resend limit reached. Contact ${CONVENOR.email}.`);
       return;
@@ -550,6 +570,8 @@ Official Website: https://etims2027.nsiterp.in
     setStep(1);
     setAuthorName('');
     setEmail('');
+    setPrefillToken('');
+    setPrefillVerifiedEmail('');
     setPhone('');
     setInstitution('');
     setPaperTitle('');
@@ -1157,7 +1179,13 @@ Official Website: https://etims2027.nsiterp.in
                     ) : (
                       <>
                         <Mail className="h-4 w-4" />
-                        <span>Send Verification Code &amp; Submit</span>
+                        <span>
+                          {prefillToken &&
+                          prefillVerifiedEmail &&
+                          email.trim().toLowerCase() === prefillVerifiedEmail
+                            ? 'Submit Manuscript'
+                            : 'Send Verification Code & Submit'}
+                        </span>
                       </>
                     )}
                   </button>
