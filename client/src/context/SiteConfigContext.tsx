@@ -355,7 +355,12 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
         finalDeadline: pickStr('finalDeadline', REGISTRATION_TERMS.finalDeadline),
         inclusions: pickStr('inclusions', REGISTRATION_TERMS.inclusions),
       },
-      isEarlyFeeActive: isEarlyBirdActive(pickStr('earlyDeadline', REGISTRATION_TERMS.earlyDeadline)),
+      isEarlyFeeActive:
+        rawOverride.feeTierMode === 'early'
+          ? true
+          : rawOverride.feeTierMode === 'regular'
+          ? false
+          : isEarlyBirdActive(pickStr('earlyDeadline', REGISTRATION_TERMS.earlyDeadline)),
       paymentInfo: {
         upiId: pickStr('upiId', DEFAULT_VALUE.paymentInfo.upiId),
         bankAccountName: pickStr('bankAccountName', DEFAULT_VALUE.paymentInfo.bankAccountName),
