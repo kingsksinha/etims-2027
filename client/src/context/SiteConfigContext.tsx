@@ -74,6 +74,58 @@ export function resolvePortalState(
   return { mode: safeMode, state: 'open', isOpen: true, openAt, closeAt, label: 'Open' };
 }
 
+const MONTH_INDEX: Record<string, string> = {
+  jan: '01',
+  january: '01',
+  feb: '02',
+  february: '02',
+  mar: '03',
+  march: '03',
+  apr: '04',
+  april: '04',
+  may: '05',
+  jun: '06',
+  june: '06',
+  jul: '07',
+  july: '07',
+  aug: '08',
+  august: '08',
+  sep: '09',
+  sept: '09',
+  september: '09',
+  oct: '10',
+  october: '10',
+  nov: '11',
+  november: '11',
+  dec: '12',
+  december: '12',
+};
+
+function parseDeadlineToIsoDate(raw: string): string | null {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const match = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+  if (match) {
+    const day = match[1].padStart(2, '0');
+    const month = MONTH_INDEX[match[2].toLowerCase()];
+    const year = match[3];
+    if (month) return `${year}-${month}-${day}`;
+  }
+  const parsed = Date.parse(s);
+  if (!Number.isNaN(parsed)) {
+    return new Date(parsed).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  }
+  return null;
+}
+
+export function isEarlyBirdActive(earlyDeadline: string): boolean {
+  const iso = parseDeadlineToIsoDate(earlyDeadline);
+  if (!iso) return true;
+  const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  return todayIst <= iso;
+}
+
 export interface LiveSiteConfig {
   announcementEnabled: boolean;
   announcementText: string;
@@ -101,6 +153,7 @@ export interface LiveSiteConfig {
     publicationNote: string;
     currency: string;
   };
+  isEarlyFeeActive: boolean;
   paymentInfo: {
     upiId: string;
     bankAccountName: string;
@@ -145,6 +198,7 @@ const DEFAULT_VALUE: LiveSiteConfig = {
   categories: REGISTRATION_CATEGORIES,
   tracks: RESEARCH_TRACKS,
   terms: { ...REGISTRATION_TERMS },
+  isEarlyFeeActive: isEarlyBirdActive(REGISTRATION_TERMS.earlyDeadline),
   paymentInfo: {
     upiId: 'etims2027@nsitbihta.sbi',
     bankAccountName: 'NSIT ETIMS 2027 Conference',
@@ -301,6 +355,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
         finalDeadline: pickStr('finalDeadline', REGISTRATION_TERMS.finalDeadline),
         inclusions: pickStr('inclusions', REGISTRATION_TERMS.inclusions),
       },
+      isEarlyFeeActive: isEarlyBirdActive(pickStr('earlyDeadline', REGISTRATION_TERMS.earlyDeadline)),
       paymentInfo: {
         upiId: pickStr('upiId', DEFAULT_VALUE.paymentInfo.upiId),
         bankAccountName: pickStr('bankAccountName', DEFAULT_VALUE.paymentInfo.bankAccountName),

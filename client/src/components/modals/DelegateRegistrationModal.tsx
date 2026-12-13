@@ -97,7 +97,7 @@ export default function DelegateRegistrationModal({
   onClose,
   defaultCategory,
 }: DelegateRegistrationModalProps) {
-  const { categories: REGISTRATION_CATEGORIES, paymentInfo } = useSiteConfig();
+  const { categories: REGISTRATION_CATEGORIES, paymentInfo, isEarlyFeeActive } = useSiteConfig();
   const ETIMS_UPI_ID = paymentInfo.upiId;
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedCategoryIdx, setSelectedCategoryIdx] = useState<number>(() =>
@@ -214,7 +214,9 @@ export default function DelegateRegistrationModal({
   }, [isOpen, handleRequestClose]);
 
   const selectedCat = REGISTRATION_CATEGORIES[selectedCategoryIdx] || REGISTRATION_CATEGORIES[0];
-  const numericFee = selectedCat.earlyFormatted.replace(/[^0-9]/g, '') || '1500';
+  const activeFee = isEarlyFeeActive ? selectedCat.earlyFormatted : selectedCat.regularFormatted;
+  const activeTariffLabel = isEarlyFeeActive ? 'Early Bird' : 'Regular';
+  const numericFee = activeFee.replace(/[^0-9]/g, '') || '1500';
   const upiUri = `upi://pay?pa=${encodeURIComponent(ETIMS_UPI_ID)}&pn=${encodeURIComponent(
     'ETIMS 2027 NSIT Bihta'
   )}&am=${encodeURIComponent(numericFee)}&cu=INR&tn=${encodeURIComponent(
@@ -499,7 +501,7 @@ export default function DelegateRegistrationModal({
       institution: institution.trim(),
       category: selectedCat.category,
       badge: selectedCat.badge,
-      feeAmount: selectedCat.earlyFormatted,
+      feeAmount: activeFee,
       presentationType:
         presentationType === 'presenting' ? 'Presenting Author (Oral / Poster)' : 'Attendee Observer',
       paymentMode:
@@ -592,7 +594,7 @@ export default function DelegateRegistrationModal({
       `Email Address         : ${submittedRecord.email} (Verified)`,
       `Contact Phone         : ${submittedRecord.phone || 'Not Provided'}`,
       `Category Tier         : ${submittedRecord.category} (${submittedRecord.badge})`,
-      `Registration Tariff   : ${submittedRecord.feeAmount} (Early Bird)`,
+      `Registration Tariff   : ${submittedRecord.feeAmount} (${activeTariffLabel})`,
       `Role                  : ${submittedRecord.presentationType}`,
       `Payment Verification  : ${submittedRecord.paymentMode}`,
       ...(submittedRecord.utrNumber ? [`UTR / Ref Number      : ${submittedRecord.utrNumber}`] : []),
@@ -888,7 +890,7 @@ export default function DelegateRegistrationModal({
                               <span className="text-[10px] font-mono text-[#57534E]">{cat.badge}</span>
                             </div>
                             <span className="font-heading font-black text-xs text-[#7B1123] shrink-0">
-                              {cat.earlyFormatted}
+                              {isEarlyFeeActive ? cat.earlyFormatted : cat.regularFormatted}
                             </span>
                           </button>
                         );
@@ -1187,7 +1189,7 @@ export default function DelegateRegistrationModal({
                       <span>Verified Email: {verifiedEmail || email}</span>
                     </span>
                     <span className="font-mono font-bold text-[#7B1123] shrink-0">
-                      {selectedCat.earlyFormatted}
+                      {activeFee}
                     </span>
                   </div>
 
@@ -1224,7 +1226,7 @@ export default function DelegateRegistrationModal({
                               ))}
                             </svg>
                             <span className="mt-1 block font-mono text-[9px] font-bold text-[#7B1123]">
-                              PAY {selectedCat.earlyFormatted}
+                              PAY {activeFee}
                             </span>
                           </div>
 
@@ -1240,7 +1242,7 @@ export default function DelegateRegistrationModal({
                             </div>
                             <p className="text-[11px] text-[#57534E] leading-relaxed">
                               Scan with GPay, PhonePe, Paytm, or BHIM for{' '}
-                              <strong className="text-[#1C1917]">{selectedCat.earlyFormatted}</strong>, then enter
+                              <strong className="text-[#1C1917]">{activeFee}</strong>, then enter
                               your 12-digit UTR below.
                             </p>
                             <div className="flex items-center justify-between gap-2 rounded-lg border border-[#E7E0D6] bg-white px-2.5 py-1.5">
@@ -1275,7 +1277,7 @@ export default function DelegateRegistrationModal({
                               <span>NSIT Institutional NEFT / RTGS Details</span>
                             </span>
                             <span className="font-mono text-[11px] font-black text-[#7B1123]">
-                              {selectedCat.earlyFormatted}
+                              {activeFee}
                             </span>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-[#E7E0D6] bg-white p-2.5 text-[11px]">
@@ -1420,7 +1422,7 @@ export default function DelegateRegistrationModal({
                     ) : (
                       <>
                         <Sparkles className="h-4 w-4 text-[#F3D993]" />
-                        <span>Confirm &amp; Generate Delegate Pass ({selectedCat.earlyFormatted})</span>
+                        <span>Confirm &amp; Generate Delegate Pass ({activeFee})</span>
                       </>
                     )}
                   </button>

@@ -34,8 +34,12 @@ const INCLUSIONS = [
 ];
 
 export default function RegistrationPage() {
-  const { categories: REGISTRATION_CATEGORIES, terms: REGISTRATION_TERMS, registrationStatus } =
-    useSiteConfig();
+  const {
+    categories: REGISTRATION_CATEGORIES,
+    terms: REGISTRATION_TERMS,
+    registrationStatus,
+    isEarlyFeeActive,
+  } = useSiteConfig();
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('Faculty');
   const [recentPasses, setRecentPasses] = useState<SavedDelegatePass[]>([]);
@@ -206,8 +210,8 @@ export default function RegistrationPage() {
         <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-[#E7E0D6] bg-white shadow-md">
           <div className="hidden lg:grid grid-cols-12 gap-4 px-8 py-4 bg-[#5C1324] text-white text-xs font-mono font-bold uppercase tracking-wider">
             <div className="col-span-5">Category & Scope</div>
-            <div className="col-span-3 text-center">Early Fee (by 20 June 2027)</div>
-            <div className="col-span-3 text-center">Regular Fee (by 10 July 2027)</div>
+            <div className="col-span-3 text-center">Early Fee (by {REGISTRATION_TERMS.earlyDeadline})</div>
+            <div className="col-span-3 text-center">Regular Fee (by {REGISTRATION_TERMS.finalDeadline})</div>
             <div className="col-span-1 text-right">Badge</div>
           </div>
 
@@ -234,16 +238,38 @@ export default function RegistrationPage() {
 
                 {/* Desktop Fee Columns (Hidden on Mobile) */}
                 <div className="hidden lg:flex lg:col-span-3 justify-center items-center">
-                  <div className="rounded-xl border border-[#7B1123]/30 bg-[#7B1123]/5 px-4 py-2 text-center">
-                    <span className="font-heading text-lg font-black text-[#7B1123] whitespace-nowrap">
+                  <div
+                    className={`rounded-xl border px-4 py-2 text-center ${
+                      isEarlyFeeActive
+                        ? 'border-[#7B1123]/30 bg-[#7B1123]/5'
+                        : 'border-[#E7E0D6] bg-[#FAF8F5]'
+                    }`}
+                  >
+                    <span
+                      className={`font-heading text-lg whitespace-nowrap ${
+                        isEarlyFeeActive
+                          ? 'font-black text-[#7B1123]'
+                          : 'font-bold text-[#78716C] line-through decoration-[#78716C]/50'
+                      }`}
+                    >
                       {cat.earlyFormatted}
                     </span>
                   </div>
                 </div>
 
                 <div className="hidden lg:flex lg:col-span-3 justify-center items-center">
-                  <div className="rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-4 py-2 text-center">
-                    <span className="font-heading text-lg font-bold text-[#57534E] whitespace-nowrap">
+                  <div
+                    className={`rounded-xl border px-4 py-2 text-center ${
+                      !isEarlyFeeActive
+                        ? 'border-[#7B1123]/30 bg-[#7B1123]/5'
+                        : 'border-[#E7E0D6] bg-[#FAF8F5]'
+                    }`}
+                  >
+                    <span
+                      className={`font-heading text-lg whitespace-nowrap ${
+                        !isEarlyFeeActive ? 'font-black text-[#7B1123]' : 'font-bold text-[#57534E]'
+                      }`}
+                    >
                       {cat.regularFormatted}
                     </span>
                   </div>
@@ -252,24 +278,55 @@ export default function RegistrationPage() {
                 <div className="hidden lg:flex col-span-1 justify-end">
                   <button
                     type="button"
+                    disabled={!registrationStatus.isOpen}
                     onClick={() => handleOpenModal(cat.category)}
-                    className="rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-3.5 py-1.5 text-[11px] font-mono font-bold text-white shadow-xs transition-all cursor-pointer whitespace-nowrap"
+                    className={`rounded-xl px-3.5 py-1.5 text-[11px] font-mono font-bold shadow-xs transition-all whitespace-nowrap ${
+                      registrationStatus.isOpen
+                        ? 'bg-[#7B1123] hover:bg-[#5C1324] text-white cursor-pointer'
+                        : 'bg-[#E7E0D6] text-[#78716C] cursor-not-allowed shadow-none'
+                    }`}
                   >
-                    Register &rarr;
+                    {registrationStatus.isOpen ? 'Register →' : registrationStatus.label}
                   </button>
                 </div>
 
                 {/* Mobile Fee Display (Clean, Symmetrical 2-Column Grid — No Broken Currency Symbols!) */}
                 <div className="lg:hidden grid grid-cols-2 gap-2.5 pt-2 border-t border-[#E7E0D6]">
-                  <div className="rounded-xl border border-[#7B1123]/30 bg-[#7B1123]/5 p-2.5 text-center">
-                    <span className="text-[10px] font-mono text-[#57534E] uppercase block mb-0.5">Early (by 20 Jun)</span>
-                    <span className="font-heading text-base font-black text-[#7B1123] whitespace-nowrap block">
+                  <div
+                    className={`rounded-xl border p-2.5 text-center ${
+                      isEarlyFeeActive
+                        ? 'border-[#7B1123]/30 bg-[#7B1123]/5'
+                        : 'border-[#E7E0D6] bg-[#FAF8F5]'
+                    }`}
+                  >
+                    <span className="text-[10px] font-mono text-[#57534E] uppercase block mb-0.5">
+                      Early ({REGISTRATION_TERMS.earlyDeadline})
+                    </span>
+                    <span
+                      className={`font-heading text-base whitespace-nowrap block ${
+                        isEarlyFeeActive
+                          ? 'font-black text-[#7B1123]'
+                          : 'font-bold text-[#78716C] line-through decoration-[#78716C]/50'
+                      }`}
+                    >
                       {cat.earlyFormatted}
                     </span>
                   </div>
-                  <div className="rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] p-2.5 text-center">
-                    <span className="text-[10px] font-mono text-[#57534E] uppercase block mb-0.5">Regular (by 10 Jul)</span>
-                    <span className="font-heading text-base font-bold text-[#57534E] whitespace-nowrap block">
+                  <div
+                    className={`rounded-xl border p-2.5 text-center ${
+                      !isEarlyFeeActive
+                        ? 'border-[#7B1123]/30 bg-[#7B1123]/5'
+                        : 'border-[#E7E0D6] bg-[#FAF8F5]'
+                    }`}
+                  >
+                    <span className="text-[10px] font-mono text-[#57534E] uppercase block mb-0.5">
+                      Regular ({REGISTRATION_TERMS.finalDeadline})
+                    </span>
+                    <span
+                      className={`font-heading text-base whitespace-nowrap block ${
+                        !isEarlyFeeActive ? 'font-black text-[#7B1123]' : 'font-bold text-[#57534E]'
+                      }`}
+                    >
                       {cat.regularFormatted}
                     </span>
                   </div>
@@ -279,10 +336,15 @@ export default function RegistrationPage() {
                 <div className="lg:hidden pt-1">
                   <button
                     type="button"
+                    disabled={!registrationStatus.isOpen}
                     onClick={() => handleOpenModal(cat.category)}
-                    className="w-full rounded-xl bg-[#7B1123] hover:bg-[#5C1324] py-2.5 text-xs font-mono font-bold text-white shadow-xs transition-all cursor-pointer text-center"
+                    className={`w-full rounded-xl py-2.5 text-xs font-mono font-bold shadow-xs transition-all text-center ${
+                      registrationStatus.isOpen
+                        ? 'bg-[#7B1123] hover:bg-[#5C1324] text-white cursor-pointer'
+                        : 'bg-[#E7E0D6] text-[#78716C] cursor-not-allowed shadow-none'
+                    }`}
                   >
-                    Register as {cat.badge} &rarr;
+                    {registrationStatus.isOpen ? `Register as ${cat.badge} →` : registrationStatus.label}
                   </button>
                 </div>
               </div>

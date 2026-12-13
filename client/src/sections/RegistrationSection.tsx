@@ -8,7 +8,7 @@ import SectionHeading from '../components/common/SectionHeading';
 import { useSiteConfig } from '../context/SiteConfigContext';
 
 export default function RegistrationSection() {
-  const { categories: REGISTRATION_CATEGORIES, terms: REGISTRATION_TERMS } = useSiteConfig();
+  const { categories: REGISTRATION_CATEGORIES, terms: REGISTRATION_TERMS, isEarlyFeeActive } = useSiteConfig();
   return (
     <section id="registration" className="relative py-20 md:py-28 bg-[#FAF8F5] border-b border-[#E7E0D6] overflow-hidden">
       {/* Background Lighting */}
@@ -71,20 +71,50 @@ export default function RegistrationSection() {
 
               <div className="shrink-0 flex items-center lg:flex-col lg:items-end justify-between lg:justify-center border-t lg:border-t-0 border-[#E7E0D6] pt-4 lg:pt-0 gap-4">
                 <div className="flex items-center gap-3 text-right">
-                  <div className="rounded-xl border border-[#7B1123]/30 bg-[#FAF8F5] px-4 py-2 text-center shadow-xs">
-                    <span className="text-[10px] font-mono text-[#7B1123] uppercase block font-bold">
+                  <div
+                    className={`rounded-xl border px-4 py-2 text-center shadow-xs ${
+                      isEarlyFeeActive
+                        ? 'border-[#7B1123]/30 bg-[#FAF8F5]'
+                        : 'border-[#E7E0D6] bg-white'
+                    }`}
+                  >
+                    <span
+                      className={`text-[10px] font-mono uppercase block ${
+                        isEarlyFeeActive ? 'text-[#7B1123] font-bold' : 'text-[#78716C] font-semibold'
+                      }`}
+                    >
                       Early (INR)
                     </span>
-                    <span className="font-heading text-lg sm:text-xl font-black text-[#7B1123]">
+                    <span
+                      className={`font-heading text-lg sm:text-xl ${
+                        isEarlyFeeActive
+                          ? 'font-black text-[#7B1123]'
+                          : 'font-bold text-[#78716C] line-through decoration-[#78716C]/50'
+                      }`}
+                    >
                       {cat.earlyFormatted}
                     </span>
                   </div>
 
-                  <div className="rounded-xl border border-[#E7E0D6] bg-white px-4 py-2 text-center shadow-xs">
-                    <span className="text-[10px] font-mono text-[#57534E] uppercase block font-semibold">
+                  <div
+                    className={`rounded-xl border px-4 py-2 text-center shadow-xs ${
+                      !isEarlyFeeActive
+                        ? 'border-[#7B1123]/30 bg-[#FAF8F5]'
+                        : 'border-[#E7E0D6] bg-white'
+                    }`}
+                  >
+                    <span
+                      className={`text-[10px] font-mono uppercase block ${
+                        !isEarlyFeeActive ? 'text-[#7B1123] font-bold' : 'text-[#57534E] font-semibold'
+                      }`}
+                    >
                       Regular (INR)
                     </span>
-                    <span className="font-heading text-lg sm:text-xl font-bold text-[#1C1917]">
+                    <span
+                      className={`font-heading text-lg sm:text-xl ${
+                        !isEarlyFeeActive ? 'font-black text-[#7B1123]' : 'font-bold text-[#1C1917]'
+                      }`}
+                    >
                       {cat.regularFormatted}
                     </span>
                   </div>
