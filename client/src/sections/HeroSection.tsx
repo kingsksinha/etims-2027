@@ -1,4 +1,5 @@
-﻿import { Link } from 'react-router-dom';
+import CampusGallery from '../components/sections/CampusGallery';
+import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
   CalendarDays,
@@ -118,6 +119,7 @@ export default function HeroSection() {
                 <Download size={16} />
                 Brochure (PDF)
               </a>
+              <CampusGallery />
             </div>
           </div>
           <div className="summit-base">

@@ -1,4 +1,4 @@
-﻿.summit {
+.summit {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -53,7 +53,6 @@
 @keyframes summit-arrive {
   from {
     opacity: 0;
-    transform: translateY(12px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -153,15 +152,15 @@
   border: 1px solid #ffffff99;
   background: #ffffff0a;
 }
-.summit-actions a:last-child {
+.summit-actions a:last-of-type {
   padding: 0 10px;
   font-weight: 500;
 }
-.summit-actions a:not(:last-child):hover {
+.summit-actions a:not(:last-of-type):hover {
   background: white;
   color: #5c1324;
 }
-.summit-actions a:last-child:hover,
+.summit-actions a:last-of-type:hover,
 .summit-info a:hover,
 .summit-host:hover {
   color: var(--gold);
@@ -268,55 +267,222 @@
     padding-left: 12px;
   }
 }
+.venue-trigger,
+.venue-dialog button,
+.voices button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: white;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #ffffff60;
+  background: #24081275;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.venue-trigger {
+  position: absolute;
+  right: 32px;
+  bottom: 144px;
+  gap: 10px;
+  width: auto;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 32px;
+  font-weight: 600;
+  font-size: 13px;
+  background: #270e18a6;
+  backdrop-filter: blur(10px);
+}
+.venue-trigger:hover,
+.venue-dialog button:hover,
+.voices button:hover {
+  background: #f5d384;
+  color: #40091a;
+}
+body:has(.venue-dialog[open]) {
+  overflow: hidden;
+}
+.voices {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(42px, 6vw, 86px) 0;
+  color: #fffaf3;
+  background: linear-gradient(110deg, #3b0d1d, #681329);
+  overflow: hidden;
+}
+.voices:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    circle at 12% 104%,
+    transparent 0 17px,
+    #f8d68222 18px,
+    transparent 19px
+  );
+  mask-image: linear-gradient(90deg, #000, transparent 60%);
+}
+.milestones {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin-top: 36px;
+}
+.milestones li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-direction: column;
+  border-top: 1px solid #d9b96e;
+  padding: 26px 24px 0 0;
+}
+.milestones li:before {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: #fffdf8;
+  border: 2px solid #a67a1d;
+  border-radius: 100%;
+  left: 0;
+  top: -6px;
+}
+.milestones .next-date:before {
+  background: #7b1123;
+  border-color: #7b1123;
+  box-shadow: 0 0 0 6px #7b112317;
+}
+.milestones time {
+  color: #661026;
+  font: 700 clamp(20px, 1.95vw, 29px)/1.2 var(--font-heading);
+}
+.milestones h3 {
+  margin: 10px 0;
+  color: #443b37;
+  font: 600 14px/1.45 var(--font-body);
+  text-wrap: balance;
+}
+.milestones button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 12px;
+  color: #781b2c;
+  cursor: pointer;
+}
+.milestones button:hover {
+  text-decoration: underline;
+}
+@media (max-width: 900px) {
+  .milestones {
+    grid-template-columns: 1fr;
+    margin: 25px 0 0 7px;
+  }
+  .milestones li {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0 12px 22px;
+    border-top: none;
+    border-left: 1px solid #d9b96e;
+  }
+  .milestones li:before {
+    left: -6px;
+    top: calc(50% - 6px);
+  }
+  .milestones h3 {
+    font-size: 13px;
+    margin: 4px 0 0;
+  }
+  .milestones button {
+    flex: none;
+    border: 1px solid #dfd1c4;
+    border-radius: 50%;
+    width: 44px;
+    justify-content: center;
+  }
+  .milestones button span {
+    display: none;
+  }
+}
 @media (max-width: 767px) {
+  .summit {
+    --photo-height: clamp(184px, 55vw, 300px);
+    background: radial-gradient(ellipse at 50% 12%, #751a32, #410b1c 60%);
+  }
+  .summit::before,
+  .summit-lines {
+    display: none;
+  }
   .summit-campus {
     width: 100%;
-    height: 55%;
     top: auto;
-    object-position: center 55%;
-  }
-  .summit::before {
-    background: linear-gradient(
-      #510e20 33%,
-      #510e20 45%,
-      #510e20ce 55%,
-      #38091b22 71%,
-      #250712e6 87%,
-      #250712 98%
+    bottom: 0;
+    height: calc(var(--photo-height) + 95px);
+    object-position: 50% 42%;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      black 24%,
+      black calc(100% - 180px),
+      #0003 calc(100% - 137px),
+      transparent 100%
     );
   }
   .summit-copy {
     width: 100%;
-    padding: 36px 0 0;
+    padding: 28px 0 0;
+    margin: auto;
+    max-width: 510px;
+    text-align: center;
   }
   .summit-edition {
+    justify-content: center;
     font-size: 10px;
-    gap: 10px;
+    gap: 12px;
   }
-  .summit-edition::before {
-    width: 28px;
+  .summit-edition::before,
+  .summit-edition::after {
+    content: '';
+    height: 1px;
+    width: 30px;
+    background: var(--gold);
   }
   .summit h1 {
-    font-size: 14vw;
-    margin: 13px 0 15px;
+    font-size: min(14.9vw, 82px);
+    margin: 10px 0 12px;
   }
   .summit-title {
-    font-size: clamp(21px, 5.8vw, 28px);
-    line-height: 1.27;
-    text-wrap: pretty;
+    font-size: clamp(19px, 5.15vw, 26px);
+    line-height: 1.34;
+    text-wrap: balance;
+    margin: auto;
   }
   .summit-info {
-    display: grid;
+    justify-content: center;
+    gap: 4px 12px;
+    margin: 17px 0 20px;
+    font-size: 12px;
+  }
+  .summit-info a {
     gap: 5px;
-    margin: 22px 0;
-    font-size: 13px;
   }
   .summit-info a + a {
-    border: none;
-    padding: 0;
+    padding-left: 12px;
   }
   .summit-info svg {
-    width: 16px;
+    width: 15px;
+  }
+  .summit-info small {
+    font-size: 10px;
   }
   .summit-actions {
     display: grid;
@@ -325,67 +491,121 @@
   }
   .summit-actions a {
     font-size: 13px;
-    min-height: 45px;
+    min-height: 46px;
     padding: 0 4px;
   }
   .summit-actions a:nth-child(2) {
-    background: #40091a99;
+    background: #ffffff08;
   }
-  .summit-actions a:last-child {
-    grid-column: span 2;
+  .summit-actions a:last-of-type,
+  .summit-actions .venue-trigger {
+    position: static;
+    gap: 7px;
+    width: auto;
     font-size: 12px;
-    text-shadow: 0 1px 6px #250712;
+    line-height: 1.4;
+    font-weight: 500;
+    color: #fff1d2;
+    padding: 0;
+    background: none;
+    border: none;
+    backdrop-filter: none;
+    border-radius: 6px;
+    min-height: 44px;
+  }
+  .summit-actions .venue-trigger:hover {
+    color: white;
+    background: #ffffff15;
   }
   .summit-base {
-    margin-top: clamp(85px, 26vw, 155px);
-    padding: 0 0 21px;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: calc(var(--photo-height) - 58px);
+    padding: 0 0 18px;
     display: grid;
-    gap: 17px;
+    gap: 16px;
     border: 0;
+    text-align: center;
   }
   .summit-host {
     font-size: 12px;
+    line-height: 1.45;
     text-shadow: 0 1px 5px #250712;
   }
   .summit-host span {
-    font-size: 9px;
+    font-size: 10px;
   }
   .summit-clock {
     border-top: 1px solid #ffffff45;
-    padding-top: 15px;
+    padding-top: 13px;
     justify-content: space-between;
     gap: 4px;
+    max-width: 460px;
+    width: 100%;
+    margin: auto;
   }
   .summit-clock > span {
     display: block;
-    font-size: 9px;
-    letter-spacing: 0.09em;
-    max-width: 88px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    max-width: 91px;
+    text-align: left;
+  }
+  .summit-clock > div {
+    flex: 1;
   }
   .summit-clock > div span {
-    min-width: clamp(48px, 15vw, 78px);
-    font-size: 10px;
+    min-width: 0;
+    flex: 1;
+    font-size: 11px;
   }
   .summit-clock b {
     font-size: 21px;
   }
-  .summit-lines {
-    height: 18%;
-    opacity: 0.15;
-  }
   .summit-links {
-    padding-block: 22px;
-    gap: 19px 12px;
+    padding-block: 20px;
+    gap: 20px 12px;
   }
   .summit-links a {
-    font-size: 12px;
+    font-size: 13px;
     gap: 8px;
+    align-items: flex-start;
+    line-height: 1.35;
   }
   .summit-links svg {
-    width: 19px;
-    height: 19px;
+    width: 18px;
+    height: 18px;
   }
   .summit-links small {
-    font-size: 10px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px) {
+  .summit-info {
+    flex-direction: column;
+    gap: 0;
+  }
+  .summit-info a + a {
+    padding: 0;
+    border: none;
+  }
+  .summit-actions a {
+    font-size: 12px;
+  }
+  .summit-links svg {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .summit-campus {
+    animation: campus-arrival 1.6s ease-out;
+  }
+  @keyframes campus-arrival {
+    from {
+      transform: scale(1.035);
+    }
+    to {
+      transform: scale(1);
+    }
   }
 }

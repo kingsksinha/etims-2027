@@ -1,7 +1,8 @@
+import Milestones from '../components/sections/Milestones';
 import { useState, useCallback, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useSpring, useReducedMotion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+
 import Container from '../components/common/Container';
 import HeroSection from '../sections/HeroSection';
 import SocialProofBar from '../components/sections/SocialProofBar';
@@ -23,7 +24,7 @@ import { CONVENOR, HOST_INSTITUTION, TAB_NAV_ITEMS, FACULTY_TASK_TEAMS } from '.
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<string>('about');
+  const [activeTab, setActiveTab] = useState<string>('registration');
   const shouldReduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
@@ -81,6 +82,7 @@ export default function HomePage() {
       <HeroSection />
       <SocialProofBar />
       <CircularsTicker />
+      <Milestones />
       <TrackShowcase />
 
       <section className="relative py-12 lg:py-20 bg-[#F3EDE6] border-b border-[#E7E0D6] overflow-hidden">
@@ -120,16 +122,6 @@ export default function HomePage() {
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#7B1123] via-[#BF982E] to-[#7B1123]" />
             <AnimatePresence mode="wait">{tabContent[activeTab]}</AnimatePresence>
           </motion.div>
-
-          <div className="mt-6 flex justify-center">
-            <button
-              type="button"
-              className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-[#7B1123] hover:underline"
-              onClick={() => goToTab(activeTab)}
-            >
-              Open {TAB_NAV_ITEMS.find((item) => item.id === activeTab)?.label} <ArrowRight size={16} />
-            </button>
-          </div>
         </Container>
       </section>
 

@@ -1,93 +1,70 @@
-import { memo } from 'react';
-import { Building2, ArrowRight, Phone, Mail } from 'lucide-react';
+import { ArrowUpRight, MapPin, Phone, Mail } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Container from '../common/Container';
-import { CONVENOR, HOST_INSTITUTION } from '../../utils/constants';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
-interface HostConvenorSpotlightProps {
-  onReadProfile: () => void;
-}
-
-const HostConvenorSpotlight = memo(function HostConvenorSpotlight({
-  onReadProfile,
-}: HostConvenorSpotlightProps) {
+export default function HostConvenorSpotlight({ onReadProfile }: { onReadProfile: () => void }) {
+  const { hostInstitution: host, convenor } = useSiteConfig();
   return (
-    <section className="relative py-10 sm:py-16 md:py-20 bg-[#FAF8F5] border-b border-[#E7E0D6]">
-      <Container className="relative z-10">
-        <div className="grid gap-6 sm:gap-8 lg:grid-cols-12 lg:items-center">
-          {/* Host Institution Spotlight (7 cols) */}
-          <div className="lg:col-span-7 space-y-3 sm:space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#7B1123]/25 bg-white px-3.5 py-1 text-xs font-mono text-[#7B1123] shadow-xs">
-              <Building2 className="h-3.5 w-3.5" />
-              <span>Host Institution Profile</span>
-            </div>
-            <h2 className="font-heading text-xl sm:text-3xl font-black text-[#1C1917] leading-tight break-words">
-              Netaji Subhas Institute of Technology
-            </h2>
-            <p className="text-xs sm:text-sm text-[#7B1123] font-mono font-semibold">
-              Bihta, Patna, Bihar – 801106, India
-            </p>
-            <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed">
-              NSIT Bihta stands as one of Bihar’s preeminent centers for higher technical education and applied engineering. With its proximity to IIT Patna in the educational corridor of Bihta and state-of-the-art facilities, NSIT provides an ideal forum for the 1st National Conference on Emerging Technologies, Innovation and Multidisciplinary Studies.
-            </p>
-
-            <div className="pt-2 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={onReadProfile}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-5 py-3 text-xs font-bold text-white shadow-md transition-all cursor-pointer"
-              >
-                <span>Read Full College Profile</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
+    <section aria-labelledby="venue-title" className="bg-[#faf8f5] py-12 md:py-20">
+      <Container className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
+        <figure className="relative overflow-hidden rounded-2xl lg:h-full">
+          <img
+            loading="lazy"
+            src="/assets/nsit-auditorium-real.jpg"
+            alt="Audience in the NSIT auditorium"
+            className="h-full max-h-[580px] min-h-60 w-full object-cover"
+          />
+          <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 to-transparent px-6 pt-16 pb-5 text-sm font-medium text-white">
+            NSIT auditorium · Bihta, Patna
+          </figcaption>
+        </figure>
+        <div>
+          <p className="mb-4 text-sm font-semibold text-[#7b1123]">Host institution</p>
+          <h2
+            id="venue-title"
+            className="font-heading text-3xl font-bold tracking-tight text-[#411021] md:text-4xl"
+          >
+            {host.name}
+          </h2>
+          <p className="my-5 text-[15px] leading-7 text-stone-700">{host.description}</p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-bold text-[#7b1123]">
+            <Link
+              to="/venue"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#7b1123] px-4 text-white hover:bg-[#5c1324]"
+            >
+              <MapPin size={16} />
+              Plan your visit
+            </Link>
+            <button
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2 hover:underline"
+              onClick={onReadProfile}
+            >
+              Institute profile <ArrowUpRight size={16} />
+            </button>
           </div>
-
-          {/* Convenor Direct Card (5 cols) */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl sm:rounded-3xl border border-[#BF982E]/40 bg-white p-4 sm:p-6 shadow-xl space-y-3.5 sm:space-y-4">
-              <div className="flex items-center justify-between border-b border-[#E7E0D6] pb-3">
-                <span className="text-[10px] font-mono uppercase text-[#7B1123] font-bold">
-                  Conference Convenorship
-                </span>
-                <span className="rounded-full bg-[#7B1123]/10 border border-[#7B1123]/30 px-2.5 py-0.5 text-[10px] font-mono text-[#7B1123] font-bold">
-                  Point of Contact
-                </span>
-              </div>
-
-              <div>
-                <h3 className="font-heading text-lg sm:text-xl font-bold text-[#1C1917]">
-                  {CONVENOR.name}
-                </h3>
-                <p className="text-xs text-[#BF982E] font-bold mt-0.5">
-                  Assistant Professor &amp; Conference Convenor
-                </p>
-                <p className="text-[11px] text-[#57534E] font-mono mt-0.5">
-                  {CONVENOR.title}, {HOST_INSTITUTION.shortName}
-                </p>
-              </div>
-
-              <div className="space-y-2 pt-2 border-t border-[#E7E0D6] text-xs font-mono">
-                <a
-                  href={`mailto:${CONVENOR.email}`}
-                  className="flex items-center gap-2 rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-[#1C1917] hover:border-[#7B1123] hover:text-[#7B1123] transition-colors"
-                >
-                  <Mail className="h-3.5 w-3.5 text-[#7B1123] shrink-0" />
-                  <span className="truncate">{CONVENOR.email}</span>
-                </a>
-                <a
-                  href={`tel:${CONVENOR.phoneTel}`}
-                  className="flex items-center gap-2 rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-[#1C1917] hover:border-[#7B1123] hover:text-[#7B1123] transition-colors"
-                >
-                  <Phone className="h-3.5 w-3.5 text-[#7B1123] shrink-0" />
-                  <span>{CONVENOR.phone}</span>
-                </a>
-              </div>
+          <div className="mt-7 border-t border-[#dccfc0] pt-6">
+            <h3 className="text-xl font-bold text-[#411021]">{convenor.name}</h3>
+            <p className="mt-1 text-sm text-stone-600">Conference convenor · {convenor.title}</p>
+            <div className="mt-2 flex flex-wrap gap-x-6 text-sm font-semibold text-[#7b1123]">
+              <a
+                className="inline-flex min-h-11 items-center gap-2 break-all hover:underline"
+                href={'mailto:' + convenor.email}
+              >
+                <Mail size={16} />
+                {convenor.email}
+              </a>
+              <a
+                className="inline-flex min-h-11 items-center gap-2 hover:underline"
+                href={'tel:' + convenor.phone.replace(/[^\d+]/g, '')}
+              >
+                <Phone size={16} />
+                {convenor.phone}
+              </a>
             </div>
           </div>
         </div>
       </Container>
     </section>
   );
-});
-
-export default HostConvenorSpotlight;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Quote, ChevronLeft, ChevronRight } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Quote, Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
 import Container from '../common/Container';
 
 const TESTIMONIALS = [
@@ -33,16 +33,17 @@ const TESTIMONIALS = [
 export default function TestimonialCarousel() {
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
+  const [stopped, setStopped] = useState(false);
   const [paused, setPaused] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
 
   useEffect(() => {
-    if (paused || reduced) return;
+    if (paused || stopped || reduced) return;
     const t = window.setInterval(() => {
       setIndex((prev) => (prev + 1) % TESTIMONIALS.length);
-    }, 6000);
+    }, 10000);
     return () => window.clearInterval(t);
-  }, [paused, reduced]);
+  }, [paused, stopped, reduced]);
 
   const current = TESTIMONIALS[index];
 
@@ -51,90 +52,60 @@ export default function TestimonialCarousel() {
 
   return (
     <section
-      aria-label="Organizing Leadership Perspectives"
-      className="py-10 sm:py-18 bg-white border-b border-[#E7E0D6]"
+      aria-label="Organizing leadership perspectives"
+      className="voices"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => setTouchStartX(e.touches[0]?.clientX ?? null)}
+      onTouchEnd={(e) => {
+        const dx = (e.changedTouches[0]?.clientX ?? 0) - (touchStartX ?? 0);
+        if (touchStartX !== null && Math.abs(dx) > 48) (dx > 0 ? handlePrev : handleNext)();
+        setTouchStartX(null);
+      }}
     >
-      <Container>
-        <div
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          onTouchStart={(e) => setTouchStartX(e.touches[0]?.clientX ?? null)}
-          onTouchEnd={(e) => {
-            if (touchStartX === null) return;
-            const dx = (e.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
-            if (dx > 40) handlePrev();
-            else if (dx < -40) handleNext();
-            setTouchStartX(null);
-          }}
-          className="relative max-w-4xl mx-auto rounded-2xl sm:rounded-3xl border border-[#E7E0D6] bg-[#FAF8F5] p-4 sm:p-10 shadow-sm"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 mb-4 sm:mb-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7B1123]/10 border border-[#7B1123]/20 px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#7B1123]">
-              <Quote className="h-3 w-3" />
-              <span>Leadership &amp; Academic Perspectives</span>
-            </span>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handlePrev}
-                aria-label="Previous quote"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#E7E0D6] bg-white hover:border-[#7B1123] text-[#57534E] hover:text-[#7B1123] cursor-pointer transition-colors"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={handleNext}
-                aria-label="Next quote"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#E7E0D6] bg-white hover:border-[#7B1123] text-[#57534E] hover:text-[#7B1123] cursor-pointer transition-colors"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
+      <Container className="relative grid items-center gap-7 md:grid-cols-[1fr_2.4fr] md:gap-14">
+        <div className="flex items-center gap-5 md:block">
+          <img
+            src={current.photo}
+            loading="lazy"
+            alt=""
+            className="size-20 shrink-0 rounded-full border-2 border-[#e8ca84] bg-white object-cover object-top md:size-36"
+          />
+          <div className="md:mt-5">
+            <h2 className="font-heading text-xl font-bold text-[#f5d384] sm:text-2xl">{current.name}</h2>
+            <p className="mt-2 text-sm font-semibold">{current.title}</p>
+            <p className="mt-1 text-xs leading-relaxed text-[#e6d9d7]">{current.institution}</p>
           </div>
-
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={current.name}
-              initial={reduced ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? undefined : { opacity: 0, y: -8 }}
-              transition={{ duration: reduced ? 0 : 0.25 }}
-              className="space-y-5"
-            >
-              <blockquote className="font-subheading text-base sm:text-xl font-medium text-[#1C1917] leading-relaxed">
-                &ldquo;{current.quote}&rdquo;
-              </blockquote>
-
-              <div className="flex items-center gap-3.5 pt-2 border-t border-[#E7E0D6]">
-                <img
-                  src={current.photo}
-                  alt={current.name}
-                  className="h-12 w-12 rounded-full object-cover border-2 border-[#BF982E]/50 bg-white shrink-0"
-                />
-                <div>
-                  <div className="font-heading text-sm font-bold text-[#7B1123]">{current.name}</div>
-                  <div className="text-xs text-[#57534E]">
-                    {current.title} &bull; {current.institution}
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-
-          <div className="mt-5 flex items-center justify-center gap-2">
-            {TESTIMONIALS.map((t, i) => (
+        </div>
+        <div>
+          <Quote size={36} className="mb-5 text-[#e8ca84]" aria-hidden="true" />
+          <motion.blockquote
+            key={current.name}
+            initial={reduced ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="min-h-[8em] font-heading text-xl leading-snug sm:min-h-[6em] lg:text-[30px]"
+          >
+            {current.quote}
+          </motion.blockquote>
+          <div className="flex items-center gap-4">
+            <button type="button" onClick={handlePrev} aria-label="Previous quote">
+              <ChevronLeft size={19} />
+            </button>
+            <span className="text-sm tabular-nums">
+              {index + 1} / {TESTIMONIALS.length}
+            </span>
+            <button type="button" onClick={handleNext} aria-label="Next quote">
+              <ChevronRight size={19} />
+            </button>
+            {!reduced && (
               <button
-                key={t.name}
-                type="button"
-                onClick={() => setIndex(i)}
-                aria-label={`Show quote from ${t.name}`}
-                className={`h-2 rounded-full transition-all cursor-pointer ${
-                  i === index ? 'w-6 bg-[#7B1123]' : 'w-2 bg-[#D6CEC2]'
-                }`}
-              />
-            ))}
+                className="ml-auto"
+                aria-label={stopped ? 'Play quotes' : 'Pause quotes'}
+                onClick={() => setStopped(!stopped)}
+              >
+                {stopped ? <Play size={15} /> : <Pause size={15} />}
+              </button>
+            )}
           </div>
         </div>
       </Container>
