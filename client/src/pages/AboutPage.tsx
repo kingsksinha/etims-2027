@@ -1,3 +1,4 @@
+import PageIntro from '../components/common/PageIntro';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -75,28 +76,13 @@ export default function AboutPage() {
     COLLEGE_DEPARTMENTS.find((d) => d.code === activeDeptCode) || COLLEGE_DEPARTMENTS[0];
 
   return (
-    <div className="relative min-h-screen bg-[#FAF8F5] text-[#1C1917] py-6 sm:py-10 md:py-16 overflow-hidden">
-      {/* Background Ambience */}
-      <div className="pointer-events-none absolute top-10 left-1/4 h-96 w-96 rounded-full bg-[#BF982E]/10 blur-[140px]" />
-      <div className="pointer-events-none absolute bottom-20 right-10 h-96 w-96 rounded-full bg-[#7B1123]/10 blur-[150px]" />
-
-      <Container className="relative z-10 w-full min-w-0">
-        {/* Page Header */}
-        <div className="mb-5 sm:mb-8 md:mb-10">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#7B1123]/30 bg-[#7B1123]/10 px-3 py-0.5 sm:px-3.5 sm:py-1 text-[11px] sm:text-xs font-mono font-semibold text-[#7B1123] mb-2 sm:mb-3">
-            <Building2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-            <span>Host Academic Institution Profile</span>
-          </div>
-          <h1 className="font-heading text-xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight text-[#1C1917] break-words leading-tight">
-            Netaji Subhas Institute of Technology{' '}
-            <span className="text-[#7B1123]">& ETIMS 2027</span>
-          </h1>
-          <p className="mt-2 sm:mt-3 max-w-3xl text-xs sm:text-base text-[#57534E] leading-relaxed">
-            Discover the premier technical institution hosting the 1st National Conference on Emerging Technologies, Innovation and Multidisciplinary Studies at Bihta, Patna, Bihar.
-          </p>
-
+    <div className="relative min-h-screen bg-[#FAF8F5] pb-14 text-[#1C1917]">
+      <PageIntro section="about"><button onClick={()=>setActiveSubTab('summit')}>About ETIMS 2027</button><button onClick={()=>setLightboxIdx(0)}>Campus photos</button></PageIntro>
+      <Container className="relative min-w-0">
+        <div className="mb-7 sm:mb-10">
           {/* Sub-Tabs Switcher Bar */}
-          <div className="mt-4 sm:mt-6 flex items-center gap-1.5 sm:gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-2 sm:pb-3 scrollbar-none border-b border-[#E7E0D6] w-full min-w-0">
+          <select className="my-4 w-full rounded-xl border border-[#CEBA94] bg-white p-3 text-maroon sm:hidden" aria-label="About section" value={activeSubTab} onChange={e=>setActiveSubTab(e.target.value as SubTabId)}>{SUB_TABS.map(tab=><option key={tab.id} value={tab.id}>{tab.label}</option>)}</select>
+ <div className="hidden sm:flex mt-4 sm:mt-6 items-center gap-1.5 sm:gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-2 sm:pb-3 scrollbar-none border-b border-[#E7E0D6] w-full min-w-0">
             {SUB_TABS.map((tab) => {
               const isSelected = activeSubTab === tab.id;
               return (

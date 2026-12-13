@@ -1,20 +1,31 @@
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import { Link } from 'react-router-dom';
 import { Mail, MapPin, Calendar, Phone, ArrowUp, ExternalLink } from 'lucide-react';
-import { CONFERENCE, CONVENOR, HOST_INSTITUTION, TAB_NAV_ITEMS } from '../../utils/constants';
+import { CONVENOR as DEFAULT_CONVENOR, TAB_NAV_ITEMS } from '../../utils/constants';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export default function Footer() {
+  const { conference:CONFERENCE, convenor:CONVENOR, submissionStatus, hostInstitution:HOST_INSTITUTION }=useSiteConfig();
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
     <footer className="relative bg-[#450F1D] text-[#F5EFEB] border-t-2 border-[#BF982E]/40 overflow-hidden">
-      {/* Subtle Top Gold Highlight Line */}
+      <nav aria-label="Delegate services" className="border-b border-white/20 bg-[#310916]">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-2 px-4 py-5 sm:px-6 lg:grid-cols-4 lg:px-8">
+          {[
+            ['/registration#pass-lookup','Pass & receipt'],
+            ['/submission?tab=status#paper-tools','Track a paper'],
+            ['/verify','Verify a pass'],
+            ['/contact','Get help']
+          ].map(([href,label])=><Link key={href} to={href} className="flex min-h-12 items-center justify-between gap-1 rounded-lg px-2 text-sm font-semibold text-[#ffe2a0] hover:bg-white/10 sm:px-4">{label}<span aria-hidden="true">↗</span></Link>)}
+        </div>
+      </nav>
       <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#BF982E]/20 via-[#BF982E] to-[#BF982E]/20" />
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Column 1: Institutional Leadership & Brand */}
           <div className="space-y-4">
@@ -95,7 +106,7 @@ export default function Footer() {
                 </span>
                 <span className="font-bold text-white text-sm">{CONVENOR.name}</span>
                 <span className="text-[11px] text-[#F5EFEB]/75 block">{CONVENOR.title}</span>
-                <span className="text-[11px] text-[#F5EFEB]/75 block">{CONVENOR.institution}</span>
+                <span className="text-[11px] text-[#F5EFEB]/75 block">{DEFAULT_CONVENOR.institution}</span>
               </li>
               <li className="flex items-start gap-2.5 font-mono">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#F3D993]" />
@@ -109,7 +120,7 @@ export default function Footer() {
               <li className="flex items-center gap-2.5 font-mono">
                 <Phone className="h-4 w-4 shrink-0 text-[#F3D993]" />
                 <a
-                  href={`tel:${CONVENOR.phoneTel}`}
+                  href={`tel:${CONVENOR.phone.replace(/[^+0-9]/g,'')}`}
                   className="transition-colors hover:text-[#F3D993] hover:underline"
                 >
                   {CONVENOR.phone}
@@ -146,7 +157,7 @@ export default function Footer() {
                 onClick={scrollToTop}
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#BF982E] to-[#D4AF37] px-4 py-2.5 text-xs font-extrabold text-[#450F1D] shadow-md hover:brightness-105 transition-all active:scale-[0.98] cursor-pointer"
               >
-                <span>Submit Your Manuscript</span>
+                <span>{submissionStatus.isOpen?'Submit your manuscript':'Submission guidelines'}</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </Link>
             </div>

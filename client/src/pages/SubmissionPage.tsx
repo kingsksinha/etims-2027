@@ -1,3 +1,4 @@
+import PageIntro from '../components/common/PageIntro';
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -41,7 +42,9 @@ export default function SubmissionPage() {
   const { submissionStatus } = useSiteConfig();
   const [searchParams] = useSearchParams();
   const initialTrack = searchParams.get('track') || undefined;
-  const [activeTab, setActiveTab] = useState<'guidelines' | 'publication' | 'templates' | 'plagiarism' | 'faq' | 'status'>('guidelines');
+  const [activeTab, setActiveTab] = useState<'guidelines' | 'publication' | 'templates' | 'plagiarism' | 'faq' | 'status'>(
+    searchParams.get('tab')==='status'?'status':searchParams.get('tab')==='templates'?'templates':'guidelines'
+  );
   const [defaultTrackId, setDefaultTrackId] = useState<string | undefined>(initialTrack);
   const [modalOpen, setModalOpen] = useState(Boolean(initialTrack));
   const [recentSubmissions, setRecentSubmissions] = useState<SavedSubmission[]>([]);
@@ -157,51 +160,10 @@ export default function SubmissionPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#FAF8F5] text-[#1C1917] py-12 sm:py-16 overflow-hidden">
-      {/* Ambience */}
-      <div className="pointer-events-none absolute top-12 right-1/4 h-96 w-96 rounded-full bg-[#BF982E]/10 blur-[140px]" />
-
-      <Container className="relative z-10">
-        <div className="mb-10 sm:mb-12">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#7B1123]/30 bg-[#7B1123]/10 px-4 py-1.5 text-xs font-mono font-semibold text-[#7B1123] mb-4">
-            <FileText className="h-3.5 w-3.5" />
-            <span>Author Instructions & Manuscript Intake</span>
-          </div>
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div>
-              <h1 className="font-heading text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-[#1C1917]">
-                Paper Submission <span className="text-[#7B1123]">Guidelines</span>
-              </h1>
-              <p className="mt-3 max-w-2xl text-sm sm:text-base text-[#57534E] leading-relaxed">
-                Follow the standardized technical guidelines to prepare and submit your original research manuscript across 8 official multidisciplinary tracks for double-blind peer review at ETIMS 2027.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 shrink-0 self-start lg:self-center">
-              <button
-                type="button"
-                disabled={!submissionStatus.isOpen}
-                onClick={() => setModalOpen(true)}
-                className={`inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-bold shadow-md transition-all ${
-                  submissionStatus.isOpen
-                    ? 'bg-[#7B1123] hover:bg-[#5C1324] text-white cursor-pointer'
-                    : 'bg-[#E7E0D6] text-[#78716C] cursor-not-allowed shadow-none'
-                }`}
-              >
-                <Upload className="h-4 w-4" />
-                <span>
-                  {submissionStatus.isOpen
-                    ? 'Submit Manuscript'
-                    : submissionStatus.state === 'paused'
-                      ? 'Submissions Paused'
-                      : submissionStatus.state === 'scheduled'
-                        ? `Opens ${submissionStatus.openAt}`
-                        : 'Submissions Closed'}
-                </span>
-              </button>
-            </div>
-          </div>
-
+    <div className="relative min-h-screen bg-[#FAF8F5] pb-14 text-[#1C1917]">
+      <PageIntro section="submission"><button disabled={!submissionStatus.isOpen} onClick={()=>setModalOpen(true)}>{submissionStatus.isOpen?'Submit manuscript':submissionStatus.label}</button><button onClick={()=>{setActiveTab('status');document.getElementById('paper-tools')?.scrollIntoView()}}>Track my paper</button></PageIntro>
+      <Container className="relative min-w-0">
+        <div className="mb-7 sm:mb-10">
           {!submissionStatus.isOpen && (
             <div
               className={`mt-5 rounded-2xl border px-4 py-3 text-xs flex items-center gap-2.5 ${
@@ -247,10 +209,10 @@ export default function SubmissionPage() {
           </div>
 
           {/* Sub-Tabs */}
-          <div className="mt-8 flex flex-wrap items-center gap-2 border-b border-[#E7E0D6] pb-4">
+          <div id="paper-tools" tabIndex={-1} className="paper-tabs mt-8 flex flex-wrap items-center gap-2 border-b border-[#E7E0D6] pb-4">
             <button
               type="button"
-              onClick={() => setActiveTab('guidelines')}
+              aria-pressed={activeTab==='guidelines'} onClick={()=>setActiveTab('guidelines')}
               className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 activeTab === 'guidelines'
                   ? 'bg-[#7B1123] text-white shadow-sm'
@@ -261,18 +223,18 @@ export default function SubmissionPage() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('publication')}
+              aria-pressed={activeTab==='publication'} onClick={()=>setActiveTab('publication')}
               className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 activeTab === 'publication'
                   ? 'bg-[#7B1123] text-white shadow-sm'
                   : 'bg-white border border-[#E7E0D6] text-[#57534E] hover:text-[#1C1917] hover:border-[#7B1123]/40'
               }`}
             >
-              Review & Publication Policy
+              Review & publication
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('templates')}
+              aria-pressed={activeTab==='templates'} onClick={()=>setActiveTab('templates')}
               className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 activeTab === 'templates'
                   ? 'bg-[#7B1123] text-white shadow-sm'
@@ -283,7 +245,7 @@ export default function SubmissionPage() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('plagiarism')}
+              aria-pressed={activeTab==='plagiarism'} onClick={()=>setActiveTab('plagiarism')}
               className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 activeTab === 'plagiarism'
                   ? 'bg-[#7B1123] text-white shadow-sm'
@@ -294,7 +256,7 @@ export default function SubmissionPage() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('faq')}
+              aria-pressed={activeTab==='faq'} onClick={()=>setActiveTab('faq')}
               className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 activeTab === 'faq'
                   ? 'bg-[#7B1123] text-white shadow-sm'
@@ -305,7 +267,7 @@ export default function SubmissionPage() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('status')}
+              aria-pressed={activeTab==='status'} onClick={()=>setActiveTab('status')}
               className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'status'
                   ? 'bg-[#7B1123] text-white shadow-sm'
@@ -313,7 +275,7 @@ export default function SubmissionPage() {
               }`}
             >
               <Search className="h-3.5 w-3.5" />
-              <span>Track Manuscript Status</span>
+              <span>Track my paper</span>
               {recentSubmissions.length > 0 && (
                 <span className="rounded-full bg-[#BF982E] text-[#450F1D] px-1.5 py-0.2 text-[10px] font-mono font-bold">
                   {recentSubmissions.length}

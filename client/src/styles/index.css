@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 @theme {
+  --color-maroon: #7b1123;
+  --color-muted-text: #57534e;
+  --color-surface-border: #ded4c8;
   /* Official ETIMS 2027 Brochure Palette: Academic Deep Maroon, Warm Gold & Ivory */
   --color-midnight: #FAF8F5;          /* Warm Ivory / Cream Background */
   --color-space-black: #5C1324;       /* Deep Academic Maroon */

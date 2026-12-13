@@ -1,3 +1,4 @@
+import PageIntro, { Jump } from '../components/common/PageIntro';
 import { useState } from 'react';
 import {
   MapPin,
@@ -5,7 +6,6 @@ import {
   Train,
   Car,
   Navigation,
-  Compass,
   Phone,
   ExternalLink,
   ZoomIn,
@@ -33,32 +33,16 @@ const VENUE_PHOTOS: LightboxPhoto[] = [
 export default function VenuePage() {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   return (
-    <div className="relative min-h-screen bg-[#FAF8F5] text-[#1C1917] py-12 sm:py-16 overflow-hidden">
-      {/* Background Lighting */}
-      <div className="pointer-events-none absolute top-12 left-1/4 h-96 w-96 rounded-full bg-[#BF982E]/10 blur-[150px]" />
-      <div className="pointer-events-none absolute bottom-20 right-10 h-96 w-96 rounded-full bg-[#7B1123]/10 blur-[150px]" />
-
-      <Container className="relative z-10">
-        <div className="mb-10 sm:mb-12">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#7B1123]/30 bg-[#7B1123]/10 px-4 py-1.5 text-xs font-mono font-semibold text-[#7B1123] mb-4">
-            <Compass className="h-3.5 w-3.5" />
-            <span>Summit Location & Travel Guide</span>
-          </div>
-          <h1 className="font-heading text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-[#1C1917]">
-            Venue & <span className="text-[#7B1123]">Campus Guide</span>
-          </h1>
-          <p className="mt-3 max-w-3xl text-sm sm:text-base text-[#57534E] leading-relaxed">
-            Planning your visit to Netaji Subhas Institute of Technology (NSIT) in Bihta, Patna, Bihar. Explore official conference halls, verified campus infrastructure, and regional transit connectivity.
-          </p>
-        </div>
-
+    <div className="relative min-h-screen bg-[#FAF8F5] pb-14 text-[#1C1917]">
+      <PageIntro section="venue"><Jump id="location">Campus map</Jump><Jump id="travel">Travel routes</Jump><Jump id="stay">Where to stay</Jump></PageIntro>
+      <Container className="relative min-w-0">
         {/* The Signature Orbital Venue Radar Component */}
         <div className="mb-14">
           <OrbitalVenueRadar />
         </div>
 
         {/* Campus Location Card */}
-        <div className="mb-14 rounded-3xl border border-[#E7E0D6] bg-white p-7 sm:p-9 shadow-lg">
+        <div id="location" tabIndex={-1} className="mb-14 rounded-3xl border border-[#E7E0D6] bg-white p-7 sm:p-9 shadow-lg">
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-7 space-y-4">
               <span className="text-xs font-mono text-[#7B1123] uppercase font-bold tracking-wider block">
@@ -125,7 +109,7 @@ export default function VenuePage() {
         </div>
 
         {/* Detailed Transit Routes */}
-        <div className="space-y-6">
+        <div id="travel" tabIndex={-1} className="space-y-6">
           <div className="flex items-center justify-between">
             <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#1C1917]">
               How to Reach NSIT Bihta Campus
@@ -169,7 +153,7 @@ export default function VenuePage() {
         </div>
 
         {/* Outstation Accommodation & Hospitality */}
-        <div className="rounded-3xl border border-[#BF982E]/40 bg-white p-6 sm:p-8 shadow-sm space-y-4">
+        <div id="stay" tabIndex={-1} className="rounded-3xl border border-[#BF982E]/40 bg-white p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7B1123]">

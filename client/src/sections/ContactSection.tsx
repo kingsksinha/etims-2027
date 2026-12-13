@@ -13,12 +13,14 @@ import {
   Check,
 } from 'lucide-react';
 import Container from '../components/common/Container';
-import SectionHeading from '../components/common/SectionHeading';
+import PageIntro,{Jump} from '../components/common/PageIntro';
 import Button from '../components/common/Button';
-import { CONFERENCE, CONVENOR } from '../utils/constants';
+import {useSiteConfig} from '../context/SiteConfigContext';
 import api from '../services/api';
 
 export default function ContactSection() {
+ const {conference:CONFERENCE, convenor}=useSiteConfig();
+ const CONVENOR={...convenor,phoneTel:convenor.phone.replace(/[^+0-9]/g,'')};
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [ticketId, setTicketId] = useState<string>('');
@@ -101,7 +103,7 @@ export default function ContactSection() {
       setSubmitted(true);
     } catch {
       setErrorMessage(
-        'Unable to transmit inquiry. Please check your network or email Dr. Atif Hussain directly.'
+        'Unable to send your message. Check your connection or email the convenor directly.'
       );
     } finally {
       setSubmitting(false);
@@ -109,18 +111,9 @@ export default function ContactSection() {
   };
 
   return (
-    <section id="contact" className="relative py-24 md:py-32 bg-[#FAF8F5] border-b border-[#E7E0D6] overflow-hidden">
-      {/* Background Lighting */}
-      <div className="pointer-events-none absolute bottom-0 right-0 h-96 w-96 rounded-full bg-[#BF982E]/10 blur-[140px]" />
-
+    <section id="contact" className="relative pb-16 bg-[#FAF8F5]">
+      <PageIntro section="contact"><Jump id="message-form">Send a message</Jump></PageIntro>
       <Container className="relative z-10">
-        <SectionHeading
-          tag="09 // Organizing Secretariat"
-          title="Secretariat Desk & Contact"
-          subtitle="Official Convenor Desk for academic submissions, logistics, and institutional queries"
-          align="left"
-        />
-
         <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
           {/* Left Column: Direct Verified Secretariat Information (5 cols) */}
           <motion.div
@@ -131,15 +124,8 @@ export default function ContactSection() {
             className="flex flex-col gap-6 lg:col-span-5"
           >
             <div>
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#7B1123] block mb-1">
-                Official Organizing Secretariat
-              </span>
-              <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#1C1917]">
-                Convenor Secretariat Desk
-              </h3>
-              <p className="mt-2.5 text-sm sm:text-base text-[#57534E] leading-relaxed">
-                For inquiries regarding thematic research tracks, manuscript guidelines, sponsorship or registration circulars, transmit your message directly to Dr. Atif Hussain’s desk.
-              </p>
+              <h2 className="font-heading text-2xl font-bold text-[#411021]">{CONVENOR.name}</h2>
+              <p className="mt-2 text-sm text-stone-600">Conference convenor · {CONVENOR.title}</p>
             </div>
 
             {/* Direct Verified Contacts List */}
@@ -226,13 +212,13 @@ export default function ContactSection() {
                 </div>
                 <div>
                   <span className="font-mono text-xs text-[#7B1123] font-bold uppercase tracking-wider block">
-                    INQUIRY TRANSMISSION CONFIRMED // CONVENOR DESK
+                    ETIMS 2027 Secretariat
                   </span>
                   <h3 className="mt-1 font-heading text-2xl font-bold text-[#1C1917]">
                     Inquiry Received Successfully
                   </h3>
                   <p className="mt-1.5 text-xs sm:text-sm text-[#57534E] max-w-md mx-auto leading-relaxed">
-                    Your communication has been registered with Dr. Atif Hussain’s secretariat desk at NSIT Bihta, Patna. An official reply will be dispatched to <strong className="text-[#1C1917]">{formData.email}</strong>.
+                    The conference team has received your message. We’ll reply to <strong className="text-[#1C1917]">{formData.email}</strong>.
                   </p>
                 </div>
 
@@ -275,7 +261,7 @@ export default function ContactSection() {
                 {/* Action Buttons */}
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                   <a
-                    href={`mailto:${CONVENOR.email}?subject=${encodeURIComponent(`[${ticketId}] ${formData.subject || 'ETIMS 2027 Inquiry'}`)}&body=${encodeURIComponent(`Dear Dr. Atif Hussain,\n\nReference Ticket: ${ticketId}\nFrom: ${formData.name} (${formData.email})\n\nMessage:\n${formData.message}\n\n---\nETIMS 2027 Conference Secretariat`)}`}
+                    href={`mailto:${CONVENOR.email}?subject=${encodeURIComponent(`[${ticketId}] ${formData.subject || 'ETIMS 2027 Inquiry'}`)}&body=${encodeURIComponent(`Dear ${CONVENOR.name},\n\nReference Ticket: ${ticketId}\nFrom: ${formData.name} (${formData.email})\n\nMessage:\n${formData.message}\n\n---\nETIMS 2027 Conference Secretariat`)}`}
                     className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-5 py-2.5 text-xs font-bold text-white shadow-md transition-all cursor-pointer w-full sm:w-auto"
                   >
                     <Mail className="h-3.5 w-3.5" />
@@ -295,12 +281,12 @@ export default function ContactSection() {
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form id="message-form" onSubmit={handleSubmit} className="space-y-4">
                 <div className="flex items-center justify-between border-b border-[#E7E0D6] pb-4 mb-2">
                   <div className="flex items-center gap-2.5">
                     <Send className="h-5 w-5 text-[#7B1123]" />
                     <h3 className="font-heading text-lg sm:text-xl font-bold text-[#1C1917]">
-                      Send Inquiry to Secretariat
+                      Send a message
                     </h3>
                   </div>
                   <span className="text-xs font-mono text-[#7B1123] bg-[#7B1123]/10 border border-[#7B1123]/30 px-3 py-1 rounded-full font-semibold">
@@ -317,10 +303,10 @@ export default function ContactSection() {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-mono uppercase text-[#78716C] mb-1.5">
+                    <label htmlFor="contact-name" className="block text-xs font-mono uppercase text-[#78716C] mb-1.5">
                       Full Name <span className="text-[#7B1123]">*</span>
                     </label>
-                    <input
+                    <input id="contact-name"
                       type="text"
                       required
                       value={formData.name}
@@ -331,10 +317,10 @@ export default function ContactSection() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono uppercase text-[#78716C] mb-1.5">
+                    <label htmlFor="contact-email" className="block text-xs font-mono uppercase text-[#78716C] mb-1.5">
                       Email Address <span className="text-[#7B1123]">*</span>
                     </label>
-                    <input
+                    <input id="contact-email"
                       type="email"
                       required
                       value={formData.email}
@@ -347,10 +333,10 @@ export default function ContactSection() {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-mono uppercase text-[#78716C] mb-1.5">
+                    <label htmlFor="contact-phone" className="block text-xs font-mono uppercase text-[#78716C] mb-1.5">
                       Contact Number <span className="text-[#A8A29E]">(Optional)</span>
                     </label>
-                    <input
+                    <input id="contact-phone"
                       type="tel"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -360,10 +346,10 @@ export default function ContactSection() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono uppercase text-[#78716C] mb-1.5">
+                    <label htmlFor="contact-subject" className="block text-xs font-mono uppercase text-[#78716C] mb-1.5">
                       Inquiry Subject
                     </label>
-                    <input
+                    <input id="contact-subject"
                       type="text"
                       value={formData.subject}
                       onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
@@ -374,15 +360,15 @@ export default function ContactSection() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono uppercase text-[#78716C] mb-1.5">
+                  <label htmlFor="contact-message" className="block text-xs font-mono uppercase text-[#78716C] mb-1.5">
                     Your Message / Inquiry <span className="text-[#7B1123]">*</span>
                   </label>
-                  <textarea
+                  <textarea id="contact-message"
                     required
                     rows={4}
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    placeholder="Enter your message for Dr. Atif Hussain's secretariat desk..."
+                    placeholder="How can the conference team help?"
                     className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none transition-colors resize-y"
                   />
                 </div>
@@ -397,7 +383,7 @@ export default function ContactSection() {
                     {submitting ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Sending to Secretariat Desk...</span>
+                        <span>Sending…</span>
                       </>
                     ) : (
                       <>

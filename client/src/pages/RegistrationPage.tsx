@@ -1,5 +1,6 @@
+import PageIntro, { Jump } from '../components/common/PageIntro';
 import { useState, useEffect, useCallback } from 'react';
-import { CreditCard, CheckCircle2, ArrowRight, Calendar, Sparkles, QrCode, Printer, BellRing, Clock, AlertTriangle, Search, Loader2, ShieldCheck, Receipt } from 'lucide-react';
+import { CheckCircle2, ArrowRight, Calendar, QrCode, Printer, BellRing, Clock, AlertTriangle, Search, Loader2, ShieldCheck, Receipt } from 'lucide-react';
 import Container from '../components/common/Container';
 import DelegateRegistrationModal from '../components/modals/DelegateRegistrationModal';
 import ParticipationJourneyStepper from '../components/ui/ParticipationJourneyStepper';
@@ -251,51 +252,10 @@ export default function RegistrationPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#FAF8F5] text-[#1C1917] py-12 sm:py-16 overflow-hidden">
-      {/* Background Lighting */}
-      <div className="pointer-events-none absolute top-10 left-1/4 h-96 w-96 rounded-full bg-[#BF982E]/10 blur-[140px]" />
-
-      <Container className="relative z-10">
-        <div className="mb-10 sm:mb-12">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#7B1123]/30 bg-[#7B1123]/10 px-4 py-1.5 text-xs font-mono font-semibold text-[#7B1123] mb-4">
-            <CreditCard className="h-3.5 w-3.5" />
-            <span>Delegate Registration & Tariff Schedule</span>
-          </div>
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div>
-              <h1 className="font-heading text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-[#1C1917]">
-                Registration Fees & <span className="text-[#7B1123]">Delegate Categories</span>
-              </h1>
-              <p className="mt-3 max-w-2xl text-sm sm:text-base text-[#57534E] leading-relaxed">
-                ETIMS 2027 welcomes researchers, faculty, industry professionals, and students across eight disciplines. Review the official {isEarlyFeeActive ? 'early-bird' : 'regular'} tariff and register your delegate seat online.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 shrink-0 self-start lg:self-center">
-              <button
-                type="button"
-                disabled={!registrationStatus.isOpen}
-                onClick={() => handleOpenModal('Faculty / Academicians')}
-                className={`inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-bold shadow-md transition-all ${
-                  registrationStatus.isOpen
-                    ? 'bg-[#7B1123] hover:bg-[#5C1324] text-white cursor-pointer'
-                    : 'bg-[#E7E0D6] text-[#78716C] cursor-not-allowed shadow-none'
-                }`}
-              >
-                <Sparkles className={`h-4 w-4 ${registrationStatus.isOpen ? 'text-[#F3D993]' : 'text-[#78716C]'}`} />
-                <span>
-                  {registrationStatus.isOpen
-                    ? 'Register as Delegate Online'
-                    : registrationStatus.state === 'paused'
-                      ? 'Registrations Paused'
-                      : registrationStatus.state === 'scheduled'
-                        ? `Opens ${registrationStatus.openAt}`
-                        : 'Registrations Closed'}
-                </span>
-              </button>
-            </div>
-          </div>
-
+    <div className="relative min-h-screen bg-[#FAF8F5] pb-14 text-[#1C1917]">
+      <PageIntro section="registration"><button disabled={!registrationStatus.isOpen} onClick={()=>handleOpenModal('Faculty / Academicians')}>{registrationStatus.isOpen?'Register now':registrationStatus.label}</button><Jump id="pass-lookup">Find pass or receipt</Jump><Jump id="fees">Compare fees</Jump></PageIntro>
+      <Container className="relative min-w-0">
+        <div className="mb-7 sm:mb-10">
           {!registrationStatus.isOpen && (
             <div
               className={`mt-5 rounded-2xl border px-4 py-3 text-xs flex items-center gap-2.5 ${
@@ -352,7 +312,7 @@ export default function RegistrationPage() {
         </div>
 
         {/* Categories Table / Cards */}
-        <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-[#E7E0D6] bg-white shadow-md">
+        <div id="fees" tabIndex={-1} className="overflow-hidden rounded-2xl sm:rounded-3xl border border-[#E7E0D6] bg-white shadow-md">
           <div className="hidden lg:grid grid-cols-12 gap-4 px-8 py-4 bg-[#5C1324] text-white text-xs font-mono font-bold uppercase tracking-wider">
             <div className="col-span-5">Category & Scope</div>
             <div className="col-span-3 text-center">Early Fee (by {REGISTRATION_TERMS.earlyDeadline})</div>
@@ -633,7 +593,7 @@ export default function RegistrationPage() {
         )}
 
         {/* Cross-Device Registration & UTR Status Lookup */}
-        <div className="mt-8 rounded-2xl border border-[#E7E0D6] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+        <div id="pass-lookup" tabIndex={-1} className="mt-8 rounded-2xl border border-[#E7E0D6] bg-white p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7B1123] flex items-center gap-1.5">
@@ -641,7 +601,7 @@ export default function RegistrationPage() {
                 <span>Cross-Device Pass &amp; UTR Status Lookup</span>
               </span>
               <h3 className="font-heading text-base sm:text-lg font-bold text-[#1C1917] mt-0.5">
-                Check Payment Status or Re-Download Pass &amp; Fee Receipt
+                Your pass, payment status and receipt
               </h3>
             </div>
             {lookupStep !== 'idle' && (

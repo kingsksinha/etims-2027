@@ -1,9 +1,9 @@
+import PageIntro, { Jump } from '../components/common/PageIntro';
 import { useState } from 'react';
 import {
   Calendar,
   ArrowRight,
   Download,
-  Info,
   Megaphone,
   FileText,
   Users,
@@ -60,28 +60,9 @@ export default function DatesPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#FAF8F5] text-[#1C1917] py-10 sm:py-14">
-      <Container>
-        <div className="mb-6 sm:mb-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#7B1123]/30 bg-[#7B1123]/10 px-4 py-1.5 text-xs font-mono font-semibold text-[#7B1123]">
-              <Calendar className="h-3.5 w-3.5" />
-              <span>Official Conference Timetable</span>
-            </div>
-            <div className="inline-flex items-center gap-2 rounded-xl bg-white/80 backdrop-blur-md border border-[#E7E0D6] px-3.5 py-1.5 text-xs text-[#57534E] shadow-xs">
-              <Info className="h-3.5 w-3.5 text-[#7B1123] shrink-0" />
-              <span>{CONFERENCE.datesTentativeNote}</span>
-            </div>
-          </div>
-
-          <h1 className="font-heading text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-[#1C1917]">
-            Important Dates &amp; <span className="text-[#7B1123]">Milestones</span>
-          </h1>
-          <p className="mt-2.5 max-w-3xl text-sm sm:text-base text-[#57534E] leading-relaxed">
-            Mark your academic calendar for the 1st National Conference on Emerging Technologies, Innovation and Multidisciplinary Studies at NSIT Bihta, Patna.
-          </p>
-        </div>
-
+    <div className="relative min-h-screen bg-[#FAF8F5] pb-14 text-[#1C1917]">
+      <PageIntro section="dates"><Jump id="deadlines">Deadlines</Jump><Jump id="programme">Two-day programme</Jump></PageIntro>
+      <Container className="relative min-w-0">
         {/* Confirmed Summit Dates Hero Card with Integrated Countdown */}
         <div className="rounded-3xl bg-white/80 backdrop-blur-md border border-white/20 p-6 sm:p-8 shadow-lg">
           <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
@@ -109,7 +90,7 @@ export default function DatesPage() {
                   className="inline-flex items-center gap-2 rounded-xl border border-[#7B1123] bg-white px-4 py-2.5 text-xs font-bold text-[#7B1123] hover:bg-[#7B1123] hover:text-white transition-all duration-300 cursor-pointer shadow-xs"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>Download .ICS Calendar Event</span>
+                  <span>Add to calendar (.ics)</span>
                 </button>
               </div>
             </div>
@@ -131,7 +112,7 @@ export default function DatesPage() {
         />
 
         {/* Milestone Timeline Grid */}
-        <div className="space-y-4">
+        <div id="deadlines" tabIndex={-1} className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h3 className="font-heading text-xl font-bold text-[#1C1917]">
               Submission &amp; Review Timeline (Official)
@@ -227,7 +208,7 @@ export default function DatesPage() {
         </div>
 
         {/* Tentative 2-Day Program Schedule */}
-        <div className="mt-10 rounded-3xl border border-[#E7E0D6] bg-white p-6 sm:p-8 shadow-sm space-y-5">
+        <div id="programme" tabIndex={-1} className="mt-10 rounded-3xl border border-[#E7E0D6] bg-white p-6 sm:p-8 shadow-sm space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E0D6] pb-3">
             <div>
               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7B1123]">

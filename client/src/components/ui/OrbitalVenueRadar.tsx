@@ -182,7 +182,7 @@ export default function OrbitalVenueRadar() {
                 : 'text-white/80 hover:text-white hover:bg-white/10'
             }`}
           >
-            Campus & Map
+            <span className="sm:hidden">Campus</span><span className="hidden sm:inline">Campus & Map</span>
           </button>
           <button
             type="button"
@@ -193,7 +193,7 @@ export default function OrbitalVenueRadar() {
                 : 'text-white/80 hover:text-white hover:bg-white/10'
             }`}
           >
-            Halls & Facilities
+            <span className="sm:hidden">Facilities</span><span className="hidden sm:inline">Halls & Facilities</span>
           </button>
           <button
             type="button"
@@ -204,7 +204,7 @@ export default function OrbitalVenueRadar() {
                 : 'text-white/80 hover:text-white hover:bg-white/10'
             }`}
           >
-            Transit Corridors
+<span className="sm:hidden">Travel</span><span className="hidden sm:inline">            Transit Corridors</span>
           </button>
         </div>
       </div>

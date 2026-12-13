@@ -1,3 +1,4 @@
+import PageIntro from '../components/common/PageIntro';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -7,7 +8,6 @@ import {
   Clock,
   MapPin,
   Search,
-  ShieldCheck,
   UserCheck,
 } from 'lucide-react';
 import { guardedFetch } from '../utils/apiGuard';
@@ -29,6 +29,7 @@ interface VerifiedCredential {
 
 export default function VerifyPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [retry,setRetry]=useState(0);
   const initialId = (searchParams.get('id') || '').trim().toUpperCase();
 
   const [inputId, setInputId] = useState(initialId);
@@ -63,7 +64,7 @@ export default function VerifyPage() {
     return () => {
       cancelled = true;
     };
-  }, [initialId]);
+  }, [initialId,retry]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,26 +73,14 @@ export default function VerifyPage() {
     setLoading(true);
     setErrorMsg(null);
     setCredential(null);
-    setSearchParams({ id: clean });
+    if (clean === initialId) setRetry(value => value + 1);
+    else setSearchParams({ id: clean });
   };
 
   return (
-    <div className="relative min-h-screen bg-midnight text-light-text py-10 sm:py-16 px-4 sm:px-6">
-      <div className="max-w-2xl mx-auto space-y-6">
-        <div className="text-center space-y-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-maroon/20 bg-maroon/5 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-maroon">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Official Credential Verification
-          </span>
-          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-light-text">
-            Verify ETIMS 2027 Delegate Pass
-          </h1>
-          <p className="text-sm text-muted-text max-w-lg mx-auto">
-            Scan any Delegate I-Card QR code or enter a Delegate Pass ID below to verify its
-            live registration and UTR confirmation status with the Secretariat.
-          </p>
-        </div>
-
+    <div className="relative bg-[#FAF8F5] pb-14 text-[#1C1917]">
+      <PageIntro section="verify"></PageIntro>
+      <div className="mx-auto max-w-2xl space-y-6 px-4 sm:px-6">
         <form
           onSubmit={handleSubmit}
           className="rounded-2xl border border-surface-border bg-white p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row gap-3"
@@ -102,7 +91,7 @@ export default function VerifyPage() {
               type="text"
               value={inputId}
               onChange={(e) => setInputId(e.target.value.toUpperCase())}
-              placeholder="Enter Pass ID (e.g. ETIMS27-FAC-4608)"
+              placeholder="ETIMS27-FAC-4608"
               aria-label="Delegate Pass ID"
               className="w-full rounded-xl border border-surface-border bg-midnight pl-10 pr-4 py-2.5 font-mono text-sm font-bold text-light-text focus:border-maroon focus:bg-white focus:outline-none"
             />
@@ -112,9 +101,13 @@ export default function VerifyPage() {
             disabled={loading || !inputId.trim()}
             className="rounded-xl bg-maroon hover:bg-maroon/90 px-5 py-2.5 text-sm font-bold text-white transition-colors cursor-pointer disabled:opacity-50 shrink-0"
           >
-            {loading ? 'Verifying...' : 'Verify Credential'}
+            {loading ? 'Verifying...' : 'Verify pass'}
           </button>
         </form>
+ {!initialId && <aside className="rounded-xl border border-surface-border bg-white p-6 text-sm leading-relaxed text-stone-700">
+ <h2 className="mb-2 font-serif text-xl text-maroon">Where’s my pass ID?</h2>
+ Look for the code starting with ETIMS27- on your delegate pass. Enter it above to check your registration and payment status.
+ <Link className="mt-3 block font-semibold text-maroon underline" to="/registration#pass-lookup">Recover my pass by email</Link></aside>}
 
         {loading && (
           <div className="rounded-2xl border border-surface-border bg-white p-8 text-center text-sm text-muted-text">

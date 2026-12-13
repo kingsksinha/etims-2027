@@ -1,8 +1,8 @@
+import PageIntro, { Jump } from '../components/common/PageIntro';
 import { useState, type CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Layers,
   Sparkles,
   Brain,
   Building2,
@@ -36,7 +36,8 @@ const TRACK_ICON_ITEMS = [
 export default function TracksPage() {
   const { tracks: RESEARCH_TRACKS } = useSiteConfig();
   const navigate = useNavigate();
-  const [selectedTrackIdx, setSelectedTrackIdx] = useState(0);
+  const [params]=useSearchParams();
+  const [selectedTrackIdx, setSelectedTrackIdx] = useState(()=>Math.max(0,RESEARCH_TRACKS.findIndex(track=>track.id===params.get('topic'))));
 
   const activeTrack = RESEARCH_TRACKS[selectedTrackIdx] || RESEARCH_TRACKS[0];
   const activeIconMeta = TRACK_ICON_ITEMS[selectedTrackIdx] || {
@@ -46,25 +47,9 @@ export default function TracksPage() {
   const ActiveTrackIcon = activeIconMeta.Icon;
 
   return (
-    <div className="relative min-h-screen bg-[#FAF8F5] text-[#1C1917] py-8 sm:py-12 md:py-16 overflow-hidden">
-      {/* Background Lighting */}
-      <div className="pointer-events-none absolute top-10 left-1/4 h-96 w-96 rounded-full bg-[#BF982E]/10 blur-[140px]" />
-      <div className="pointer-events-none absolute bottom-20 right-10 h-96 w-96 rounded-full bg-[#7B1123]/10 blur-[150px]" />
-
-      <Container className="relative z-10">
-        <div className="mb-6 sm:mb-8">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#7B1123]/30 bg-[#7B1123]/10 px-3.5 py-1 text-xs font-mono font-semibold text-[#7B1123] mb-3">
-            <Layers className="h-3.5 w-3.5" />
-            <span>Official Brochure Technical Tracks</span>
-          </div>
-          <h1 className="font-heading text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-[#1C1917]">
-            Eight Official Tracks & <span className="text-[#7B1123]">Thematic Scope</span>
-          </h1>
-          <p className="mt-2 sm:mt-3 max-w-3xl text-xs sm:text-base text-[#57534E] leading-relaxed">
-            ETIMS 2027 invites original, unpublished research papers across eight tracks. Related multidisciplinary contributions are also welcome.
-          </p>
-        </div>
-
+    <div className="relative min-h-screen bg-[#FAF8F5] pb-14 text-[#1C1917]">
+      <PageIntro section="tracks"><Jump id="matcher">Find my track</Jump><Jump id="all-tracks">Browse all tracks</Jump></PageIntro>
+      <Container className="relative min-w-0">
         {/* Official Scope Banner */}
         <div className="mb-6 sm:mb-8 rounded-2xl border border-[#E7E0D6] bg-white p-4 flex items-center justify-between gap-4 flex-wrap shadow-xs">
           <div className="flex items-center gap-2.5 text-xs text-[#57534E]">
@@ -83,7 +68,7 @@ export default function TracksPage() {
         </div>
 
         {/* Smart Track Matcher Widget */}
-        <div className="mb-6 sm:mb-8">
+        <div id="matcher" tabIndex={-1} className="mb-6 sm:mb-8">
           <TrackMatcherWidget
             compact
             onSelectTrack={(trackId) => navigate(`/submission?track=${encodeURIComponent(trackId)}`)}
@@ -91,7 +76,7 @@ export default function TracksPage() {
         </div>
 
         {/* Two-Column on Desktop; Interactive Accordion Dropdown on Mobile */}
-        <div className="grid gap-6 sm:gap-8 lg:grid-cols-12 lg:items-start">
+        <div id="all-tracks" tabIndex={-1} className="grid gap-6 sm:gap-8 lg:grid-cols-12 lg:items-start">
           {/* Track Selection List (5 cols on Desktop; Full Accordion on Mobile) */}
           <div className="lg:col-span-5 space-y-2.5">
             {RESEARCH_TRACKS.map((track, idx) => {
@@ -108,6 +93,8 @@ export default function TracksPage() {
                 >
                   <button
                     type="button"
+                    id={'topic-'+track.code}
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedTrackIdx(idx)}
                     className={`w-full text-left p-3.5 sm:p-4 transition-all cursor-pointer flex items-start justify-between gap-3 ${
                       isSelected ? 'bg-[var(--track-color)]/8' : 'group-hover:bg-[var(--track-color)]/5'

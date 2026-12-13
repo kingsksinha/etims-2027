@@ -1,7 +1,8 @@
+import {useSiteConfig} from '../context/SiteConfigContext';
+import PageIntro, { Jump } from '../components/common/PageIntro';
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Users2,
   Mail,
   Phone,
   Search,
@@ -11,7 +12,7 @@ import {
 import Container from '../components/common/Container';
 import {
   FACULTY_TASK_TEAMS,
-  CONVENOR,
+  CONVENOR as DEFAULT_CONVENOR,
 } from '../utils/constants';
 
 const FILTER_CATEGORIES = [
@@ -22,6 +23,8 @@ const FILTER_CATEGORIES = [
 ];
 
 export default function CommitteesPage() {
+  const {convenor}=useSiteConfig();
+  const CONVENOR={...DEFAULT_CONVENOR,...convenor,phoneTel:convenor.phone.replace(/[^+0-9]/g,'')};
   const [selectedCategory, setSelectedCategory] = useState<string>('All Committee Members');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -46,26 +49,10 @@ export default function CommitteesPage() {
   }, [selectedCategory, searchQuery]);
 
   return (
-    <div className="relative min-h-screen bg-[#FAF8F5] text-light-text py-12 sm:py-16 overflow-hidden">
-      {/* Background Lighting */}
-      <div className="pointer-events-none absolute top-12 right-1/4 h-96 w-96 rounded-full bg-[#BF982E]/10 blur-[140px]" />
-      <div className="pointer-events-none absolute bottom-24 left-10 h-80 w-80 rounded-full bg-[#7B1123]/10 blur-[130px]" />
-
-      <Container className="relative z-10">
-        {/* Header */}
-        <div className="mb-10 sm:mb-12">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#7B1123]/30 bg-[#7B1123]/10 px-4 py-1.5 text-xs font-mono font-semibold text-[#7B1123] mb-4">
-            <Users2 className="h-3.5 w-3.5" />
-            <span>Official Brochure Governance</span>
-          </div>
-          <h1 className="font-heading text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-[#1C1917]">
-            Organising Committee &{' '}
-            <span className="text-[#7B1123]">Advisory Board</span>
-          </h1>
-          <p className="mt-3 max-w-3xl text-sm sm:text-base text-[#57534E] leading-relaxed">
-            The 16 patrons, convenor secretariat members, and national advisory committee members officially listed in the ETIMS 2027 conference brochure at Netaji Subhas Institute of Technology (NSIT), Bihta, Patna.
-          </p>
-
+    <div className="relative min-h-screen bg-[#FAF8F5] pb-14 text-[#1C1917]">
+      <PageIntro section="committees"><Jump id="directory">Browse committee</Jump></PageIntro>
+      <Container className="relative min-w-0">
+        <div className="mb-7 sm:mb-10">
           {/* Featured Convenor Profile Banner */}
           <div className="mt-8 rounded-3xl border border-[#E7E0D6] bg-white p-6 sm:p-8 shadow-md w-full min-w-0">
             <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-6 w-full min-w-0">
@@ -125,9 +112,10 @@ export default function CommitteesPage() {
           </div>
 
           {/* Search & Filter Bar */}
-          <div className="mt-8 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 border-b border-[#E7E0D6] pb-6 w-full min-w-0">
+          <div id="directory" tabIndex={-1} className="mt-8 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 border-b border-[#E7E0D6] pb-6 w-full min-w-0">
             {/* Category Filter Pills (Touch Scroll on Mobile, Wrap on Desktop) */}
-            <div className="flex items-center gap-2 overflow-x-auto md:flex-wrap md:overflow-visible pb-2 md:pb-0 scrollbar-none w-full max-w-full -mx-1 px-1">
+            <select className="my-4 w-full rounded-xl border border-[#CEBA94] bg-white p-3 text-maroon md:hidden" aria-label="Committee category" value={selectedCategory} onChange={e=>setSelectedCategory(e.target.value)}>{FILTER_CATEGORIES.map(cat=><option key={cat} value={cat}>{cat}</option>)}</select>
+ <div className="hidden md:flex items-center gap-2 overflow-x-auto md:flex-wrap md:overflow-visible pb-2 md:pb-0 scrollbar-none w-full max-w-full -mx-1 px-1">
               {FILTER_CATEGORIES.map((cat) => {
                 const isSelected = selectedCategory === cat;
                 return (
@@ -152,7 +140,8 @@ export default function CommitteesPage() {
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#78716C]" />
               <input
                 type="text"
-                placeholder="Search committee member, department, or institute..."
+                aria-label="Search committee"
+                placeholder="Search by name or institute"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full rounded-xl border border-[#E7E0D6] bg-white pl-10 pr-4 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
@@ -283,7 +272,7 @@ export default function CommitteesPage() {
           <div>
             <strong className="text-[#1C1917]">Brochure Official Notice & Student Volunteers:</strong>
             <p className="mt-0.5 leading-relaxed">
-              As outlined in the official conference brochure, student volunteers drawn from every academic department will support registration, the help desk, hall management, guest reception, publicity, photography, and audio-visual/IT support. For official committee and conference enquiries, contact Conference Convenor Dr. Atif Hussain at <a href={`mailto:${CONVENOR.email}`} className="text-[#7B1123] underline">{CONVENOR.email}</a>.
+              As outlined in the official conference brochure, student volunteers drawn from every academic department will support registration, the help desk, hall management, guest reception, publicity, photography, and audio-visual/IT support. For official committee and conference enquiries, contact Conference Convenor {CONVENOR.name} at <a href={`mailto:${CONVENOR.email}`} className="text-[#7B1123] underline">{CONVENOR.email}</a>.
             </p>
           </div>
         </div>

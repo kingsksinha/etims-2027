@@ -1,10 +1,13 @@
+import SearchMenu from './SearchMenu';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, ArrowUpRight, FileText, Calendar, MapPin, Mail, Phone, Download } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { TAB_NAV_ITEMS, CONFERENCE, CONVENOR } from '../../utils/constants';
+import { TAB_NAV_ITEMS } from '../../utils/constants';
 
 export default function Navbar() {
+  const { conference:CONFERENCE, convenor:CONVENOR, submissionStatus }=useSiteConfig();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -103,9 +106,6 @@ export default function Navbar() {
                 <span className="font-heading text-base sm:text-lg font-black tracking-tight text-white group-hover:text-[#F3D993] transition-colors whitespace-nowrap">
                   ETIMS 2027
                 </span>
-                <span className="hidden xl:inline-flex items-center rounded bg-[#BF982E]/25 border border-[#BF982E]/40 px-1.5 py-0.5 text-[9px] font-mono font-bold text-[#F3D993] uppercase tracking-wide">
-                  1st National Conf.
-                </span>
               </div>
               <span className="text-[10px] sm:text-[11px] font-subheading text-[#F5EFEB]/80 font-medium truncate whitespace-nowrap">
                 NSIT Bihta, Patna
@@ -124,9 +124,10 @@ export default function Navbar() {
               return (
                 <li key={tab.id}>
                   <Link
+                    aria-current={isActive?'page':undefined}
                     to={tab.path}
                     onClick={handleNavClick}
-                    className={`relative whitespace-nowrap rounded-lg px-2 xl:px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 cursor-pointer ${
+                    className={`relative whitespace-nowrap rounded-lg px-2 xl:px-2.5 py-2 text-[13px] font-semibold transition-all duration-200 cursor-pointer ${
                       isActive
                         ? 'text-white bg-white/15 border border-[#BF982E]/40 font-bold shadow-xs'
                         : 'text-[#F5EFEB]/85 hover:text-white hover:bg-white/10'
@@ -146,6 +147,7 @@ export default function Navbar() {
             })}
           </ul>
 
+          <SearchMenu/>
           {/* Desktop Header CTA Buttons (Brochure PDF & Paper Submission) */}
           <div className="hidden xl:flex items-center gap-2 xl:gap-2.5 shrink-0">
             <a
@@ -162,9 +164,9 @@ export default function Navbar() {
             <Link
               to="/submission"
               onClick={handleNavClick}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#BF982E] to-[#D4AF37] px-3.5 xl:px-4 py-2 text-xs font-extrabold text-[#450F1D] shadow-md hover:brightness-105 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#f5d384] px-3.5 xl:px-4 py-2 text-xs font-extrabold text-[#450F1D] shadow-md hover:brightness-105 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
             >
-              <span>Submit Paper</span>
+              <span>{submissionStatus.isOpen?'Submit paper':'Guidelines'}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -264,6 +266,7 @@ export default function Navbar() {
                   return (
                     <Link
                       key={item.id}
+                      aria-current={isActive?'page':undefined}
                       to={item.path}
                       onClick={handleNavClick}
                       className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold transition-all cursor-pointer ${
@@ -302,7 +305,7 @@ export default function Navbar() {
                   <Link
                     to="/submission"
                     onClick={handleNavClick}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#BF982E] to-[#D4AF37] px-5 py-3 text-xs font-extrabold text-[#450F1D] shadow-md transition-all active:scale-[0.98] cursor-pointer"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#f5d384] px-5 py-3 text-xs font-extrabold text-[#450F1D] shadow-md transition-all active:scale-[0.98] cursor-pointer"
                   >
                     <FileText className="h-4 w-4 text-[#450F1D]" />
                     <span>Submit Your Paper</span>
@@ -337,7 +340,7 @@ export default function Navbar() {
                       <span>{CONVENOR.email}</span>
                     </a>
                     <a
-                      href={`tel:${CONVENOR.phoneTel}`}
+                      href={`tel:${CONVENOR.phone.replace(/[^+0-9]/g,'')}`}
                       className="inline-flex items-center gap-1 text-[#7B1123] hover:underline shrink-0"
                     >
                       <Phone className="h-3 w-3" />

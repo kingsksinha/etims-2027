@@ -58,8 +58,8 @@ export default function App() {
               <Route path="venue" element={<VenuePage />} />
               <Route path="contact" element={<ContactPage />} />
               <Route path="verify" element={<VerifyPage />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
-            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
       </BrowserRouter>

@@ -1,11 +1,26 @@
 import { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import '../../styles/site.css';
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { ArrowUp, Megaphone } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 
 export default function Layout() {
+  const { pathname, search, hash, key } = useLocation();
+  const navigation = useNavigationType();
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const target = hash && document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'instant' });
+        target.focus({ preventScroll: true });
+      } else if (navigation !== 'POP') {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [key, hash, navigation]);
   const [showTopBtn, setShowTopBtn] = useState(false);
   const { announcementEnabled, announcementText } = useSiteConfig();
 
@@ -28,9 +43,20 @@ export default function Layout() {
           </span>
         </div>
       )}
+      <a href="#content" className="site-skip">
+        Skip to content
+      </a>
       <Navbar />
-      <main className="flex-1 overflow-x-clip">
-        <Outlet />
+      <main id="content" tabIndex={-1} className="flex-1 overflow-x-clip">
+        <Outlet
+          key={
+            pathname === '/verify'
+              ? search
+              : pathname === '/submission' || pathname === '/tracks'
+                ? pathname + search
+                : pathname
+          }
+        />
       </main>
       <Footer />
 
