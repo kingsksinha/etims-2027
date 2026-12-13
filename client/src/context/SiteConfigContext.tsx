@@ -14,11 +14,73 @@ import {
 } from '../utils/constants';
 import { guardedFetch } from '../utils/apiGuard';
 
+export type PortalMode = 'open' | 'paused' | 'closed' | 'auto';
+export type PortalResolvedState = 'open' | 'paused' | 'closed' | 'scheduled';
+
+export interface PortalStatus {
+  mode: PortalMode;
+  state: PortalResolvedState;
+  isOpen: boolean;
+  openAt?: string;
+  closeAt?: string;
+  label: string;
+}
+
+export function resolvePortalState(
+  mode: PortalMode | undefined,
+  openAt?: string,
+  closeAt?: string
+): PortalStatus {
+  const safeMode: PortalMode =
+    mode === 'paused' || mode === 'closed' || mode === 'auto' ? mode : 'open';
+
+  if (safeMode === 'paused') {
+    return { mode: safeMode, state: 'paused', isOpen: false, openAt, closeAt, label: 'Paused' };
+  }
+  if (safeMode === 'closed') {
+    return { mode: safeMode, state: 'closed', isOpen: false, openAt, closeAt, label: 'Closed' };
+  }
+  if (safeMode === 'auto') {
+    const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    if (openAt && todayIst < openAt) {
+      return {
+        mode: safeMode,
+        state: 'scheduled',
+        isOpen: false,
+        openAt,
+        closeAt,
+        label: `Opens ${openAt}`,
+      };
+    }
+    if (closeAt && todayIst > closeAt) {
+      return {
+        mode: safeMode,
+        state: 'closed',
+        isOpen: false,
+        openAt,
+        closeAt,
+        label: `Closed (${closeAt})`,
+      };
+    }
+    return {
+      mode: safeMode,
+      state: 'open',
+      isOpen: true,
+      openAt,
+      closeAt,
+      label: closeAt ? `Open until ${closeAt}` : 'Open',
+    };
+  }
+  return { mode: safeMode, state: 'open', isOpen: true, openAt, closeAt, label: 'Open' };
+}
+
 export interface LiveSiteConfig {
   announcementEnabled: boolean;
   announcementText: string;
   submissionsDemoMode: boolean;
   registrationDemoMode: boolean;
+  registrationStatus: PortalStatus;
+  submissionStatus: PortalStatus;
   conference: Omit<
     typeof CONFERENCE,
     'dateDisplay' | 'modeVenueText' | 'callForPapersHeadline' | 'contactEmail' | 'contactPhone'
@@ -74,8 +136,10 @@ export interface LiveSiteConfig {
 const DEFAULT_VALUE: LiveSiteConfig = {
   announcementEnabled: false,
   announcementText: '',
-  submissionsDemoMode: true,
-  registrationDemoMode: true,
+  submissionsDemoMode: false,
+  registrationDemoMode: false,
+  registrationStatus: resolvePortalState('open', '2026-12-01', '2027-07-10'),
+  submissionStatus: resolvePortalState('open', '2026-12-01', '2027-03-30'),
   conference: CONFERENCE,
   timeline: CONFERENCE_TIMELINE,
   categories: REGISTRATION_CATEGORIES,
@@ -201,14 +265,25 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
         ? rawOverride[key].trim()
         : fallback;
 
+    const regMode = rawOverride.registrationMode as PortalMode | undefined;
+    const regOpenAt =
+      typeof rawOverride.registrationOpenAt === 'string' ? rawOverride.registrationOpenAt : '2026-12-01';
+    const regCloseAt =
+      typeof rawOverride.registrationCloseAt === 'string' ? rawOverride.registrationCloseAt : '2027-07-10';
+    const subMode = rawOverride.submissionMode as PortalMode | undefined;
+    const subOpenAt =
+      typeof rawOverride.submissionOpenAt === 'string' ? rawOverride.submissionOpenAt : '2026-12-01';
+    const subCloseAt =
+      typeof rawOverride.submissionCloseAt === 'string' ? rawOverride.submissionCloseAt : '2027-03-30';
+
     return {
       announcementEnabled: Boolean(rawOverride.announcementEnabled),
       announcementText:
         typeof rawOverride.announcementText === 'string' ? rawOverride.announcementText.trim() : '',
-      submissionsDemoMode:
-        typeof rawOverride.submissionsDemoMode === 'boolean' ? rawOverride.submissionsDemoMode : true,
-      registrationDemoMode:
-        typeof rawOverride.registrationDemoMode === 'boolean' ? rawOverride.registrationDemoMode : true,
+      submissionsDemoMode: Boolean(rawOverride.submissionsDemoMode),
+      registrationDemoMode: Boolean(rawOverride.registrationDemoMode),
+      registrationStatus: resolvePortalState(regMode, regOpenAt, regCloseAt),
+      submissionStatus: resolvePortalState(subMode, subOpenAt, subCloseAt),
       conference: {
         ...CONFERENCE,
         dateDisplay: pickStr('dateDisplay', CONFERENCE.dateDisplay),

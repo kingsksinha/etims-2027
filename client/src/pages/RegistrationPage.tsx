@@ -34,7 +34,7 @@ const INCLUSIONS = [
 ];
 
 export default function RegistrationPage() {
-  const { categories: REGISTRATION_CATEGORIES, terms: REGISTRATION_TERMS, registrationDemoMode } =
+  const { categories: REGISTRATION_CATEGORIES, terms: REGISTRATION_TERMS, registrationStatus } =
     useSiteConfig();
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('Faculty');
@@ -127,21 +127,57 @@ export default function RegistrationPage() {
             <div className="flex flex-wrap items-center gap-3 shrink-0 self-start lg:self-center">
               <button
                 type="button"
+                disabled={!registrationStatus.isOpen}
                 onClick={() => handleOpenModal('Faculty / Academicians')}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7B1123] hover:bg-[#5C1324] px-7 py-3.5 text-sm font-bold text-white shadow-md transition-all cursor-pointer"
+                className={`inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-bold shadow-md transition-all ${
+                  registrationStatus.isOpen
+                    ? 'bg-[#7B1123] hover:bg-[#5C1324] text-white cursor-pointer'
+                    : 'bg-[#E7E0D6] text-[#78716C] cursor-not-allowed shadow-none'
+                }`}
               >
-                <Sparkles className="h-4 w-4 text-[#F3D993]" />
-                <span>{registrationDemoMode ? 'Register as Delegate (Demo)' : 'Register as Delegate Online'}</span>
+                <Sparkles className={`h-4 w-4 ${registrationStatus.isOpen ? 'text-[#F3D993]' : 'text-[#78716C]'}`} />
+                <span>
+                  {registrationStatus.isOpen
+                    ? 'Register as Delegate Online'
+                    : registrationStatus.state === 'paused'
+                      ? 'Registrations Paused'
+                      : registrationStatus.state === 'scheduled'
+                        ? `Opens ${registrationStatus.openAt}`
+                        : 'Registrations Closed'}
+                </span>
               </button>
             </div>
           </div>
 
-          {registrationDemoMode && (
-            <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 flex items-center gap-2.5">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+          {!registrationStatus.isOpen && (
+            <div
+              className={`mt-5 rounded-2xl border px-4 py-3 text-xs flex items-center gap-2.5 ${
+                registrationStatus.state === 'paused'
+                  ? 'border-amber-300 bg-amber-50/90 text-amber-950'
+                  : registrationStatus.state === 'scheduled'
+                    ? 'border-sky-300 bg-sky-50/90 text-sky-950'
+                    : 'border-red-300 bg-red-50/90 text-red-950'
+              }`}
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>
-                <strong>Demo / Preview Mode:</strong> Official delegate registration opens after Call for Papers (early registration deadline{' '}
-                <strong>{REGISTRATION_TERMS.earlyDeadline}</strong>). Registrations made right now are for preview and testing only.
+                {registrationStatus.state === 'paused' ? (
+                  <>
+                    <strong>Registrations Temporarily Paused:</strong> Delegate registrations are currently paused by the conference secretariat. Please check back shortly or contact{' '}
+                    <strong>{CONVENOR.email}</strong>.
+                  </>
+                ) : registrationStatus.state === 'scheduled' ? (
+                  <>
+                    <strong>Registration Opens Soon:</strong> Online delegate registration will open on{' '}
+                    <strong>{registrationStatus.openAt}</strong> (early registration deadline{' '}
+                    <strong>{REGISTRATION_TERMS.earlyDeadline}</strong>).
+                  </>
+                ) : (
+                  <>
+                    <strong>Registrations Closed:</strong> The delegate registration window for ETIMS 2027 is now closed. For queries, contact{' '}
+                    <strong>{CONVENOR.email}</strong>.
+                  </>
+                )}
               </span>
             </div>
           )}

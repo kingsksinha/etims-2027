@@ -18,6 +18,43 @@ function maskEmailHint(rawEmail: unknown): string {
 
 const KV_DELEGATES_KEY = 'etims2027:delegates';
 const KV_SUBMISSIONS_KEY = 'etims2027:submissions';
+const KV_SITE_CONFIG_KEY = 'etims2027:site_config';
+
+async function checkPortalOpen(
+  portal: 'registration' | 'submission'
+): Promise<{ open: boolean; message?: string }> {
+  if (hasCloudConfig() !== 'kv') return { open: true };
+  try {
+    const raw = await kvRequest(`/get/${encodeURIComponent(KV_SITE_CONFIG_KEY)}`);
+    if (!raw?.result) return { open: true };
+    const cfg = typeof raw.result === 'string' ? JSON.parse(raw.result) : raw.result;
+    if (!cfg || typeof cfg !== 'object') return { open: true };
+
+    const mode = portal === 'registration' ? cfg.registrationMode : cfg.submissionMode;
+    const openAt = portal === 'registration' ? cfg.registrationOpenAt : cfg.submissionOpenAt;
+    const closeAt = portal === 'registration' ? cfg.registrationCloseAt : cfg.submissionCloseAt;
+    const noun = portal === 'registration' ? 'Delegate registrations are' : 'Manuscript submissions are';
+
+    if (mode === 'paused') {
+      return { open: false, message: `${noun} temporarily paused by the conference secretariat.` };
+    }
+    if (mode === 'closed') {
+      return { open: false, message: `${noun} closed for ETIMS 2027.` };
+    }
+    if (mode === 'auto') {
+      const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      if (typeof openAt === 'string' && openAt && todayIst < openAt) {
+        return { open: false, message: `${noun} scheduled to open on ${openAt}.` };
+      }
+      if (typeof closeAt === 'string' && closeAt && todayIst > closeAt) {
+        return { open: false, message: `${noun} closed after ${closeAt}.` };
+      }
+    }
+    return { open: true };
+  } catch {
+    return { open: true };
+  }
+}
 
 const RATE_LIMIT_MAP = new Map<string, { count: number; resetAt: number }>();
 const RATE_LIMITS: Record<string, number> = {
@@ -162,6 +199,11 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
   const provider = hasCloudConfig();
 
   if (req.method === 'POST') {
+    const portalStatus = await checkPortalOpen('registration');
+    if (!portalStatus.open) {
+      res.status(403).json({ success: false, message: portalStatus.message });
+      return;
+    }
     const body = req.body || {};
     const delegateId = String(body.delegateId || '').trim();
     const fullName = String(body.fullName || '').trim();
@@ -368,6 +410,11 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
   const provider = hasCloudConfig();
 
   if (req.method === 'POST') {
+    const portalStatus = await checkPortalOpen('submission');
+    if (!portalStatus.open) {
+      res.status(403).json({ success: false, message: portalStatus.message });
+      return;
+    }
     const body = req.body || {};
     const delegateId = String(body.delegateId || body.trackingId || '').trim().toUpperCase();
     const authorName = String(body.authorName || '').trim();

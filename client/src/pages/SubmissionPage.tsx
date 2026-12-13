@@ -37,7 +37,7 @@ interface SavedSubmission {
 }
 
 export default function SubmissionPage() {
-  const { submissionsDemoMode } = useSiteConfig();
+  const { submissionStatus } = useSiteConfig();
   const [searchParams] = useSearchParams();
   const initialTrack = searchParams.get('track') || undefined;
   const [activeTab, setActiveTab] = useState<'guidelines' | 'publication' | 'templates' | 'plagiarism' | 'faq' | 'status'>('guidelines');
@@ -179,21 +179,56 @@ export default function SubmissionPage() {
             <div className="flex flex-wrap items-center gap-3 shrink-0 self-start lg:self-center">
               <button
                 type="button"
+                disabled={!submissionStatus.isOpen}
                 onClick={() => setModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7B1123] hover:bg-[#5C1324] px-7 py-3.5 text-sm font-bold text-white shadow-md transition-all cursor-pointer"
+                className={`inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-bold shadow-md transition-all ${
+                  submissionStatus.isOpen
+                    ? 'bg-[#7B1123] hover:bg-[#5C1324] text-white cursor-pointer'
+                    : 'bg-[#E7E0D6] text-[#78716C] cursor-not-allowed shadow-none'
+                }`}
               >
                 <Upload className="h-4 w-4" />
-                <span>{submissionsDemoMode ? 'Submit Manuscript (Demo)' : 'Submit Manuscript'}</span>
+                <span>
+                  {submissionStatus.isOpen
+                    ? 'Submit Manuscript'
+                    : submissionStatus.state === 'paused'
+                      ? 'Submissions Paused'
+                      : submissionStatus.state === 'scheduled'
+                        ? `Opens ${submissionStatus.openAt}`
+                        : 'Submissions Closed'}
+                </span>
               </button>
             </div>
           </div>
 
-          {submissionsDemoMode && (
-            <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 flex items-center gap-2.5">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+          {!submissionStatus.isOpen && (
+            <div
+              className={`mt-5 rounded-2xl border px-4 py-3 text-xs flex items-center gap-2.5 ${
+                submissionStatus.state === 'paused'
+                  ? 'border-amber-300 bg-amber-50/90 text-amber-950'
+                  : submissionStatus.state === 'scheduled'
+                    ? 'border-sky-300 bg-sky-50/90 text-sky-950'
+                    : 'border-red-300 bg-red-50/90 text-red-950'
+              }`}
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>
-                <strong>Demo / Preview Mode:</strong> Official Call for Papers opens in{' '}
-                <strong>January 2027</strong>. Submissions made right now are for preview and testing only.
+                {submissionStatus.state === 'paused' ? (
+                  <>
+                    <strong>Submissions Temporarily Paused:</strong> Manuscript submissions are currently paused by the editorial committee. Please check back shortly or contact{' '}
+                    <strong>{CONVENOR.email}</strong>.
+                  </>
+                ) : submissionStatus.state === 'scheduled' ? (
+                  <>
+                    <strong>Call for Papers Opens Soon:</strong> Manuscript submission opens on{' '}
+                    <strong>{submissionStatus.openAt}</strong>.
+                  </>
+                ) : (
+                  <>
+                    <strong>Submissions Closed:</strong> The Call for Papers submission window for ETIMS 2027 is now closed. For queries, contact{' '}
+                    <strong>{CONVENOR.email}</strong>.
+                  </>
+                )}
               </span>
             </div>
           )}
@@ -907,7 +942,7 @@ export default function SubmissionPage() {
 
         {/* Paper Submission Modal */}
         <PaperSubmissionModal
-          isOpen={modalOpen}
+          isOpen={modalOpen && submissionStatus.isOpen}
           onClose={() => setModalOpen(false)}
           defaultTrackId={defaultTrackId}
         />

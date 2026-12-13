@@ -1235,7 +1235,7 @@ export default function DelegateRegistrationModal({
                                 <span>Instant UPI Payment (NSIT Finance)</span>
                               </span>
                               <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-700">
-                                DEMO / PREVIEW
+                                UPI QR
                               </span>
                             </div>
                             <p className="text-[11px] text-[#57534E] leading-relaxed">
