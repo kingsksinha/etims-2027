@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { GraduationCap, FileText, Hourglass } from 'lucide-react';
 import Container from '../common/Container';
 import { guardedFetch } from '../../utils/apiGuard';
+import { parseDeadlineToIsoDate, useSiteConfig } from '../../context/SiteConfigContext';
 
 function useCountUp(target: number, durationMs = 700, disabled = false): number {
   const [val, setVal] = useState(0);
@@ -25,6 +26,7 @@ function useCountUp(target: number, durationMs = 700, disabled = false): number 
 
 export default function SocialProofBar() {
   const reduced = useReducedMotion();
+  const { isEarlyFeeActive, terms } = useSiteConfig();
   const [counts, setCounts] = useState({ delegates: 0, submissions: 0 });
 
   useEffect(() => {
@@ -45,16 +47,20 @@ export default function SocialProofBar() {
     };
   }, []);
 
-  const [earlyDays] = useState(() =>
-    Math.max(
+  const [nowMs] = useState(() => Date.now());
+  const daysLeft = useMemo(() => {
+    const rawDeadline = isEarlyFeeActive ? terms.earlyDeadline : terms.finalDeadline;
+    const iso =
+      parseDeadlineToIsoDate(rawDeadline) || (isEarlyFeeActive ? '2027-06-20' : '2027-07-10');
+    return Math.max(
       0,
-      Math.ceil((new Date('2027-06-20T00:00:00+05:30').getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-    )
-  );
+      Math.ceil((new Date(`${iso}T23:59:59+05:30`).getTime() - nowMs) / (1000 * 60 * 60 * 24))
+    );
+  }, [isEarlyFeeActive, terms.earlyDeadline, terms.finalDeadline, nowMs]);
 
   const animDelegates = useCountUp(counts.delegates, 700, Boolean(reduced));
   const animSubmissions = useCountUp(counts.submissions, 700, Boolean(reduced));
-  const animDays = useCountUp(earlyDays, 700, Boolean(reduced));
+  const animDays = useCountUp(daysLeft, 700, Boolean(reduced));
 
   return (
     <section aria-label="Live Conference Statistics" className="bg-white border-b border-[#E7E0D6]">
@@ -81,7 +87,7 @@ export default function SocialProofBar() {
             <span className="inline-flex items-center gap-2">
               <Hourglass className="h-4 w-4 text-[#F3D993]" />
               <span>
-                Early Bird Ends in{' '}
+                {isEarlyFeeActive ? 'Early Bird Ends in ' : 'Regular Registration Ends in '}
                 <strong className="font-mono font-black text-[#F3D993] tabular-nums">{animDays}</strong> Days
               </span>
             </span>

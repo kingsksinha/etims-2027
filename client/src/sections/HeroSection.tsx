@@ -16,6 +16,7 @@ import {
 import Container from '../components/common/Container';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { CONFERENCE, HOST_INSTITUTION } from '../utils/constants';
+import { useSiteConfig } from '../context/SiteConfigContext';
 
 function DesktopParallaxHeroImage({ heroRef }: { heroRef: RefObject<HTMLElement | null> }) {
   const { scrollYProgress } = useScroll({
@@ -47,6 +48,7 @@ const HIGHLIGHTS = [
 
 export default function HeroSection() {
   const navigate = useNavigate();
+  const { isEarlyFeeActive } = useSiteConfig();
   const heroRef = useRef<HTMLElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
@@ -289,7 +291,7 @@ export default function HeroSection() {
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-[#1C1917] group-hover:text-[#7B1123] truncate transition-colors">
-                    {item.label}
+                    {item.to === '/registration' && !isEarlyFeeActive ? 'Regular Fee From ₹500' : item.label}
                   </div>
                   <div className="text-[11px] text-[#57534E] truncate">{item.sub}</div>
                 </div>

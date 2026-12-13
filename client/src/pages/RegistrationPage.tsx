@@ -194,7 +194,7 @@ export default function RegistrationPage() {
                 Registration Fees & <span className="text-[#7B1123]">Delegate Categories</span>
               </h1>
               <p className="mt-3 max-w-2xl text-sm sm:text-base text-[#57534E] leading-relaxed">
-                ETIMS 2027 welcomes researchers, faculty, industry professionals, and students across eight disciplines. Review the official early-bird tariff and register your delegate seat online.
+                ETIMS 2027 welcomes researchers, faculty, industry professionals, and students across eight disciplines. Review the official {isEarlyFeeActive ? 'early-bird' : 'regular'} tariff and register your delegate seat online.
               </p>
             </div>
 
