@@ -144,11 +144,10 @@ async function setOtpRecord(key: string, value: any, ttlSec: number): Promise<vo
     LOCAL_OTP_STORE.set(key, { value, expiresAt: Date.now() + ttlSec * 1000 });
     return;
   }
-  await kvRequest(`/set/${encodeURIComponent(key)}`, {
+  await kvRequest(`/set/${encodeURIComponent(key)}?EX=${Math.max(1, Math.floor(ttlSec))}`, {
     method: 'POST',
     body: JSON.stringify(value),
   });
-  await kvRequest(`/expire/${encodeURIComponent(key)}/${ttlSec}`, { method: 'POST' });
 }
 
 async function deleteOtpRecord(key: string): Promise<void> {
@@ -430,7 +429,10 @@ export default async function handler(req: any, res: any) {
   try {
     if (action === 'send') {
       const ip = getClientIp(req);
-      const ipLimit = await checkAndIncrementRateLimit(`etims2027:otp:ip:${ip}`, 10, 15 * 60);
+      const [ipLimit, existing] = await Promise.all([
+        checkAndIncrementRateLimit(`etims2027:otp:ip:${ip}`, 10, 15 * 60),
+        getOtpRecord(otpKey),
+      ]);
       if (!ipLimit.allowed) {
         res.setHeader('Retry-After', String(ipLimit.retryAfter));
         res.status(429).json({
@@ -441,7 +443,6 @@ export default async function handler(req: any, res: any) {
         return;
       }
 
-      const existing = await getOtpRecord(otpKey);
       if (existing?.record?.sentAt) {
         const elapsedSec = Math.floor((Date.now() - Number(existing.record.sentAt)) / 1000);
         if (elapsedSec < 30) {
@@ -479,18 +480,15 @@ export default async function handler(req: any, res: any) {
 
       const otp = String(crypto.randomInt(100000, 1000000));
       const hash = hashOtp(otp, email, pepper);
-      await setOtpRecord(
-        otpKey,
-        {
-          hash,
-          sentAt: Date.now(),
-          attempts: 0,
-          verified: false,
-        },
-        300
-      );
+      const otpPayload = {
+        hash,
+        sentAt: Date.now(),
+        attempts: 0,
+        verified: false,
+      };
 
       if (demoMode) {
+        await setOtpRecord(otpKey, otpPayload, 300);
         res.status(200).json({
           success: true,
           expiresIn: 300,
@@ -502,22 +500,27 @@ export default async function handler(req: any, res: any) {
       }
 
       if (!mailConfigured) {
+        await setOtpRecord(otpKey, otpPayload, 300);
         console.info(`[DEV OTP] ${email} -> ${otp}`);
         res.status(200).json({ success: true, expiresIn: 300, cooldown: 30 });
         return;
       }
 
       const purpose = body?.purpose === 'submission' ? 'submission' : 'registration';
-      const mailRes = await sendEmailViaProvider({
-        to: email,
-        subject:
-          purpose === 'submission'
-            ? 'ETIMS 2027 — Your Manuscript Submission Verification Code'
-            : 'ETIMS 2027 — Your Registration Verification Code',
-        html: buildOtpEmailHtml(otp, purpose),
-      });
+      const [, mailRes] = await Promise.all([
+        setOtpRecord(otpKey, otpPayload, 300),
+        sendEmailViaProvider({
+          to: email,
+          subject:
+            purpose === 'submission'
+              ? 'ETIMS 2027 — Your Manuscript Submission Verification Code'
+              : 'ETIMS 2027 — Your Registration Verification Code',
+          html: buildOtpEmailHtml(otp, purpose),
+        }),
+      ]);
 
       if (!mailRes.ok) {
+        await deleteOtpRecord(otpKey);
         console.error(`[api/otp ${mailRes.provider} error]`, mailRes.status);
         res.status(502).json({
           success: false,
@@ -635,25 +638,31 @@ export async function sendPrefillOtp(
 
   const otp = String(crypto.randomInt(100000, 1000000));
   const hash = hashOtp(otp, email, pepper);
-  await setOtpRecord(otpKey, { hash, sentAt: Date.now(), attempts: 0, verified: false }, 300);
+  const otpPayload = { hash, sentAt: Date.now(), attempts: 0, verified: false };
 
   if (demoMode) {
+    await setOtpRecord(otpKey, otpPayload, 300);
     return { ok: true, status: 200, demoMode: true, demoOtp: otp };
   }
   if (!mailConfigured) {
+    await setOtpRecord(otpKey, otpPayload, 300);
     console.info(`[DEV PREFILL OTP] ${delegateId} (${email}) -> ${otp}`);
     return { ok: true, status: 200 };
   }
 
-  const mailRes = await sendEmailViaProvider({
-    to: email,
-    subject:
-      purpose === 'lookup'
-        ? `ETIMS 2027 — Verify ${delegateId} Pass & Receipt Access`
-        : `ETIMS 2027 — Verify ${delegateId} Auto-Fill Code`,
-    html: buildOtpEmailHtml(otp, purpose),
-  });
+  const [, mailRes] = await Promise.all([
+    setOtpRecord(otpKey, otpPayload, 300),
+    sendEmailViaProvider({
+      to: email,
+      subject:
+        purpose === 'lookup'
+          ? `ETIMS 2027 — Verify ${delegateId} Pass & Receipt Access`
+          : `ETIMS 2027 — Verify ${delegateId} Auto-Fill Code`,
+      html: buildOtpEmailHtml(otp, purpose),
+    }),
+  ]);
   if (!mailRes.ok) {
+    await deleteOtpRecord(otpKey);
     return { ok: false, status: 502, message: 'Unable to send verification email right now.' };
   }
   return { ok: true, status: 200 };

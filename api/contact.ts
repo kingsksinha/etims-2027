@@ -363,27 +363,33 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       return;
     }
 
+    const postWrites: Promise<unknown>[] = [];
     if (photoDataUrl && provider === 'kv') {
       console.log('[photo kv write]', { delegateId, bytes: photoDataUrl.length });
-      await kvRequest(`/set/${encodeURIComponent(`etims2027:delegate_photo:${delegateId}`)}`, {
-        method: 'POST',
-        body: JSON.stringify({ photoDataUrl }),
-      });
+      postWrites.push(
+        kvRequest(`/set/${encodeURIComponent(`etims2027:delegate_photo:${delegateId}`)}`, {
+          method: 'POST',
+          body: JSON.stringify({ photoDataUrl }),
+        })
+      );
     }
 
     if (proofBase64 && provider === 'kv') {
-      await kvRequest(`/set/${encodeURIComponent(`etims2027:payment_proof:${delegateId}`)}`, {
-        method: 'POST',
-        body: JSON.stringify({
-          fileName: proofName || `${delegateId}-proof`,
-          fileMimeType: proofMime,
-          fileData: proofBase64,
-          uploadedAt: new Date().toISOString(),
-        }),
-      });
+      postWrites.push(
+        kvRequest(`/set/${encodeURIComponent(`etims2027:payment_proof:${delegateId}`)}`, {
+          method: 'POST',
+          body: JSON.stringify({
+            fileName: proofName || `${delegateId}-proof`,
+            fileMimeType: proofMime,
+            fileData: proofBase64,
+            uploadedAt: new Date().toISOString(),
+          }),
+        })
+      );
     }
 
-    await sendConfirmationEmail('registration', record);
+    postWrites.push(sendConfirmationEmail('registration', record));
+    await Promise.all(postWrites);
     res.status(201).json({ success: true, cloudSynced: true, delegate: record });
     return;
   }
