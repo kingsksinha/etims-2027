@@ -610,7 +610,7 @@ export async function sendPrefillOtp(
   const pepper = getOtpPepper();
   const otpKey = `etims2027:prefill_otp:${delegateId.toUpperCase()}`;
 
-  const emailLimit = await checkRateLimit(`etims2027:ratelimit:prefill:email:${email}`, 5, 900);
+  const emailLimit = await checkAndIncrementRateLimit(`etims2027:ratelimit:prefill:email:${email}`, 5, 900);
   if (!emailLimit.allowed) {
     return {
       ok: false,
