@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import { CreditCard, CheckCircle2, ArrowRight, Calendar, Sparkles, QrCode, Printer, BellRing, Clock, AlertTriangle } from 'lucide-react';
+import { CreditCard, CheckCircle2, ArrowRight, Calendar, Sparkles, QrCode, Printer, BellRing, Clock, AlertTriangle, Search, Loader2, ShieldCheck, Receipt } from 'lucide-react';
 import Container from '../components/common/Container';
 import DelegateRegistrationModal from '../components/modals/DelegateRegistrationModal';
+import ParticipationJourneyStepper from '../components/ui/ParticipationJourneyStepper';
 import { CONVENOR } from '../utils/constants';
 import { useSiteConfig } from '../context/SiteConfigContext';
-import { printDelegatePass } from '../utils/printPass';
+import { printDelegatePass, printFeeReceipt } from '../utils/printPass';
 import { guardedFetch } from '../utils/apiGuard';
 
 interface SavedDelegatePass {
@@ -43,6 +44,75 @@ export default function RegistrationPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('Faculty');
   const [recentPasses, setRecentPasses] = useState<SavedDelegatePass[]>([]);
+
+  const [lookupId, setLookupId] = useState('');
+  const [lookupOtp, setLookupOtp] = useState('');
+  const [lookupMaskedEmail, setLookupMaskedEmail] = useState('');
+  const [lookupStep, setLookupStep] = useState<'idle' | 'otp_sent' | 'verified'>('idle');
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupError, setLookupError] = useState('');
+  const [lookupResult, setLookupResult] = useState<SavedDelegatePass | null>(null);
+
+  const handleSendLookupOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanedId = lookupId.trim().toUpperCase();
+    if (!/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(cleanedId)) {
+      setLookupError('Enter a valid Delegate Pass ID (e.g., ETIMS27-FAC-1234).');
+      return;
+    }
+    setLookupLoading(true);
+    setLookupError('');
+    try {
+      const res = await guardedFetch('/api/contact?resource=delegate-prefill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send_otp', delegateId: cleanedId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setLookupError(data.message || 'Delegate Pass ID not found.');
+        return;
+      }
+      setLookupMaskedEmail(data.maskedEmail || 'your registered email');
+      setLookupStep('otp_sent');
+      if (data.demoMode && data.demoOtp) {
+        setLookupOtp(String(data.demoOtp));
+      }
+    } catch {
+      setLookupError('Unable to reach verification service. Please try again.');
+    } finally {
+      setLookupLoading(false);
+    }
+  };
+
+  const handleVerifyLookupOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanedId = lookupId.trim().toUpperCase();
+    if (!/^\d{6}$/.test(lookupOtp.trim())) {
+      setLookupError('Enter the 6-digit OTP sent to your registered email.');
+      return;
+    }
+    setLookupLoading(true);
+    setLookupError('');
+    try {
+      const res = await guardedFetch('/api/contact?resource=delegate-prefill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify_otp', delegateId: cleanedId, otp: lookupOtp.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success || !data.delegate) {
+        setLookupError(data.message || 'Invalid or expired OTP.');
+        return;
+      }
+      setLookupResult(data.delegate as SavedDelegatePass);
+      setLookupStep('verified');
+    } catch {
+      setLookupError('Verification failed. Please try again.');
+    } finally {
+      setLookupLoading(false);
+    }
+  };
 
   const loadSavedPasses = useCallback(() => {
     try {
@@ -186,6 +256,8 @@ export default function RegistrationPage() {
             </div>
           )}
         </div>
+
+        <ParticipationJourneyStepper currentStep={1} />
 
         {/* Important Deadlines Callout — Mobile Optimized */}
         <div className="mb-6 sm:mb-10 rounded-2xl border border-[#E7E0D6] bg-white p-3.5 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
@@ -421,35 +493,232 @@ export default function RegistrationPage() {
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      printDelegatePass({
-                        delegateId: pass.delegateId,
-                        fullName: pass.fullName,
-                        email: pass.email || 'Not Provided',
-                        phone: pass.phone || '',
-                        institution: pass.institution || 'Academic / Industry Delegate',
-                        category: pass.category,
-                        badge: pass.badge || 'Delegate',
-                        feeAmount: pass.feeAmount || 'As per tariff',
-                        presentationType: pass.presentationType || 'Conference Delegate',
-                        paymentMode: pass.paymentMode || 'Registration Desk',
-                        utrNumber: pass.utrNumber,
-                        utrVerified: pass.utrVerified,
-                        registeredAt: pass.registeredAt,
-                      })
-                    }
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#7B1123]/30 bg-[#FAF8F5] hover:bg-[#7B1123] hover:text-white px-2.5 py-1.5 text-[10.5px] font-bold text-[#7B1123] transition-colors cursor-pointer"
-                  >
-                    <Printer className="h-3 w-3" />
-                    <span>View / Print QR Pass</span>
-                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        printDelegatePass({
+                          delegateId: pass.delegateId,
+                          fullName: pass.fullName,
+                          email: pass.email || 'Not Provided',
+                          phone: pass.phone || '',
+                          institution: pass.institution || 'Academic / Industry Delegate',
+                          category: pass.category,
+                          badge: pass.badge || 'Delegate',
+                          feeAmount: pass.feeAmount || 'As per tariff',
+                          presentationType: pass.presentationType || 'Conference Delegate',
+                          paymentMode: pass.paymentMode || 'Registration Desk',
+                          utrNumber: pass.utrNumber,
+                          utrVerified: pass.utrVerified,
+                          registeredAt: pass.registeredAt,
+                        })
+                      }
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#7B1123]/30 bg-[#FAF8F5] hover:bg-[#7B1123] hover:text-white px-2 py-1.5 text-[10.5px] font-bold text-[#7B1123] transition-colors cursor-pointer"
+                    >
+                      <Printer className="h-3 w-3" />
+                      <span>QR Pass</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        printFeeReceipt({
+                          delegateId: pass.delegateId,
+                          fullName: pass.fullName,
+                          email: pass.email || 'Not Provided',
+                          phone: pass.phone || '',
+                          institution: pass.institution || 'Academic / Industry Delegate',
+                          category: pass.category,
+                          badge: pass.badge || 'Delegate',
+                          feeAmount: pass.feeAmount || 'As per tariff',
+                          presentationType: pass.presentationType || 'Conference Delegate',
+                          paymentMode: pass.paymentMode || 'Registration Desk',
+                          utrNumber: pass.utrNumber,
+                          utrVerified: pass.utrVerified,
+                          utrVerifiedAt: pass.utrVerifiedAt,
+                          registeredAt: pass.registeredAt,
+                        })
+                      }
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#BF982E]/50 bg-[#FAF8F5] hover:bg-[#BF982E]/20 px-2 py-1.5 text-[10.5px] font-bold text-[#8C6D1F] transition-colors cursor-pointer"
+                    >
+                      <Receipt className="h-3 w-3" />
+                      <span>Fee Receipt</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
         )}
+
+        {/* Cross-Device Registration & UTR Status Lookup */}
+        <div className="mt-8 rounded-2xl border border-[#E7E0D6] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7B1123] flex items-center gap-1.5">
+                <Search className="h-3.5 w-3.5" />
+                <span>Cross-Device Pass &amp; UTR Status Lookup</span>
+              </span>
+              <h3 className="font-heading text-base sm:text-lg font-bold text-[#1C1917] mt-0.5">
+                Check Payment Status or Re-Download Pass &amp; Fee Receipt
+              </h3>
+            </div>
+            {lookupStep !== 'idle' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLookupStep('idle');
+                  setLookupOtp('');
+                  setLookupError('');
+                  setLookupResult(null);
+                }}
+                className="text-xs font-mono font-bold text-[#7B1123] hover:underline cursor-pointer"
+              >
+                Lookup Another ID
+              </button>
+            )}
+          </div>
+
+          {lookupStep === 'idle' && (
+            <form onSubmit={handleSendLookupOtp} className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                value={lookupId}
+                onChange={(e) => setLookupId(e.target.value.toUpperCase())}
+                placeholder="Enter Delegate Pass ID (e.g., ETIMS27-FAC-1234)"
+                className="flex-1 rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-4 py-2.5 font-mono text-xs sm:text-sm text-[#1C1917] focus:border-[#7B1123] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={lookupLoading}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] disabled:opacity-60 px-5 py-2.5 text-xs font-bold text-white transition-all cursor-pointer shrink-0"
+              >
+                {lookupLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                <span>Send Email OTP</span>
+              </button>
+            </form>
+          )}
+
+          {lookupStep === 'otp_sent' && (
+            <form onSubmit={handleVerifyLookupOtp} className="space-y-2.5">
+              <p className="text-xs text-[#57534E]">
+                Enter the 6-digit verification code sent to <strong className="text-[#1C1917]">{lookupMaskedEmail}</strong>:
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  type="text"
+                  maxLength={6}
+                  value={lookupOtp}
+                  onChange={(e) => setLookupOtp(e.target.value.replace(/\D/g, ''))}
+                  placeholder="6-digit OTP"
+                  className="sm:w-48 rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-4 py-2.5 font-mono text-sm tracking-widest text-[#1C1917] focus:border-[#7B1123] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={lookupLoading}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] disabled:opacity-60 px-5 py-2.5 text-xs font-bold text-white transition-all cursor-pointer"
+                >
+                  {lookupLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                  <span>Verify &amp; View Status</span>
+                </button>
+              </div>
+            </form>
+          )}
+
+          {lookupError && (
+            <p className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+              {lookupError}
+            </p>
+          )}
+
+          {lookupStep === 'verified' && lookupResult && (
+            <div className="rounded-xl border border-[#BF982E]/40 bg-[#FAF8F5] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-bold text-[#7B1123]">{lookupResult.delegateId}</span>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold border ${
+                      lookupResult.utrVerified
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                    }`}
+                  >
+                    {lookupResult.utrVerified ? (
+                      <>
+                        <CheckCircle2 className="h-3 w-3" />
+                        <span>UTR Verified</span>
+                      </>
+                    ) : (
+                      <>
+                        <Clock className="h-3 w-3" />
+                        <span>Pending Finance Verification</span>
+                      </>
+                    )}
+                  </span>
+                </div>
+                <p className="font-heading text-sm font-bold text-[#1C1917]">
+                  {lookupResult.fullName} {lookupResult.institution ? `• ${lookupResult.institution}` : ''}
+                </p>
+                <p className="text-xs text-[#57534E]">
+                  {lookupResult.category} • {lookupResult.feeAmount || 'As per tariff'}
+                  {lookupResult.utrNumber ? ` • UTR: ${lookupResult.utrNumber}` : ''}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    printDelegatePass({
+                      delegateId: lookupResult.delegateId,
+                      fullName: lookupResult.fullName,
+                      email: lookupResult.email || 'Not Provided',
+                      phone: lookupResult.phone || '',
+                      institution: lookupResult.institution || 'Academic / Industry Delegate',
+                      category: lookupResult.category,
+                      badge: lookupResult.badge || 'Delegate',
+                      feeAmount: lookupResult.feeAmount || 'As per tariff',
+                      presentationType: lookupResult.presentationType || 'Conference Delegate',
+                      paymentMode: lookupResult.paymentMode || 'Registration Desk',
+                      utrNumber: lookupResult.utrNumber,
+                      utrVerified: lookupResult.utrVerified,
+                      registeredAt: lookupResult.registeredAt,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+                >
+                  <Printer className="h-3.5 w-3.5 text-[#F3D993]" />
+                  <span>Print QR Pass</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    printFeeReceipt({
+                      delegateId: lookupResult.delegateId,
+                      fullName: lookupResult.fullName,
+                      email: lookupResult.email || 'Not Provided',
+                      phone: lookupResult.phone || '',
+                      institution: lookupResult.institution || 'Academic / Industry Delegate',
+                      category: lookupResult.category,
+                      badge: lookupResult.badge || 'Delegate',
+                      feeAmount: lookupResult.feeAmount || 'As per tariff',
+                      presentationType: lookupResult.presentationType || 'Conference Delegate',
+                      paymentMode: lookupResult.paymentMode || 'Registration Desk',
+                      utrNumber: lookupResult.utrNumber,
+                      utrVerified: lookupResult.utrVerified,
+                      utrVerifiedAt: lookupResult.utrVerifiedAt,
+                      registeredAt: lookupResult.registeredAt,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#BF982E]/50 bg-white hover:bg-[#BF982E]/10 px-3.5 py-2 text-xs font-bold text-[#7B1123] cursor-pointer"
+                >
+                  <Receipt className="h-3.5 w-3.5 text-[#8C6D1F]" />
+                  <span>Print Fee Receipt</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Delegate Entitlements & Inclusions */}
         <div className="mt-12 rounded-3xl border border-[#E7E0D6] bg-white p-6 sm:p-8 space-y-6 shadow-md">

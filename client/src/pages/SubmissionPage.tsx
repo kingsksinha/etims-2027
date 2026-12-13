@@ -16,6 +16,7 @@ import {
 import Container from '../components/common/Container';
 import PaperSubmissionModal from '../components/modals/PaperSubmissionModal';
 import TrackMatcherWidget from '../components/ui/TrackMatcherWidget';
+import ParticipationJourneyStepper from '../components/ui/ParticipationJourneyStepper';
 import { guardedFetch } from '../utils/apiGuard';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import {
@@ -232,6 +233,8 @@ export default function SubmissionPage() {
               </span>
             </div>
           )}
+
+          <ParticipationJourneyStepper currentStep={2} />
 
           <div className="mt-8">
             <TrackMatcherWidget

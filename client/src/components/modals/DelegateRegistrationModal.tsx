@@ -27,7 +27,7 @@ import {
   HOST_INSTITUTION,
   CONVENOR,
 } from '../../utils/constants';
-import { printDelegatePass } from '../../utils/printPass';
+import { printDelegatePass, printFeeReceipt } from '../../utils/printPass';
 import { guardedFetch } from '../../utils/apiGuard';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 
@@ -762,6 +762,15 @@ export default function DelegateRegistrationModal({
                 >
                   <Printer className="h-4 w-4 text-[#F3D993]" />
                   <span>Print / Save PDF Pass</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => printFeeReceipt(submittedRecord)}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-[#BF982E]/50 bg-[#FAF8F5] hover:bg-[#BF982E]/15 px-4 py-3 text-xs font-bold text-[#7B1123] shadow-xs transition-all cursor-pointer"
+                >
+                  <Printer className="h-4 w-4 text-[#8C6D1F]" />
+                  <span>Print Fee Receipt</span>
                 </button>
 
                 <button

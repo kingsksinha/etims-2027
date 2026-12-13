@@ -736,6 +736,15 @@ export default async function handler(req: any, res: any) {
             email: String(found.email || ''),
             phone: String(found.phone || ''),
             institution: String(found.institution || ''),
+            category: String(found.category || ''),
+            badge: String(found.badge || ''),
+            feeAmount: String(found.feeAmount || ''),
+            presentationType: String(found.presentationType || ''),
+            paymentMode: String(found.paymentMode || ''),
+            utrNumber: String(found.utrNumber || ''),
+            utrVerified: Boolean(found.utrVerified),
+            utrVerifiedAt: found.utrVerifiedAt ? String(found.utrVerifiedAt) : undefined,
+            registeredAt: String(found.registeredAt || ''),
           },
         });
         return;

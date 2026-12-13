@@ -204,7 +204,7 @@ export function printDelegatePass(record: {
       ['Delegate Name', record.fullName],
       ['Institution / Org', record.institution],
       ['Category Tier', `${record.category} (${record.badge})`],
-      ['Early-Bird Tariff', `${record.feeAmount} (INR)`],
+      ['Registration Tariff', `${record.feeAmount} (INR)`],
       ['Participation Role', record.presentationType],
       ['Email', record.email],
       ['Contact Phone', record.phone || 'Not Provided'],
@@ -216,4 +216,48 @@ export function printDelegatePass(record: {
       'Make sure to bring a printed copy of this slip to the conference. Present this pass at the NSIT Registration Desk on 23–24 July 2027 to collect your ETIMS 2027 conference kit, badge, and lunch vouchers.',
   });
   openOrDownloadPass(html, `${record.delegateId}_Delegate_Pass.html`);
+}
+
+export function printFeeReceipt(record: {
+  delegateId: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  institution: string;
+  category: string;
+  badge?: string;
+  feeAmount: string;
+  presentationType?: string;
+  paymentMode?: string;
+  utrNumber?: string;
+  utrVerified?: boolean;
+  utrVerifiedAt?: string;
+  registeredAt: string;
+}): void {
+  const receiptNo = `RCPT-${record.delegateId.replace(/^ETIMS27-/, '')}`;
+  const html = renderPassDocument({
+    title: 'Official Registration Fee Receipt',
+    badge: record.utrVerified ? 'PAYMENT VERIFIED' : 'PROVISIONAL RECEIPT',
+    refLabel: 'Receipt / Delegate ID',
+    refId: `${receiptNo} • ${record.delegateId}`,
+    qrPayload: `${typeof window !== 'undefined' ? window.location.origin : 'https://etims--2027.vercel.app'}/verify?id=${encodeURIComponent(record.delegateId)}`,
+    status: record.utrVerified
+      ? `PAYMENT VERIFIED${record.utrVerifiedAt ? ` (${record.utrVerifiedAt})` : ''}`
+      : 'PENDING FINANCE UTR VERIFICATION',
+    rows: [
+      ['Received From', record.fullName],
+      ['Institution / Affiliation', record.institution || 'Not Provided'],
+      ['Delegate Category', record.badge ? `${record.category} (${record.badge})` : record.category],
+      ['Amount Paid (INR)', record.feeAmount],
+      ['Payment Mode', record.paymentMode || 'Online / Conference Desk'],
+      ...(record.utrNumber ? [['UTR / Transaction Reference', record.utrNumber] as [string, string]] : []),
+      ['Verification Status', record.utrVerified ? 'Verified by ETIMS Finance Desk' : 'Pending Verification (24–48 hrs)'],
+      ['Participation Role', record.presentationType || 'Conference Delegate'],
+      ['Registered Email', record.email],
+      ['Receipt Date', record.registeredAt],
+    ],
+    footerNote:
+      'This computer-generated receipt is issued by the ETIMS 2027 Conference Secretariat, Netaji Subhas Institute of Technology (NSIT), Amhara, Bihta, Patna for institutional reimbursement and record purposes.',
+  });
+  openOrDownloadPass(html, `${record.delegateId}_Fee_Receipt.html`);
 }
