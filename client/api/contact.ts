@@ -712,7 +712,8 @@ export default async function handler(req: any, res: any) {
       }
 
       if (action === 'send_otp') {
-        const otpRes = await sendPrefillOtp(String(found.email), delegateId);
+        const purpose = body.purpose === 'lookup' ? 'lookup' : 'submission';
+        const otpRes = await sendPrefillOtp(String(found.email), delegateId, purpose);
         res.status(otpRes.status).json({
           success: otpRes.ok,
           maskedEmail: maskEmailHint(found.email),

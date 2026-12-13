@@ -66,7 +66,7 @@ export default function RegistrationPage() {
       const res = await guardedFetch('/api/contact?resource=delegate-prefill', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'send_otp', delegateId: cleanedId }),
+        body: JSON.stringify({ action: 'send_otp', delegateId: cleanedId, purpose: 'lookup' }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {

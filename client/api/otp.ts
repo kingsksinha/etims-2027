@@ -235,12 +235,19 @@ export async function verifyAndConsumeRegistrationToken(
   return { ok: true, verifiedAt: stored.record.verifiedAt };
 }
 
-function buildOtpEmailHtml(otp: string, purpose: 'registration' | 'submission' = 'registration'): string {
+function buildOtpEmailHtml(otp: string, purpose: 'registration' | 'submission' | 'lookup' = 'registration'): string {
   const actionLine =
     purpose === 'submission'
       ? 'Use the 6-digit verification code below to verify your email address and complete your manuscript submission for <strong>ETIMS 2027</strong>:'
+      : purpose === 'lookup'
+      ? 'Use the 6-digit verification code below to verify your email address and view your delegate pass, payment status, and fee receipt for <strong>ETIMS 2027</strong>:'
       : 'Use the 6-digit verification code below to verify your email address and proceed to delegate fee payment for <strong>ETIMS 2027</strong>:';
-  const ignoreNoun = purpose === 'submission' ? 'manuscript submission' : 'registration';
+  const ignoreNoun =
+    purpose === 'submission'
+      ? 'manuscript submission'
+      : purpose === 'lookup'
+      ? 'pass & receipt lookup'
+      : 'registration';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -604,7 +611,8 @@ function escapeInquiryHtml(val: unknown): string {
 
 export async function sendPrefillOtp(
   emailRaw: string,
-  delegateId: string
+  delegateId: string,
+  purpose: 'submission' | 'lookup' = 'submission'
 ): Promise<{ ok: boolean; status: number; message?: string; demoMode?: boolean; demoOtp?: string }> {
   const email = emailRaw.trim().toLowerCase();
   const pepper = getOtpPepper();
@@ -639,8 +647,11 @@ export async function sendPrefillOtp(
 
   const mailRes = await sendEmailViaProvider({
     to: email,
-    subject: `ETIMS 2027 — Verify ${delegateId} Auto-Fill Code`,
-    html: buildOtpEmailHtml(otp, 'submission'),
+    subject:
+      purpose === 'lookup'
+        ? `ETIMS 2027 — Verify ${delegateId} Pass & Receipt Access`
+        : `ETIMS 2027 — Verify ${delegateId} Auto-Fill Code`,
+    html: buildOtpEmailHtml(otp, purpose),
   });
   if (!mailRes.ok) {
     return { ok: false, status: 502, message: 'Unable to send verification email right now.' };
