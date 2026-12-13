@@ -19,7 +19,7 @@ export default function Layout() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-background text-text-dark">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-text-dark">
       {announcementEnabled && announcementText && (
         <div className="bg-[#5C1324] text-[#F3D993] border-b border-[#BF982E]/40 px-4 py-2 text-center text-xs font-medium">
           <span className="inline-flex items-center justify-center gap-2">
@@ -29,7 +29,7 @@ export default function Layout() {
         </div>
       )}
       <Navbar />
-      <main className="flex-1 overflow-x-hidden">
+      <main className="flex-1 overflow-x-clip">
         <Outlet />
       </main>
       <Footer />

@@ -7,8 +7,7 @@
   --gold: #f5d384;
 }
 .summit-campus,
-.summit::before,
-.summit-lines {
+.summit::before {
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -19,14 +18,14 @@
   width: 69%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 45%;
+  object-position: 50% 10%;
   z-index: -3;
 }
 .summit::before {
   content: '';
   z-index: -2;
   background:
-    linear-gradient(0deg, #240812 0%, rgba(44, 8, 21, 0.55) 19%, transparent 51%),
+    linear-gradient(0deg, #240812 0%, rgba(44, 8, 21, 0.86) 12%, transparent 46%),
     linear-gradient(
       94deg,
       #440b1d 2%,
@@ -36,17 +35,8 @@
       rgba(55, 5, 16, 0.04) 83%
     );
 }
-.summit-lines {
-  top: auto;
-  width: 100%;
-  height: 36%;
-  stroke: #efc578;
-  stroke-width: 0.85;
-  fill: none;
-  opacity: 0.27;
-}
 .summit-copy {
-  padding: clamp(58px, 5.4vw, 94px) 0 clamp(58px, 5.8vw, 104px);
+  padding: clamp(36px, 6vh, 84px) 0;
   width: 58%;
   animation: summit-arrive 0.65s ease-out;
 }
@@ -413,13 +403,30 @@ body:has(.venue-dialog[open]) {
     display: none;
   }
 }
+@media (min-width: 768px) and (max-height: 850px) {
+  .summit h1 {
+    font-size: clamp(60px, 7vw, 12vh);
+    margin: 12px 0 15px;
+  }
+  .summit-info {
+    margin: 24px 0;
+  }
+  .summit-base {
+    padding: 18px 0 22px;
+  }
+  .venue-trigger {
+    bottom: 118px;
+  }
+  .summit-links {
+    padding-block: 20px;
+  }
+}
 @media (max-width: 767px) {
   .summit {
     --photo-height: clamp(184px, 55vw, 300px);
     background: radial-gradient(ellipse at 50% 12%, #751a32, #410b1c 60%);
   }
-  .summit::before,
-  .summit-lines {
+  .summit::before {
     display: none;
   }
   .summit-campus {

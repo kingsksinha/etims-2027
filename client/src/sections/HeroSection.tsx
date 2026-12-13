@@ -69,27 +69,6 @@ export default function HeroSection() {
           src="/assets/nsit-building-real.jpg"
           alt="Academic building at NSIT Bihta, Patna"
         />
-        <svg className="summit-lines" viewBox="0 0 1440 240" preserveAspectRatio="none" aria-hidden="true">
-          {Array.from({ length: 24 }, (_, i) => (
-            <path
-              key={i}
-              d={
-                'M-10 ' +
-                (158 + i * 4) +
-                ' C420 ' +
-                (410 - i * 12) +
-                ' 660 ' +
-                (10 + i * 14) +
-                ' 958 ' +
-                (150 + i * 3) +
-                ' S1300 ' +
-                (110 - i * 4) +
-                ' 1460 ' +
-                (10 + i * 6)
-              }
-            />
-          ))}
-        </svg>
         <Container className="relative">
           <div className="summit-copy">
             <p className="summit-edition">{conference.edition}</p>
