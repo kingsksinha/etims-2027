@@ -1,4 +1,5 @@
 import { createHash, randomInt } from 'node:crypto';
+import { hasR2Config, r2Put } from './_r2.js';
 import {
   sendConfirmationEmail,
   sendInquiryEmails,
@@ -356,6 +357,47 @@ async function commit(req: any, res: any, kind: 'delegate' | 'submission',
       }
       if (result === 'config') return res.status(409).json({ success: false, message: 'Conference settings changed. Refresh and check the current terms before retrying.' });
       if (result !== 'saved') throw new Error('Unexpected storage response');
+      if (hasR2Config() && Object.keys(files).length > 0) {
+        await Promise.all(
+          Object.entries(files).map(async ([name, val]: [string, any]) => {
+            try {
+              const idVal = String(record[field]);
+              const kvFileKey = `etims2027:${name}:${idVal}`;
+              if (name === 'delegate_photo' && typeof val?.photoDataUrl === 'string') {
+                const m = val.photoDataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
+                if (!m) return;
+                const r2Key = `photos/${idVal}`;
+                const ok = await r2Put(r2Key, Buffer.from(m[2], 'base64'), m[1]);
+                if (ok) {
+                  await kvRequest(`/set/${encodeURIComponent(kvFileKey)}`, {
+                    method: 'POST',
+                    body: JSON.stringify({ storage: 'r2', r2Key, fileMimeType: m[1] }),
+                  });
+                }
+              } else if (typeof val?.fileData === 'string') {
+                const folder = name === 'payment_proof' ? 'proofs' : 'manuscripts';
+                const r2Key = `${folder}/${idVal}`;
+                const mime = String(val.fileMimeType || 'application/octet-stream');
+                const ok = await r2Put(r2Key, Buffer.from(val.fileData, 'base64'), mime);
+                if (ok) {
+                  await kvRequest(`/set/${encodeURIComponent(kvFileKey)}`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                      storage: 'r2',
+                      r2Key,
+                      fileName: val.fileName,
+                      fileMimeType: val.fileMimeType,
+                      ...(val.uploadedAt ? { uploadedAt: val.uploadedAt } : {}),
+                    }),
+                  });
+                }
+              }
+            } catch (err) {
+              console.warn('[r2 offload fallback to kv]', name, err);
+            }
+          })
+        );
+      }
     } else if (provider === 'supabase') {
       await supabaseRequest(table, { method: 'POST', body: JSON.stringify(record) });
     }
