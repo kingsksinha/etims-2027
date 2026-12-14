@@ -891,6 +891,8 @@ Official Website: https://etims2027.nsiterp.in
                       setDelegateId(next);
                       setPrefillOtpSent(false);
                       setPrefillOtpError(null);
+                      setPrefillToken('');
+                      setPrefillVerifiedEmail('');
                       if (!/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(next.trim())) {
                         setLookupStatus('idle');
                       }
@@ -1186,34 +1188,42 @@ Official Website: https://etims2027.nsiterp.in
                 </div>
 
                 {/* Submit Action Button */}
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    disabled={otpSending}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-md transition-all active:scale-[0.99] cursor-pointer disabled:opacity-60"
-                  >
-                    {otpSending ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Sending Verification Code...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Mail className="h-4 w-4" />
-                        <span>
-                          {prefillToken &&
-                          prefillVerifiedEmail &&
-                          email.trim().toLowerCase() === prefillVerifiedEmail
-                            ? 'Submit Manuscript'
-                            : 'Send Verification Code & Submit'}
-                        </span>
-                      </>
-                    )}
-                  </button>
-                  <p className="text-[10px] text-center text-[#57534E] mt-1.5 font-mono">
-                    Secretariat Desk: {CONVENOR.email} &bull; {CONVENOR.phone}
-                  </p>
-                </div>
+                {(() => {
+                  const prefillVerified = Boolean(
+                    prefillToken &&
+                      prefillVerifiedEmail &&
+                      email.trim().toLowerCase() === prefillVerifiedEmail
+                  );
+                  return (
+                    <div className="pt-2">
+                      <button
+                        type="submit"
+                        disabled={otpSending}
+                        className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#7B1123] hover:bg-[#5C1324] py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-md transition-all active:scale-[0.99] cursor-pointer disabled:opacity-60"
+                      >
+                        {otpSending ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span>{prefillVerified ? 'Submitting Manuscript...' : 'Sending Verification Code...'}</span>
+                          </>
+                        ) : prefillVerified ? (
+                          <>
+                            <Upload className="h-4 w-4" />
+                            <span>Submit Manuscript</span>
+                          </>
+                        ) : (
+                          <>
+                            <Mail className="h-4 w-4" />
+                            <span>Send Verification Code &amp; Submit</span>
+                          </>
+                        )}
+                      </button>
+                      <p className="text-[10px] text-center text-[#57534E] mt-1.5 font-mono">
+                        Secretariat Desk: {CONVENOR.email} &bull; {CONVENOR.phone}
+                      </p>
+                    </div>
+                  );
+                })()}
               </form>
             )}
           </div>
