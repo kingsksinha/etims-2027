@@ -1,0 +1,104 @@
+/* Conference photography and linework */
+.campus-orbit {display:none}
+.summit #summit-name span {
+  background:linear-gradient(150deg,#ffedb7 5%,#f0bb56 52%,#ffe3a1 86%);
+  background-clip:text;
+  color:transparent;
+}
+.summit .summit-actions a:first-child,
+.chapter .chapter-actions > :first-child {
+  background:linear-gradient(115deg,#ffe7a6,#efbb5a);
+  box-shadow:0 5px 22px #1500092e,inset 0 1px #ffefd3;
+}
+.summit .summit-actions a:first-child:hover,
+.chapter .chapter-actions > :first-child:hover:not(:disabled) {background:#fff5de}
+.summit .summit-clock b {font-variant-numeric:tabular-nums;color:#ffe5ac}
+@media (min-width:1024px) {
+  section.summit {
+    background:radial-gradient(ellipse at 33% 18%,#841735 0%,transparent 52%),
+      linear-gradient(118deg,#320917,#5b0e22 52%,#2e0714);
+  }
+  .summit .summit-campus,.summit .campus-orbit {
+    position:absolute;
+    display:block;
+    width:52%;
+    height:100%;
+    inset:0 0 0 auto;
+    pointer-events:none;
+    z-index:-3;
+  }
+  .summit .summit-campus {
+    object-position:50% 28%;
+    clip-path:ellipse(68% 94% at 80% 50%);
+  }
+  .summit .campus-orbit {filter:drop-shadow(0 0 5px #ffcd6744)}
+  section.summit::before {
+    background:linear-gradient(to top,#270710 1%,#320918f5 12%,#380a1680 22%,transparent 39%),
+      linear-gradient(90deg,transparent 51%,#470a1833 62%,transparent 79%);
+  }
+  .summit .summit-copy {width:52%;padding-block:clamp(44px,6.5vh,95px)}
+  .summit #summit-name {font-size:clamp(68px,7vw,106px)}
+  .summit .summit-title {font-size:clamp(23px,2.22vw,34px);line-height:1.32;max-width:18em}
+  .summit .summit-base {border-top-color:#f2cd834f}
+  .summit .campus-control {border-radius:40px;border-color:#ffedb995;background:#210911c9}
+  .summit .campus-control button {border-radius:40px}
+  .summit .summit-edition::before {height:1px;width:54px;background:#f5d384}
+  .summit .summit-edition {color:#ffe1a0;letter-spacing:.22em}
+}
+@media (max-width:767px) {
+  section.summit {--photo-height:clamp(200px,62vw,314px);background:radial-gradient(ellipse at 50% 10%,#821933,#400a1b 62%)}
+  .summit .summit-campus {object-position:50% 28%;clip-path:ellipse(80% 94% at 50% 100%);
+    mask-image:linear-gradient(black 40%,#0002 65%,transparent 78%)}
+  section.summit::after {
+    content:"";position:absolute;z-index:-1;pointer-events:none;
+    bottom:0;left:0;width:100%;height:calc(var(--photo-height) + 95px);
+    background:radial-gradient(ellipse 80% 94% at 50% 100%,transparent calc(100% - 1px),#f8d283 100%,transparent calc(100% + 1px));
+  }
+  .summit .summit-edition {letter-spacing:.19em}
+  .summit .summit-host {text-shadow:0 1px 5px #230611}
+  .summit .summit-clock {border-color:#efce8759}
+}
+nav .summit-links a {position:relative}
+nav .summit-links a svg {color:#861834}
+@media(min-width:1024px){
+  nav .summit-links a svg {width:43px;height:43px;padding:9px;background:#faf0e1;border-radius:50%}
+  nav .summit-links a:hover svg {background:#741329;color:white}
+}
+section.chapter {
+  background:radial-gradient(ellipse at 77% 80%,#921e42,transparent 52%),linear-gradient(105deg,#300914,#651128);
+}
+.chapter .chapter-art {filter:drop-shadow(0 0 12px #ffc45b55)}
+.chapter .chapter-body nav {letter-spacing:.04em}
+@media(min-width:1024px){
+  .chapter .chapter-actions:has(> :nth-child(3)) {display:flex;gap:12px}
+  .chapter .chapter-actions:has(> :nth-child(3)) > a {padding-inline:18px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .chapter .chapter-art>svg:first-child {animation:conference-ring 115s linear infinite}
+  @keyframes conference-ring {to {transform:rotate(360deg)}}
+  nav .summit-links a svg,.topic-finder button {transition:background .2s,color .2s}
+  .summit .campus-orbit circle {animation:glow-node 4s ease-in-out infinite alternate}
+  @keyframes glow-node {from{opacity:.52}to{opacity:1}}
+}
+.topic-finder {
+  display:flex;align-items:center;gap:12px;
+  border-radius:12px;border:1px solid #ddcec0;background:#fff;
+  padding:0 16px;color:#77132a;margin:0 0 24px;
+}
+.topic-finder:focus-within {outline:2px solid #9c6520;outline-offset:2px}
+.topic-finder input {flex:1;min-width:0;min-height:54px;outline:none;font-size:16px;color:#351224}
+.topic-finder input::placeholder {color:#745f62}
+.topic-finder span {font-size:13px;font-weight:700;white-space:nowrap}
+.topic-finder button {display:grid;place-items:center;width:40px;height:40px;cursor:pointer}
+.topic-finder button:hover {background:#faf1e3;border-radius:50%}
+section[aria-labelledby="track-heading"] {background:linear-gradient(#f4ede5,#fcf9f5)}
+section[aria-labelledby="track-heading"] button[aria-pressed=true] {background:linear-gradient(105deg,#530c20,#851731);box-shadow:inset 4px 0 #e5aa49}
+@media(max-width:640px){
+  .topic-finder {gap:7px;padding:0 10px;margin-bottom:16px}
+  .topic-finder span {font-size:11px}
+  .topic-finder input::placeholder {font-size:13px}
+  .topic-finder button {width:28px}
+}
+@media(forced-colors:active){
+  .summit #summit-name span {color:CanvasText}
+}

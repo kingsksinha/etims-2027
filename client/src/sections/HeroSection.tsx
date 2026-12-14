@@ -74,6 +74,16 @@ export default function HeroSection() {
           src={hall ? '/assets/nsit-auditorium-real.jpg' : '/assets/nsit-building-real.jpg'}
           alt={hall ? 'Campus auditorium at NSIT Bihta' : 'Academic building at NSIT Bihta, Patna'}
         />
+        <svg className="campus-orbit" viewBox="0 0 700 600" preserveAspectRatio="none" aria-hidden="true">
+          {[0,1,2,3,4,5,6,7,8].map(i=>(
+            <ellipse key={i} cx="560" cy="300" rx={476+6*i} ry={564-24*i}
+              fill="none" stroke="#f6cd79" strokeWidth={i===0?2:0.8}
+              opacity={i===0?1:0.36} vectorEffect="non-scaling-stroke"/>
+          ))}
+          {[100,230,400].map((y,i)=>(
+            <circle key={y} cy={y} cx={560-482*Math.sqrt(1-((y-300)/540)**2)} r={i===1?5:3} fill="#ffde8c"/>
+          ))}
+        </svg>
         <Container className="relative">
           <div className="summit-copy">
             <p className="summit-edition">{conference.edition}</p>

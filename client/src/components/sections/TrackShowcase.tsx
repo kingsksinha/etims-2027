@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ArrowRight } from 'lucide-react';
+import { ArrowUpRight, ArrowRight, Search, X } from 'lucide-react';
 import Container from '../common/Container';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 
 export default function TrackShowcase() {
   const { tracks, submissionStatus } = useSiteConfig();
-  const [index, setIndex] = useState(0);
+  const [selection, setSelection] = useState(0);
+  const [query, setQuery] = useState('');
+  const terms = query.trim().toLowerCase().split(/\s+/);
+  const matches = tracks.map((track,i)=>({track,i})).filter(({track})=>{
+    const text = [track.title,track.code,track.tagline,...track.illustrativeTopics].join(' ').toLowerCase();
+    return terms.every(term=>text.includes(term));
+  });
+  const index = matches.find(({i})=>i===selection)?.i ?? matches[0]?.i ?? 0;
   const active = tracks[index];
   if (!active) return null;
   const submit = '/submission?track=' + encodeURIComponent(active.id);
@@ -26,7 +33,10 @@ export default function TrackShowcase() {
       <h3 className="font-heading text-2xl font-bold leading-tight lg:text-3xl">{active.title}</h3>
       <p className="mt-3 text-sm leading-relaxed text-white/90">{active.tagline}</p>
       <ul className="mt-4 flex flex-wrap gap-2">
-        {active.illustrativeTopics.slice(0, 4).map((topic, i) => (
+        {[...active.illustrativeTopics].sort((a,b)=>{
+          const score=(topic:string)=>terms.filter(t=>topic.toLowerCase().includes(t)).length;
+          return score(b)-score(a);
+        }).slice(0, 4).map((topic, i) => (
           <li key={i} className="rounded-md border border-white/30 bg-black/20 px-2 py-1 text-xs">
             {topic}
           </li>
@@ -58,15 +68,24 @@ export default function TrackShowcase() {
             Compare all tracks <ArrowRight size={16} />
           </Link>
         </div>
+        <div className="topic-finder">
+          <Search size={19} aria-hidden="true"/>
+          <input aria-label="Search research tracks by topic" value={query}
+            placeholder="Search by topic, e.g. robotics"
+            onChange={e=>setQuery(e.target.value)}/>
+          <span role="status">{matches.length} {matches.length===1?'track':'tracks'}</span>
+          {query && <button aria-label="Clear topic search" onClick={()=>setQuery('')}><X size={18}/></button>}
+        </div>
+        {!matches.length ? <p className="py-5">No matching tracks. Try a broader topic or <button className="cursor-pointer font-bold underline" onClick={()=>setQuery('')}>show all tracks</button>.</p> :
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-12">
           <div className="hidden lg:block">{preview}</div>
           <div className="border-t border-[#d9cdc5]">
-            {tracks.map((track, i) => (
+            {matches.map(({track, i}) => (
               <div key={track.id} className="border-b border-[#d9cdc5]">
                 <button
                   type="button"
                   aria-pressed={index === i}
-                  onClick={() => setIndex(i)}
+                  onClick={() => setSelection(i)}
                   className={
                     'flex min-h-16 w-full cursor-pointer items-center gap-3 px-2 py-3 text-left text-sm font-semibold sm:gap-5 sm:px-4 sm:text-base ' +
                     (index === i ? 'bg-[#5c1324] text-white' : 'text-[#38262a] hover:bg-[#f2e9e3]')
@@ -90,7 +109,7 @@ export default function TrackShowcase() {
               </div>
             ))}
           </div>
-        </div>
+        </div>}
       </Container>
     </section>
   );
