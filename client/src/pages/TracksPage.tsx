@@ -1,7 +1,7 @@
 import PageIntro, { Jump } from '../components/common/PageIntro';
 import { useState, type CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Sparkles,
   Brain,
@@ -19,7 +19,6 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import Container from '../components/common/Container';
-import TrackMatcherWidget from '../components/ui/TrackMatcherWidget';
 import { useSiteConfig } from '../context/SiteConfigContext';
 
 const TRACK_ICON_ITEMS = [
@@ -35,7 +34,6 @@ const TRACK_ICON_ITEMS = [
 
 export default function TracksPage() {
   const { tracks: RESEARCH_TRACKS } = useSiteConfig();
-  const navigate = useNavigate();
   const [params]=useSearchParams();
   const [selectedTrackIdx, setSelectedTrackIdx] = useState(()=>Math.max(0,RESEARCH_TRACKS.findIndex(track=>track.id===params.get('topic'))));
 
@@ -48,7 +46,7 @@ export default function TracksPage() {
 
   return (
     <div className="relative min-h-screen bg-[#FAF8F5] pb-14 text-[#1C1917]">
-      <PageIntro section="tracks"><Jump id="matcher">Find my track</Jump><Jump id="all-tracks">Browse all tracks</Jump></PageIntro>
+      <PageIntro section="tracks"><Jump id="all-tracks">Browse all tracks</Jump></PageIntro>
       <Container className="relative min-w-0">
         {/* Official Scope Banner */}
         <div className="mb-6 sm:mb-8 rounded-2xl border border-[#E7E0D6] bg-white p-4 flex items-center justify-between gap-4 flex-wrap shadow-xs">
@@ -65,14 +63,6 @@ export default function TracksPage() {
             <span>Submission Guidelines</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
-        </div>
-
-        {/* Smart Track Matcher Widget */}
-        <div id="matcher" tabIndex={-1} className="mb-6 sm:mb-8">
-          <TrackMatcherWidget
-            compact
-            onSelectTrack={(trackId) => navigate(`/submission?track=${encodeURIComponent(trackId)}`)}
-          />
         </div>
 
         {/* Two-Column on Desktop; Interactive Accordion Dropdown on Mobile */}

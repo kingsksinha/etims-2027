@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import Container from '../components/common/Container';
 import PaperSubmissionModal from '../components/modals/PaperSubmissionModal';
-import TrackMatcherWidget from '../components/ui/TrackMatcherWidget';
 import ParticipationJourneyStepper from '../components/ui/ParticipationJourneyStepper';
 import { guardedFetch } from '../utils/apiGuard';
 import { useSiteConfig } from '../context/SiteConfigContext';
@@ -45,7 +44,7 @@ export default function SubmissionPage() {
   const [activeTab, setActiveTab] = useState<'guidelines' | 'publication' | 'templates' | 'plagiarism' | 'faq' | 'status'>(
     searchParams.get('tab')==='status'?'status':searchParams.get('tab')==='templates'?'templates':'guidelines'
   );
-  const [defaultTrackId, setDefaultTrackId] = useState<string | undefined>(initialTrack);
+  const defaultTrackId = initialTrack;
   const [modalOpen, setModalOpen] = useState(Boolean(initialTrack));
   const [recentSubmissions, setRecentSubmissions] = useState<SavedSubmission[]>([]);
   const [searchTrackingId, setSearchTrackingId] = useState('');
@@ -197,16 +196,6 @@ export default function SubmissionPage() {
           )}
 
           <ParticipationJourneyStepper currentStep={2} />
-
-          <div className="mt-8">
-            <TrackMatcherWidget
-              compact
-              onSelectTrack={(trackId) => {
-                setDefaultTrackId(trackId);
-                setModalOpen(true);
-              }}
-            />
-          </div>
 
           {/* Sub-Tabs */}
           <div id="paper-tools" tabIndex={-1} className="paper-tabs mt-8 flex flex-wrap items-center gap-2 border-b border-[#E7E0D6] pb-4">
