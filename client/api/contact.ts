@@ -71,13 +71,35 @@ function getClientIp(req: any): string {
   return (realIp || first || req.socket?.remoteAddress || 'unknown').trim();
 }
 
-function checkRateLimit(req: any): { allowed: boolean; retryAfter: number } {
+async function checkRateLimit(req: any): Promise<{ allowed: boolean; retryAfter: number }> {
   const method = String(req.method || 'GET').toUpperCase();
   const limit = RATE_LIMITS[method] ?? 60;
   const ip = getClientIp(req);
+  const windowSec = 60;
+
+  if (hasCloudConfig() === 'kv') {
+    const kvRateKey = `etims2027:ratelimit:contact:${ip}:${method}`;
+    try {
+      const countRes = await kvRequest(`/incr/${encodeURIComponent(kvRateKey)}`, { method: 'POST' });
+      const count = Number(countRes?.result || 1);
+      if (count === 1) {
+        await kvRequest(`/expire/${encodeURIComponent(kvRateKey)}/${windowSec}`, { method: 'POST' }).catch(() => {});
+      }
+      if (count > limit) {
+        const ttlRes = await kvRequest(`/ttl/${encodeURIComponent(kvRateKey)}`).catch(() => ({ result: windowSec }));
+        const retryAfter = typeof ttlRes?.result === 'number' && ttlRes.result > 0 ? ttlRes.result : windowSec;
+        console.warn('[api/contact rate-limit]', { ip, method, limit, retryAfter });
+        return { allowed: false, retryAfter };
+      }
+      return { allowed: true, retryAfter: 0 };
+    } catch {
+      // Fall back to in-memory limiter if KV is temporarily unreachable
+    }
+  }
+
   const key = `${ip}:${method}`;
   const now = Date.now();
-  const windowMs = 60_000;
+  const windowMs = windowSec * 1000;
 
   // Lazy cleanup of expired entries
   if (RATE_LIMIT_MAP.size > 200) {
@@ -728,7 +750,7 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  const rate = checkRateLimit(req);
+  const rate = await checkRateLimit(req);
   if (!rate.allowed) {
     res.setHeader('Retry-After', String(rate.retryAfter));
     res.status(429).json({
