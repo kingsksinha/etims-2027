@@ -193,7 +193,7 @@ function Records({
               {opened ? 'Hide certificate' : demo ? 'View sample certificate' : 'View certificate & QR'}
             </button>
           ) : (
-            <p>The secretariat issues certificates after payment verification and attendance.</p>
+            <p>The secretariat issues certificates after payment verification.</p>
           )}
         </section>
       </div>

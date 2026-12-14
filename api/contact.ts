@@ -709,7 +709,7 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
 
 function publicCertificate(d:any) {
   const cert=d?.certificate;
-  if(!cert?.id || cert.revokedAt || !d.utrVerified || !(d.checkedInDay1 || d.checkedInDay2)) return null;
+  if(!cert?.id || cert.revokedAt || !d.utrVerified) return null;
   return {id:cert.id,fullName:cert.fullName,institution:cert.institution,issuedAt:cert.issuedAt};
 }
 

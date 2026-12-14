@@ -280,8 +280,7 @@ try {
       return contact(req, res);
     });
   assert.equal((await change({ action: 'issue_certificate' }, 'delegates', 'POST')).code, 403);
-  assert.equal((await issuance('issue_certificate')).code, 409);
-  assert.equal((await change({ checkedInDay1: true }, 'checkin')).code, 200);
+  assert.equal((await change({ checkedInDay1: false }, 'checkin')).code, 200);
   const issued = await Promise.all([issuance('issue_certificate'), issuance('issue_certificate')]);
   assert.deepEqual(issued.map((r) => r.code).sort(), [200, 409]);
   const cert = issued.find((r) => r.code === 200).data.delegate.certificate;
@@ -315,7 +314,23 @@ try {
   assert.notEqual(renewed.data.delegate.certificate.id, cert.id);
   assert.equal((await verifyCert(cert.id)).code, 404);
   assert.equal((await change({ checkedInDay1: false }, 'checkin')).code, 200);
-  assert.equal((await verifyCert(renewed.data.delegate.certificate.id)).code, 404);
+  assert.equal((await verifyCert(renewed.data.delegate.certificate.id)).code, 200);
+  assert.equal((await change({action:'issue_certificates'},'delegates','POST')).code,403);
+  const fixture = ['ok','unpaid','missing','revoked','wrong','another'].map(delegateId=>({
+    delegateId,email:address,fullName:'Example',utrVerified:delegateId!=='unpaid',
+    ...(delegateId==='revoked'?{certificate:{id:'OLD',revokedAt:'2027'}}:{})
+  }));
+  await set(delegates,[renewed.data.delegate,...fixture]);
+  await set(papers,[pass,'ok','unpaid','revoked','wrong','another'].map(trackingId=>({
+    trackingId,email:trackingId==='wrong'?'other@example.test':address
+  })));
+  const batches=await Promise.all([issuance('issue_certificates'),issuance('issue_certificates')]);
+  assert.deepEqual(batches.map(r=>r.data.issued).sort(),[0,2]);
+  const finalRows=await get(delegates);
+  assert.deepEqual(finalRows[0],renewed.data.delegate);
+  assert.deepEqual(finalRows.slice(2,6),fixture.slice(1,5));
+  assert.ok(finalRows[1].certificate.id!==finalRows[6].certificate.id);
+  console.log('PASS bulk eligibility, skipped revocations, duplicate clicks and no attendance requirement');
   console.log(
     'PASS dashboard access, isolated OTP, certificate permissions, concurrent issue, revoke, reissue and attendance',
   );
