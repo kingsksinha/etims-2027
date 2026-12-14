@@ -15,6 +15,8 @@ const DEFAULT_META: MetaEntry = {
 };
 
 const ROUTE_META: Record<string, MetaEntry> = {
+  '/dashboard': {title:'My ETIMS | ETIMS 2027',description:'Access your delegate pass, payment, paper status and certificate.'},
+  '/certificate': {title:'Certificate verification | ETIMS 2027',description:'Check an ETIMS 2027 participation certificate.'},
   '/': DEFAULT_META,
   '/about': {
     title: 'About ETIMS 2027 & NSIT Bihta | National Conference',

@@ -42,6 +42,12 @@ const cmd = (...args) =>
 let fail = false;
 global.fetch = async (url, init) => {
   if (!url.startsWith('http://mock/')) throw Error('external request blocked');
+  if (url.startsWith('http://mock/set/')) {
+    const u = new URL(url);
+    const args = ['SET', decodeURIComponent(u.pathname.slice(5)), init.body];
+    if (u.searchParams.has('EX')) args.push('EX', u.searchParams.get('EX'));
+    return Response.json(await cmd(...args));
+  }
   const args =
     url === 'http://mock/' ? JSON.parse(init.body) : url.slice(12).split('/').map(decodeURIComponent);
   if (fail && args[0] === 'EVAL') {
@@ -75,7 +81,9 @@ async function post(body, resource = 'registrations', handler = contact) {
       this.data = data;
     },
     headers: {},
-    setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
+    setHeader(name, value) {
+      this.headers[name.toLowerCase()] = value;
+    },
   };
   await handler(
     { method: 'POST', headers: { 'x-forwarded-for': 'test' + ++n }, query: { resource }, body },
@@ -85,7 +93,14 @@ async function post(body, resource = 'registrations', handler = contact) {
   return res;
 }
 const adminHeaders = {};
-admin.setAdminCors({ headers: {} }, { setHeader(key, value) { adminHeaders[key] = value; } });
+admin.setAdminCors(
+  { headers: {} },
+  {
+    setHeader(key, value) {
+      adminHeaders[key] = value;
+    },
+  },
+);
 assert.equal(adminHeaders['Cache-Control'], 'private, no-store');
 assert.equal(adminHeaders.Vary, 'Origin');
 const otp = (email) => 'etims2027:otp:' + email;
@@ -248,6 +263,63 @@ try {
   assert.equal(paid.code, 200);
   assert.ok(paid.data.delegate.verifiedAtIso);
   assert.equal((await change({ action: 'email_pass' }, 'delegates', 'POST')).code, 200);
+  const issuance = (action, expectedId = '') =>
+    post(
+      { action, delegateId: pass, expectedId, registeredAt: paid.data.delegate.registeredAt },
+      '',
+      (req, res) => {
+        req.headers.cookie =
+          admin.COOKIE_NAME + '=' + admin.signJwt({ email: 'admin@example.test', isSuperAdmin: true });
+        return finance(req, res);
+      },
+    );
+  const verifyCert = (id) =>
+    post({}, 'certificate', (req, res) => {
+      req.method = 'GET';
+      req.query.id = id;
+      return contact(req, res);
+    });
+  assert.equal((await change({ action: 'issue_certificate' }, 'delegates', 'POST')).code, 403);
+  assert.equal((await issuance('issue_certificate')).code, 409);
+  assert.equal((await change({ checkedInDay1: true }, 'checkin')).code, 200);
+  const issued = await Promise.all([issuance('issue_certificate'), issuance('issue_certificate')]);
+  assert.deepEqual(issued.map((r) => r.code).sort(), [200, 409]);
+  const cert = issued.find((r) => r.code === 200).data.delegate.certificate;
+  assert.match(cert.id, /^ET27-[A-F0-9]{32}$/);
+  const verified = await verifyCert(cert.id);
+  assert.equal(verified.code, 200);
+  assert.deepEqual(Object.keys(verified.data.certificate).sort(), [
+    'fullName',
+    'id',
+    'institution',
+    'issuedAt',
+  ]);
+  assert.equal((await verifyCert('SAMPLE-ONLY')).code, 400);
+  const address = paid.data.delegate.email;
+  const dashboard = (body) => post({ purpose: 'dashboard', email: address, ...body }, 'delegate-prefill');
+  const before = await get(otp(address));
+  const sent = await dashboard({ action: 'send_otp' });
+  assert.equal(sent.code, 200, JSON.stringify(sent.data));
+  const login = { action: 'verify_otp', otp: sent.data.demoOtp };
+  const dash = await dashboard(login);
+  assert.equal(dash.code, 200, JSON.stringify(dash.data));
+  assert.ok(!dash.data.verificationToken);
+  assert.ok(dash.data.delegates.every((d) => d.email === address));
+  assert.equal(dash.data.delegates.find((d) => d.delegateId === pass).certificate.id, cert.id);
+  assert.deepEqual(await get(otp(address)), before);
+  assert.equal((await dashboard(login)).code, 400);
+  assert.equal((await issuance('revoke_certificate', cert.id)).code, 200);
+  assert.equal((await verifyCert(cert.id)).code, 404);
+  const renewed = await issuance('issue_certificate', cert.id);
+  assert.equal(renewed.code, 200);
+  assert.notEqual(renewed.data.delegate.certificate.id, cert.id);
+  assert.equal((await verifyCert(cert.id)).code, 404);
+  assert.equal((await change({ checkedInDay1: false }, 'checkin')).code, 200);
+  assert.equal((await verifyCert(renewed.data.delegate.certificate.id)).code, 404);
+  console.log(
+    'PASS dashboard access, isolated OTP, certificate permissions, concurrent issue, revoke, reissue and attendance',
+  );
+
   const history = (await get(delegates)).find((d) => d.delegateId === pass).paymentHistory;
   assert.deepEqual(
     history.map((h) => h.action),

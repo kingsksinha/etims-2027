@@ -14,8 +14,10 @@ export default function Footer() {
   return (
     <footer className="relative bg-[#450F1D] text-[#F5EFEB] border-t-2 border-[#BF982E]/40 overflow-hidden">
       <nav aria-label="Delegate services" className="border-b border-white/20 bg-[#310916]">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-2 px-4 py-5 sm:px-6 lg:grid-cols-4 lg:px-8">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-2 px-4 py-5 sm:px-6 lg:grid-cols-3 lg:px-8">
           {[
+            ['/dashboard','My ETIMS'],
+            ['/certificate','Verify certificate'],
             ['/registration#pass-lookup','Pass & receipt'],
             ['/submission?tab=status#paper-tools','Track a paper'],
             ['/verify','Verify a pass'],

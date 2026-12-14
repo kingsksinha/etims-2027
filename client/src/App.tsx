@@ -37,9 +37,14 @@ const RegistrationPage = lazyWithRetry(() => import('./pages/RegistrationPage'))
 const VenuePage = lazyWithRetry(() => import('./pages/VenuePage'));
 const ContactPage = lazyWithRetry(() => import('./pages/ContactPage'));
 const VerifyPage = lazyWithRetry(() => import('./pages/VerifyPage'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Certificate = lazyWithRetry(() => import('./pages/Certificate'));
 const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
 
 export default function App() {
+  if (window.location.pathname.replace(/\/+$/, '') === '/demo') {
+    return <ErrorBoundary><Suspense fallback={null}><Dashboard demo /></Suspense></ErrorBoundary>;
+  }
   return (
     <ErrorBoundary>
       <SiteConfigProvider>
@@ -57,7 +62,9 @@ export default function App() {
               <Route path="registration" element={<RegistrationPage />} />
               <Route path="venue" element={<VenuePage />} />
               <Route path="contact" element={<ContactPage />} />
-              <Route path="verify" element={<VerifyPage />} />
+              <Route path="dashboard" element={<Dashboard />} />
+              <Route path="certificate" element={<Certificate />} />
+              <Route path="verify"  element={<VerifyPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>

@@ -290,6 +290,7 @@ export default function RegistrationPage() {
           )}
         </div>
 
+        <a className="mx-auto mb-6 block w-fit text-center font-bold text-[#71152b] underline underline-offset-4" href="/dashboard">Already registered? Open My ETIMS</a>
         <ParticipationJourneyStepper currentStep={1} />
 
         {/* Important Deadlines Callout — Mobile Optimized */}

@@ -235,14 +235,16 @@ export async function verifyAndConsumeRegistrationToken(
   return { ok: true, verifiedAt: stored.record.verifiedAt };
 }
 
-function buildOtpEmailHtml(otp: string, purpose: 'registration' | 'submission' | 'lookup' = 'registration'): string {
+function buildOtpEmailHtml(otp: string, purpose: 'registration' | 'submission' | 'lookup' | 'dashboard' = 'registration'): string {
   const actionLine =
+    purpose === 'dashboard' ? 'Use this six-digit code to access My ETIMS, including your payment, manuscript and attendance details. This code expires in five minutes.' :
     purpose === 'submission'
       ? 'Use the 6-digit verification code below to verify your email address and complete your manuscript submission for <strong>ETIMS 2027</strong>:'
       : purpose === 'lookup'
       ? 'Use the 6-digit verification code below to verify your email address and view your delegate pass, payment status, and fee receipt for <strong>ETIMS 2027</strong>:'
       : 'Use the 6-digit verification code below to verify your email address and proceed to delegate fee payment for <strong>ETIMS 2027</strong>:';
   const ignoreNoun =
+    purpose === 'dashboard' ? 'dashboard sign-in' :
     purpose === 'submission'
       ? 'manuscript submission'
       : purpose === 'lookup'
@@ -326,6 +328,12 @@ export async function sendConfirmationEmail(
         <div style="font-size:13px;"><strong>Tariff:</strong> ${escapeHtml(data.feeAmount)}</div>
         <div style="font-size:13px;"><strong>Payment Ref / UTR:</strong> ${escapeHtml(data.utrNumber || data.paymentMode || 'Desk')}</div>
       </div>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 12px;">
+        <tr><td align="center" bgcolor="#7B1123" style="border-radius:9px;mso-padding-alt:13px 20px;">
+          <a href="https://etims--2027.vercel.app/dashboard" style="display:inline-block;padding:13px 20px;color:#FFFFFF;font-size:15px;font-weight:700;line-height:20px;text-decoration:none;">My ETIMS Dashboard</a>
+        </td></tr>
+      </table>
+      <p style="margin:0 0 18px;font-size:13px;text-align:center;color:#57534E;">Enter your registered email or pass ID, then use the code sent to your email to access your pass, payment status and documents.</p>
       <p style="margin:0;font-size:13px;color:#57534E;">
         <strong>Venue:</strong> Netaji Subhas Institute of Technology (NSIT), Amhara, Bihta, Patna, Bihar &bull; <strong>Dates:</strong> 23–24 July 2027.
       </p>
@@ -620,6 +628,11 @@ export async function sendPrefillOtp(
   delegateId: string,
   purpose: 'submission' | 'lookup' = 'submission'
 ): Promise<{ ok: boolean; status: number; message?: string; demoMode?: boolean; demoOtp?: string }> {
+  // A live dashboard must never auto-fill a development code.
+  if (delegateId.startsWith('DASHBOARD:') && isProductionEnv() &&
+      (isDemoMode() || !hasMailProvider() || !process.env.OTP_PEPPER?.trim())) {
+    return {ok:false,status:503,message:'Dashboard sign-in unavailable. Contact the secretariat.'};
+  }
   const email = emailRaw.trim().toLowerCase();
   const pepper = getOtpPepper();
   const otpKey = `etims2027:prefill_otp:${delegateId.toUpperCase()}`;
@@ -658,10 +671,11 @@ export async function sendPrefillOtp(
     sendEmailViaProvider({
       to: email,
       subject:
+        delegateId.startsWith('DASHBOARD:') ? 'ETIMS 2027 — Your dashboard sign-in code' :
         purpose === 'lookup'
           ? `ETIMS 2027 — Verify ${delegateId} Pass & Receipt Access`
           : `ETIMS 2027 — Verify ${delegateId} Auto-Fill Code`,
-      html: buildOtpEmailHtml(otp, purpose),
+      html: buildOtpEmailHtml(otp, delegateId.startsWith('DASHBOARD:')?'dashboard':purpose),
     }),
   ]);
   if (!mailRes.ok) {
@@ -674,7 +688,8 @@ export async function sendPrefillOtp(
 export async function verifyPrefillOtp(
   emailRaw: string,
   delegateId: string,
-  inputOtpRaw: string
+  inputOtpRaw: string,
+  dashboardOnly = false
 ): Promise<{ ok: boolean; status: number; message?: string; verificationToken?: string }> {
   const email = emailRaw.trim().toLowerCase();
   const inputOtp = inputOtpRaw.trim();
@@ -708,6 +723,15 @@ export async function verifyPrefillOtp(
     return { ok: false, status: 400, message: `Invalid code. ${left} attempt${left === 1 ? '' : 's'} remaining.` };
   }
 
+  if (dashboardOnly) {
+    // Redeem only the code that was verified, without changing registration tokens.
+    const consume = "local v=redis.call('GET',KEYS[1]); if v and cjson.decode(v).hash==ARGV[1] then return redis.call('DEL',KEYS[1]) end; return 0";
+    const consumed = hasKvConfig()
+      ? (await kvRequest('/',{method:'POST',body:JSON.stringify(['EVAL',consume,1,otpKey,inputHash])}))?.result === 1
+      : LOCAL_OTP_STORE.get(otpKey)?.value.hash === inputHash && LOCAL_OTP_STORE.delete(otpKey);
+    if (!consumed) return {ok:false,status:400,message:'Code expired. Request a new one.'};
+    return {ok:true,status:200};
+  }
   const verifiedAt = new Date().toISOString();
   const verificationToken = crypto
     .createHmac('sha256', pepper)

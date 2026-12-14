@@ -10,6 +10,8 @@ export default function SearchMenu() {
   const [query, setQuery] = useState('');
   const { tracks } = useSiteConfig();
   const items = [
+    {name:'My ETIMS dashboard',to:'/dashboard',detail:'Sign in for passes, payments and certificates'},
+    {name:'Verify a certificate',to:'/certificate',detail:'Check an issued participation certificate'},
     {
       name: 'Find my pass or receipt',
       to: '/registration#pass-lookup',

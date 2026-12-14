@@ -1,0 +1,579 @@
+.hub {
+  min-height: 80vh;
+  background: #faf7f2;
+  color: #381421;
+  overflow-wrap: anywhere;
+}
+.hub-inner {
+  width: min(94%, 1040px);
+  margin: auto;
+  padding: clamp(22px, 5vw, 68px) 0;
+}
+.hub h1,
+.hub h2,
+.award-sheet strong {
+  font-family: var(--font-heading);
+  line-height: 1.16;
+  font-weight: 700;
+}
+.hub h1 {
+  font-size: clamp(36px, 5vw, 54px);
+  margin: 14px 0;
+}
+.hub h2 {
+  font-size: clamp(23px, 3vw, 31px);
+  margin: 12px 0;
+}
+.hub p {
+  line-height: 1.6;
+}
+.hub button,
+.hub select {
+  cursor: pointer;
+}
+.hub button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.hub-action,
+.hub-ticket button,
+.hub-ok,
+.hub h3 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.hub-action,
+.hub-ticket button {
+  background: #69142a;
+  color: white;
+  padding: 12px 20px;
+  border-radius: 10px;
+  min-height: 48px;
+  font-weight: 650;
+}
+.hub-action:hover {
+  background: #481023;
+}
+.hub input,
+.hub select {
+  width: 100%;
+  min-width: 0;
+  padding: 14px;
+  margin-top: 8px;
+  border: 1px solid #cbb8ad;
+  border-radius: 10px;
+  color: #36121e;
+  background: white;
+  font-size: 16px;
+  font-weight: 400;
+}
+.hub label {
+  font-size: 14px;
+  font-weight: 650;
+}
+.hub-login,
+.hub-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hub-login,
+.hub-cards section {
+  border-radius: 22px;
+  overflow: hidden;
+  background: white;
+  border: 1px solid #eaded3;
+}
+.hub-login {
+  margin-top: 3vh;
+  box-shadow: 0 24px 60px #5913260e;
+}
+.hub-login > div {
+  position: relative;
+  background: #481123;
+  display: flex;
+  align-items: end;
+  min-height: 430px;
+  isolation: isolate;
+  color: white;
+}
+.hub-login img,
+.hub-login > div:after {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.hub-login > div:after {
+  content: '';
+  background: linear-gradient(transparent, #450a20ef 78%);
+  z-index: -1;
+}
+.hub-login > div > div,
+.hub-login form {
+  padding: clamp(24px, 4vw, 52px);
+}
+.hub-login > div p:first-child,
+.hub-ticket p {
+  color: #ffdf93;
+  font-weight: 650;
+}
+.hub-login form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  justify-content: center;
+}
+.hub-login form > svg,
+.hub h3 svg {
+  color: #9f7323;
+}
+.hub-link,
+.hub-links a {
+  font-size: 15px;
+  color: #771830;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 9px 0;
+}
+.hub-head,
+.hub-links,
+.hub-ticket,
+.award-foot,
+.award-brand,
+.hub-search {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.hub-links,
+.hub-head {
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.hub-select {
+  display: block;
+  margin-bottom: 20px;
+  max-width: 430px;
+}
+.hub-ticket {
+  padding: clamp(23px, 4vw, 46px);
+  background: radial-gradient(ellipse at right, #84233c, transparent 64%), #440d21;
+  color: white;
+  border-radius: 20px;
+  flex-wrap: wrap;
+}
+.hub-ticket h2 {
+  font-size: clamp(29px, 4vw, 44px);
+}
+.hub-ticket code {
+  display: block;
+  font-size: 18px;
+}
+.hub-ticket button {
+  background: #ffda89;
+  color: #481123;
+  margin-top: 14px;
+}
+.hub-cards {
+  gap: 18px;
+  margin: 20px 0;
+}
+.hub-cards section {
+  padding: clamp(22px, 3vw, 32px);
+}
+.hub h3 {
+  font: 600 15px var(--font-body);
+  color: #761730;
+}
+.hub-cards p,
+.hub-note {
+  color: #655750;
+  font-size: 15px;
+}
+.hub-demo {
+  background: #501025;
+  color: #ffdd88;
+  padding: 17px;
+  text-align: center;
+  font-weight: 650;
+}
+.hub-search {
+  margin: 24px auto 28px 0;
+  max-width: 700px;
+}
+.hub-search input {
+  margin: 0;
+}
+.hub-ok {
+  color: #146345;
+  font-weight: bold;
+}
+.award-wrap {
+  scroll-margin-top: 98px;
+  text-align: center;
+}
+.award-sheet {
+  padding: 5%;
+  margin: 22px auto;
+  background: #fffdf5;
+  border: 6px double #b89242;
+  outline: 1px solid #b89242;
+  outline-offset: -14px;
+  color: #551529;
+}
+.award-brand {
+  max-width: 400px;
+  margin: 12px auto 20px;
+  font: bold clamp(18px, 3vw, 28px) var(--font-heading);
+}
+.award-brand img {
+  width: 14%;
+}
+.award-sheet h2 {
+  margin: 26px auto;
+  font-size: clamp(24px, 4vw, 42px);
+}
+.award-sheet strong {
+  display: block;
+  font-size: clamp(26px, 4vw, 44px);
+  margin: 14px auto;
+  color: #7b142c;
+}
+.award-sheet p {
+  max-width: 680px;
+  margin: 10px auto;
+}
+.award-foot {
+  border-top: 1px solid #ddc89f;
+  margin-top: 28px;
+  padding-top: 16px;
+  text-align: left;
+  font-size: 14px;
+}
+.award-foot img {
+  width: 112px;
+}
+.award-foot b {
+  font-size: 24px;
+  color: #ad3829;
+}
+@media (max-width: 720px) {
+  .hub-login,
+  .hub-cards {
+    grid-template-columns: 1fr;
+  }
+  .hub-login {
+    margin: 0;
+  }
+  .hub-login > div {
+    min-height: 215px;
+  }
+  .hub-login > div > div {
+    padding-top: 62px;
+  }
+  .hub-links {
+    gap: 3px;
+  }
+  .award-sheet {
+    padding: 24px;
+  }
+  .award-foot {
+    flex-direction: column;
+    text-align: center;
+  }
+  .hub-search {
+    gap: 7px;
+  }
+  .hub-search button {
+    padding: 14px;
+  }
+  .hub-inner {
+    width: 91%;
+  }
+  .hub-cards {
+    gap: 12px;
+  }
+}
+@media print {
+  body:has(.award-sheet) {
+    page: participation;
+  }
+  @page participation {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  body:has(.award-sheet)
+    :is(
+      header,
+      footer,
+      nav,
+      button,
+      .hub-demo,
+      .hub-note,
+      .hub-head,
+      .hub-ticket,
+      .hub-cards,
+      .hub-links,
+      .hub-select,
+      .hub-login,
+      .hub-search,
+      .hub-ok,
+      .hub-link,
+      .hub-inner > h1,
+      .hub-inner > p
+    ) {
+    display: none !important;
+  }
+  body:has(.award-sheet) :is(.hub-inner, .hub, .award-wrap) {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 0;
+  }
+  .award-sheet {
+    margin: 0;
+    padding: 7mm 14mm;
+    break-inside: avoid;
+  }
+  .award-sheet h2 {
+    margin: 10px auto;
+    font-size: 30px;
+  }
+  .award-sheet strong {
+    font-size: 32px;
+  }
+  .award-sheet p {
+    margin: 5px auto;
+  }
+  .award-foot {
+    margin-top: 12px;
+    padding-top: 6px;
+  }
+}
+
+.hub {
+  background: linear-gradient(160deg, #eee2d5, transparent 42%), #faf8f5;
+}
+.hub-demo {
+  padding: 11px;
+  font-size: 14px;
+}
+.hub-inner:has(.hub-ticket) {
+  padding-top: 14px;
+  max-width: 1120px;
+}
+.hub-head {
+  margin: 8px 0 22px;
+}
+.hub-select {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.hub-select select {
+  margin: 0;
+  width: auto;
+  max-width: 100%;
+  padding: 11px;
+  border-color: #dbc6ae;
+}
+.hub-ticket {
+  background:
+    linear-gradient(90deg, #430d1f 5%, #64122af5 33%, #60102718 73%, #380611c9 94%),
+    url(/assets/nsit-building-real.jpg) center right/70% auto no-repeat,
+    #561022;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  box-shadow: 0 16px 35px #4c18241f;
+  flex-wrap: nowrap;
+  position: relative;
+}
+.hub-ticket > div:first-of-type {
+  padding: 34px 4%;
+  flex: 1;
+  text-shadow: 0 1px 8px #410712;
+}
+.hub-ticket > div:last-child {
+  padding: 24px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  background: #340917e8;
+  border-left: 2px dashed #edcc87a8;
+  min-width: 22%;
+}
+.hub-ticket > div:last-child img {
+  width: 110px;
+  border-radius: 8px;
+}
+.hub-ticket code {
+  font-size: 14px;
+  color: #ffedbf;
+}
+.hub-ticket button {
+  margin: 0;
+  padding: 7px 13px;
+  font-size: 14px;
+  min-height: 38px;
+}
+.hub-crest {
+  width: 76px;
+  background: white;
+  border: 3px solid #e4b763;
+  border-radius: 50%;
+  margin-left: 4%;
+}
+.hub-cards section {
+  position: relative;
+  box-shadow: 0 7px 18px #3f102106;
+  padding: 24px 30px;
+}
+.hub-cards h3 svg {
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  border-radius: 11px;
+  color: #8b223c;
+  background: #f9e8ed;
+}
+.hub-cards section:nth-child(2) svg {
+  background: #e7eef8;
+  color: #345582;
+}
+.hub-cards section:last-child {
+  grid-column: 1 / -1;
+  background: radial-gradient(circle at 99% 90%, #f4d89b, transparent 60%), #fff9e9;
+  border-color: #ddc68f;
+}
+.hub-cards section:last-child:after {
+  content: '';
+  position: absolute;
+  right: -55px;
+  bottom: -70px;
+  width: 235px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#9d691a66 0deg 1deg, transparent 1deg 4deg);
+  mask: radial-gradient(transparent 15%, black 16% 39%, transparent 40% 44%, black 45%);
+  pointer-events: none;
+}
+.hub-cards section:last-child svg {
+  background: #f6dfa8;
+}
+.hub-cards section:last-child button {
+  background: #591229;
+  color: #ffe5a3;
+  text-decoration: none;
+  padding: 10px 16px;
+  border-radius: 9px;
+  position: relative;
+  z-index: 1;
+}
+.hub-cards h2 {
+  margin: 8px 0;
+  font-size: 26px;
+}
+.hub-cards small {
+  font: 600 14px var(--font-body);
+  padding: 5px 10px;
+  border-radius: 22px;
+  vertical-align: middle;
+  display: inline-block;
+}
+.hub-cards .paid {
+  background: #dbf3e7;
+  color: #116348;
+}
+.hub-cards .await {
+  background: #ffedc5;
+  color: #734305;
+}
+.award-sheet {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(135deg, #f8e8bf, transparent 22% 78%, #f8e8bf), #fffcf2;
+  border: 8px double #9d712c;
+  box-shadow: 0 16px 40px #39102114;
+  print-color-adjust: exact;
+}
+.award-sheet:before {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  background: url(/assets/nsit-seal.png) center/contain no-repeat;
+  opacity: 0.055;
+  z-index: -1;
+}
+.award-sheet:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #65162a 6%, transparent 6% 94%, #65162a 94%);
+  z-index: -1;
+}
+.award-sheet strong {
+  color: #521028;
+  font-style: italic;
+  border-bottom: 1px solid #c69743;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 6% 12px;
+}
+@media (max-width: 800px) {
+  .hub-select {
+    display: block !important;
+    width: 100%;
+  }
+  .hub-select select {
+    width: 100%;
+    margin-top: 5px;
+  }
+  .hub-ticket {
+    flex-wrap: wrap;
+    background-size: cover;
+    background-position: center;
+  }
+  .hub-ticket > div:first-of-type {
+    padding: 32px 16px;
+    background: linear-gradient(90deg, #490b21c9, transparent);
+  }
+  .hub-crest {
+    width: 48px;
+  }
+  .hub-ticket > div:last-child {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    border: 0;
+    border-top: 2px dashed #ebcc84aa;
+    padding: 14px;
+  }
+  .hub-ticket > div:last-child img {
+    width: 76px;
+  }
+  .hub-cards section {
+    padding: 20px;
+  }
+  .hub-cards section:last-child:after {
+    opacity: 0.4;
+  }
+  .hub-head {
+    gap: 5px;
+  }
+  .hub-ticket h2 {
+    font-size: 26px;
+  }
+}
+
+@media(max-width:800px){.hub .hub-head label.hub-select{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:2px;white-space:normal}.hub-ticket>div:first-of-type{background:linear-gradient(90deg,#490b21c9,#490b2155)}}

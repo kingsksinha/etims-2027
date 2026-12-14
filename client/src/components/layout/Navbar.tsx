@@ -147,6 +147,7 @@ export default function Navbar() {
             })}
           </ul>
 
+          <Link to="/dashboard" onClick={handleNavClick} className="shrink-0 rounded-lg border border-[#f5d384]/50 px-2 py-2 text-xs font-bold text-[#ffdf96] hover:bg-white/10 max-[359px]:hidden">My ETIMS</Link>
           <SearchMenu/>
           {/* Desktop Header CTA Buttons (Brochure PDF & Paper Submission) */}
           <div className="hidden xl:flex items-center gap-2 xl:gap-2.5 shrink-0">
@@ -158,7 +159,7 @@ export default function Navbar() {
               title="Open Official Conference Brochure (PDF)"
             >
               <Download className="h-3.5 w-3.5 text-[#F3D993]" />
-              <span>Brochure</span>
+              <span className="max-[1340px]:sr-only">Brochure</span>
             </a>
 
             <Link
@@ -290,6 +291,7 @@ export default function Navbar() {
                   );
                 })}
 
+                <Link to="/dashboard" onClick={handleNavClick} className="block rounded-xl bg-[#5c1324] p-3 font-bold text-white">My ETIMS dashboard</Link>
                 {/* Prominent Actions inside Drawer */}
                 <div className="pt-3 pb-2 space-y-2.5">
                   <a

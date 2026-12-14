@@ -707,6 +707,12 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
   res.status(405).json({ success: false, message: 'Method Not Allowed' });
 }
 
+function publicCertificate(d:any) {
+  const cert=d?.certificate;
+  if(!cert?.id || cert.revokedAt || !d.utrVerified || !(d.checkedInDay1 || d.checkedInDay2)) return null;
+  return {id:cert.id,fullName:cert.fullName,institution:cert.institution,issuedAt:cert.issuedAt};
+}
+
 export default async function handler(req: any, res: any) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -754,6 +760,19 @@ export default async function handler(req: any, res: any) {
       res.status(200).json({ success: true, delegatesCount: 0, submissionsCount: 0 });
     }
     return;
+  }
+
+  if (resource === 'certificate' && req.method === 'GET') {
+    const id=getQueryParam(req,'id').trim().toUpperCase();
+    if(!/^ET27-[A-F0-9]{32}$/.test(id)) return res.status(400).json({success:false});
+    if(!hasCloudConfig())return res.status(503).json({success:false});
+    try {
+      const delegates=await listKvArray(KV_DELEGATES_KEY,'etims_delegates');
+      const certificate=publicCertificate(delegates.find(d=>d.certificate?.id===id));
+      return res.status(certificate?200:404).json({success:!!certificate,certificate});
+    } catch {
+      return res.status(503).json({success:false});
+    }
   }
 
   if (resource === 'verify' && req.method === 'GET') {
@@ -849,10 +868,11 @@ export default async function handler(req: any, res: any) {
         await resubmitProof(body,delegateId,all,found,res);
         return;
       }
-      const otpScopeKey = hasValidId ? delegateId : `EMAIL:${emailQuery}`;
+      const dashboard = body.purpose === 'dashboard';
+      const otpScopeKey = (dashboard?'DASHBOARD:':'') + (hasValidId ? delegateId : 'EMAIL:'+emailQuery);
 
       if (action === 'send_otp') {
-        const purpose = body.purpose === 'lookup' ? 'lookup' : 'submission';
+        const purpose = dashboard || body.purpose === 'lookup' ? 'lookup' : 'submission';
         const otpRes = await sendPrefillOtp(String(found.email), otpScopeKey, purpose);
         res.status(otpRes.status).json({
           success: otpRes.ok,
@@ -864,7 +884,7 @@ export default async function handler(req: any, res: any) {
       }
 
       if (action === 'verify_otp') {
-        const verifyRes = await verifyPrefillOtp(String(found.email), otpScopeKey, String(body.otp || ''));
+        const verifyRes = await verifyPrefillOtp(String(found.email), otpScopeKey, String(body.otp || ''), dashboard);
         if (!verifyRes.ok) {
           res.status(verifyRes.status).json({ success: false, message: verifyRes.message });
           return;
@@ -891,6 +911,16 @@ export default async function handler(req: any, res: any) {
         const matchingList = hasValidId
           ? [found]
           : all.filter((d: any) => String(d?.email || '').trim().toLowerCase() === emailQuery);
+        if(dashboard){
+          const papers = await listKvArray(KV_SUBMISSIONS_KEY,'etims_submissions').catch(()=>null);
+          const delegates = matchingList.map((d:any)=>{
+            const paper=papers?.find(s=>s.trackingId===d.delegateId &&
+              String(s.email||'').trim().toLowerCase()===String(d.email).trim().toLowerCase());
+            return {...mapDelegate(d),
+              certificate:publicCertificate(d),paper:paper?{title:paper.paperTitle,track:paper.trackTitle,status:paper.reviewStatus||'Submitted'}:null};
+          });
+          return res.status(200).json({success:true,delegates,papersUnavailable:papers===null});
+        }
         res.status(200).json({
           success: true,
           verificationToken: verifyRes.verificationToken,
