@@ -137,7 +137,7 @@ export default function DelegateRegistrationModal({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [institution, setInstitution] = useState('');
-  const [presentationType, setPresentationType] = useState<'presenting' | 'attendee'>('presenting');
+  const [preferredMode, setPresentationType] = useState<'presenting' | 'attendee'>('presenting');
   const [photoDataUrl, setPhotoDataUrl] = useState<string>('');
   const [photoName, setPhotoName] = useState<string>('');
 
@@ -199,7 +199,11 @@ export default function DelegateRegistrationModal({
   useEffect(() => {
     if (!isOpen || submittedRecord) return;
     const t = window.setTimeout(() => {
-      if (step === 1) nameInputRef.current?.focus();
+      if (step === 1) {
+        if(window.matchMedia('(max-width:639px)').matches)
+          document.getElementById('registration-heading')?.focus({preventScroll:true});
+        else nameInputRef.current?.focus();
+      }
       else if (step === 2) otpInputRefs.current[0]?.focus();
       else if (step === 3) utrInputRef.current?.focus();
     }, 80);
@@ -244,6 +248,8 @@ export default function DelegateRegistrationModal({
   }, [isOpen, handleRequestClose]);
 
   const selectedCat = REGISTRATION_CATEGORIES[selectedCategoryIdx] || REGISTRATION_CATEGORIES[0];
+  const attendeeOnly = selectedCat.category === 'Non-presenting Co-author / Attendee';
+  const presentationType = attendeeOnly ? 'attendee' : preferredMode;
   const activeFee = isEarlyFeeActive ? selectedCat.earlyFormatted : selectedCat.regularFormatted;
   const paymentTerms = JSON.stringify([activeFee,paymentInfo]);
   const [acceptedTerms,acceptTerms]=useState('');
@@ -714,7 +720,7 @@ export default function DelegateRegistrationModal({
   return createPortal(
     <AnimatePresence>
       <div
-        className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5 overflow-y-auto overscroll-contain"
+        className="entry-dialog registration-dialog fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5 overflow-y-auto overscroll-contain"
         role="dialog"
         aria-modal="true"
         aria-label="ETIMS 2027 Delegate Registration"
@@ -858,8 +864,8 @@ export default function DelegateRegistrationModal({
                   <CreditCard className="h-3.5 w-3.5" />
                   <span>ETIMS 2027 DELEGATE REGISTRATION DESK</span>
                 </div>
-                <h2 className="font-heading text-xl sm:text-2xl font-black text-[#1C1917]">
-                  Register for ETIMS 2027 Summit
+                <h2 id="registration-heading" tabIndex={-1} className="font-heading text-xl sm:text-2xl font-black text-[#1C1917]">
+                  Register for ETIMS 2027
                 </h2>
 
                 <div className="mt-4 flex items-center gap-2" aria-label="Registration progress">
@@ -907,26 +913,34 @@ export default function DelegateRegistrationModal({
               {step === 1 && (
                 <form onSubmit={handleStep1Submit} className="space-y-4">
                   <div className="draft-actions">
-                    <p>Save contact and category details in this tab only. Avoid shared devices. Files, OTPs and payment details are excluded.</p>
+                    <details><summary>Drafts stay in this tab</summary>
+                    <p>Only contact details, category and role are saved. Avoid shared devices. Files, OTPs and payment information are excluded.</p></details>
                     <button type="button" onClick={saveDraft}>Save draft</button>
                     {hasDraft && <>
                       <button type="button" onClick={resumeDraft}>Resume draft</button>
                       <button type="button" onClick={clearDraft}>Delete draft</button>
                     </>}
-                    <p role="status">{draftMsg}</p>
+                    {draftMsg && <p role="status">{draftMsg}</p>}
                   </div>
                   <div>
                     <label className="block text-xs font-mono uppercase text-[#78716C] mb-2 font-bold">
-                      1. Select Registration Category:
+                      1. Registration category
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="mobile-category sm:hidden">
+                      <select aria-label="Registration category" value={selectedCategoryIdx} onChange={e=>setSelectedCategoryIdx(Number(e.target.value))}>
+                        {REGISTRATION_CATEGORIES.map((cat,i)=>
+                          <option key={cat.category} value={i}>{cat.badge}</option>)}
+                      </select>
+                      <div aria-live="polite"><span>{selectedCat.category}</span><strong>{activeFee}</strong></div>
+                    </div>
+                    <div className="hidden sm:grid sm:grid-cols-2 gap-2">
                       {REGISTRATION_CATEGORIES.map((cat, idx) => {
                         const isSelected = idx === selectedCategoryIdx;
                         return (
                           <button
                             key={idx}
                             type="button"
-                            onClick={() => setSelectedCategoryIdx(idx)}
+                            aria-pressed={isSelected} onClick={() => setSelectedCategoryIdx(idx)}
                             className={`flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
                               isSelected
                                 ? 'border-[#7B1123] bg-[#7B1123]/5 ring-1 ring-[#7B1123]'
@@ -962,7 +976,7 @@ export default function DelegateRegistrationModal({
                           ref={nameInputRef}
                           type="text"
                           required
-                          value={fullName}
+                          aria-label="Full name" autoComplete="name" value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
                           placeholder="e.g. Dr. Priya Sharma"
                           className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
@@ -976,7 +990,7 @@ export default function DelegateRegistrationModal({
                         <input
                           type="email"
                           required
-                          value={email}
+                          aria-label="Email address" autoComplete="email" value={email}
                           onChange={(e) => {
                             setEmail(e.target.value);
                             if (cooldownSec > 0) setCooldownSec(0);
@@ -999,7 +1013,7 @@ export default function DelegateRegistrationModal({
                           pattern="[0-9]{10}"
                           maxLength={10}
                           required
-                          value={phone}
+                          aria-label="Phone" autoComplete="tel" value={phone}
                           onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                           placeholder="9876543210"
                           className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 font-mono text-xs text-[#1C1917] placeholder:font-sans placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
@@ -1013,7 +1027,7 @@ export default function DelegateRegistrationModal({
                         <input
                           type="text"
                           required
-                          value={institution}
+                          aria-label="Institution" autoComplete="organization" value={institution}
                           onChange={(e) => setInstitution(e.target.value)}
                           placeholder="e.g. IIT Patna / NIT / NSIT"
                           className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#7B1123] focus:bg-white focus:outline-none"
@@ -1026,13 +1040,16 @@ export default function DelegateRegistrationModal({
                         Participation Mode:
                       </label>
                       <select
+                        aria-label="Participation mode"
+                        disabled={attendeeOnly}
                         value={presentationType}
                         onChange={(e) => setPresentationType(e.target.value as 'presenting' | 'attendee')}
                         className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3 py-2 text-xs text-[#1C1917] focus:border-[#7B1123] focus:bg-white focus:outline-none"
                       >
-                        <option value="presenting">Presenting Author (Oral / Poster)</option>
-                        <option value="attendee">Non-Presenting Attendee / Co-Author</option>
+                        <option value="presenting">Presenting author</option>
+                        <option value="attendee">Attendee / co-author</option>
                       </select>
+                      <p className="mt-1 text-xs text-stone-600">{attendeeOnly?'This category is for non-presenting delegates. Choose another category to present.':presentationType==='presenting'?'Oral or poster presentation.':'Attending without presenting.'}</p>
                     </div>
 
                     <div>

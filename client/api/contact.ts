@@ -528,7 +528,8 @@ async function handleRegistrations(req: any, res: any): Promise<void> {
       email,
       phone: body.phone ? String(body.phone).trim() : '',
       institution,
-      presentationType: String(body.presentationType || ''),
+      presentationType: tariff.category === 'Non-presenting Co-author / Attendee'
+        ? 'Attendee Observer' : String(body.presentationType || ''),
       paymentMode: String(body.paymentMode || ''),
       utrNumber: utrRaw,
       payerName: !desk && body.payerName ? String(body.payerName).trim().slice(0, 120) : undefined,

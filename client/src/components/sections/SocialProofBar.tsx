@@ -65,33 +65,9 @@ export default function SocialProofBar() {
   return (
     <section aria-label="Live Conference Statistics" className="bg-white border-b border-[#E7E0D6]">
       {/* Live Counter Bar */}
-      <div className="bg-[#5C1324] text-white py-3 px-4">
-        <Container>
+      <div className="bg-[#5C1324] text-white py-2">
+        <Container className="registration-summary">
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium">
-            {counts && (
-              <>
-                <span className="inline-flex items-center gap-2">
-                  <GraduationCap className="h-4 w-4 text-[#F3D993]" />
-                  <span>
-                    <strong className="font-mono font-black text-[#F3D993] tabular-nums">
-                      {animDelegates}
-                    </strong>{' '}
-                    Registered Delegates
-                  </span>
-                </span>
-                <span className="hidden sm:inline text-white/30">&bull;</span>
-                <span className="inline-flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[#F3D993]" />
-                  <span>
-                    <strong className="font-mono font-black text-[#F3D993] tabular-nums">
-                      {animSubmissions}
-                    </strong>{' '}
-                    Papers Submitted
-                  </span>
-                </span>
-                <span className="hidden sm:inline text-white/30">&bull;</span>
-              </>
-            )}
             <span className="inline-flex items-center gap-2">
               <Hourglass className="h-4 w-4 text-[#F3D993]" />
               <span>
@@ -109,6 +85,13 @@ export default function SocialProofBar() {
               </span>
             </span>
           </div>
+          {counts && <details className="participation-counts">
+            <summary>Participation</summary>
+            <div>
+              <span><GraduationCap size={16}/>{animDelegates} registered delegates</span>
+              <span><FileText size={16}/>{animSubmissions} papers submitted</span>
+            </div>
+          </details>}
         </Container>
       </div>
     </section>

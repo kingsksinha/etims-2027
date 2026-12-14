@@ -83,9 +83,9 @@ export default function HomePage() {
       )}
 
       <HeroSection />
-      <SocialProofBar />
       <CircularsTicker />
       <Journey />
+      <SocialProofBar />
       <Milestones />
       <TrackShowcase />
 

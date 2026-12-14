@@ -356,6 +356,12 @@ try {
   assert.deepEqual(finalRows[0],renewed.data.delegate);
   assert.deepEqual(finalRows.slice(2,6),fixture.slice(1,5));
   assert.ok(finalRows[1].certificate.id!==finalRows[6].certificate.id);
+  await set(cms,{feeTierMode:'early'});
+  const observer={...(await form(555)),category:'Non-presenting Co-author / Attendee',feeAmount:'₹ 500',presentationType:'Presenting Author (Oral / Poster)'};
+  const response=await post(observer);
+  assert.ok([200,201].includes(response.code));
+  assert.equal((await get(delegates)).find(d=>d.email===observer.email).presentationType,'Attendee Observer');
+  console.log('PASS attendee-only registration');
   console.log('PASS bulk eligibility, skipped revocations, duplicate clicks and no attendance requirement');
   console.log(
     'PASS dashboard access, isolated OTP, certificate permissions, concurrent issue, revoke, reissue and attendance',

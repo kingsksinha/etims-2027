@@ -302,6 +302,11 @@ export function Estimate({ register }: { register: (category: string) => void })
           {registrationStatus.isOpen ? 'Register in this category' : registrationStatus.label}
         </button>
       </div>
+      {(!refundPolicy || !publicationPolicy) && <p className="mt-4 text-sm">
+        {!refundPolicy && 'Refund and cancellation terms are pending. '}
+        {!publicationPolicy && 'Publisher and indexing are unconfirmed. '}
+        <Link className="policy-contact" to="/contact">Ask before paying ↗</Link>
+      </p>}
       <details>
         <summary>Publication, cancellation and refunds</summary>
         <p>

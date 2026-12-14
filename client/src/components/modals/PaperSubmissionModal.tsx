@@ -599,7 +599,7 @@ Official Website: https://etims2027.nsiterp.in
   return createPortal(
     <AnimatePresence>
       <div
-        className="fixed inset-0 z-[100] flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto overscroll-contain"
+        className="entry-dialog submission-dialog fixed inset-0 z-[100] flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto overscroll-contain"
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
@@ -630,10 +630,10 @@ Official Website: https://etims2027.nsiterp.in
               </div>
               <div className="min-w-0">
                 <h3 id="modal-title" className="font-heading text-xs sm:text-base font-bold text-[#1C1917] truncate">
-                  ETIMS 2027 Manuscript Portal
+                  Submit a paper
                 </h3>
                 <span className="text-[9px] sm:text-[10px] font-mono text-[#7B1123] uppercase tracking-wider block font-semibold truncate">
-                  NSIT Bihta, Patna &bull; Official Manuscript Submission Portal
+                  ETIMS 2027 · NSIT Bihta
                 </span>
               </div>
             </div>
@@ -889,7 +889,7 @@ Official Website: https://etims2027.nsiterp.in
                   <input
                     type="text"
                     required
-                    value={delegateId}
+                    aria-label="Registered delegate pass ID" value={delegateId}
                     onChange={(e) => {
                       const next = e.target.value.toUpperCase();
                       setDelegateId(next);
@@ -901,7 +901,7 @@ Official Website: https://etims2027.nsiterp.in
                         setLookupStatus('idle');
                       }
                     }}
-                    placeholder="e.g. ETIMS27-FAC-3041 (same ID will be your Paper ID)"
+                    placeholder="ETIMS27-FAC-3041"
                     className={`w-full rounded-xl border bg-white px-3 py-2 font-mono text-xs font-bold text-[#1C1917] placeholder:font-normal placeholder:text-[#57534E]/60 focus:outline-none focus:ring-1 ${
                       delegateId.trim().length >= 5 &&
                       !/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(delegateId.trim()) &&
@@ -1006,7 +1006,7 @@ Official Website: https://etims2027.nsiterp.in
                           type="text"
                           required
                           placeholder="e.g. Dr. Rajesh Kumar"
-                          value={authorName}
+                          aria-label="Full name" value={authorName}
                           onChange={(e) => setAuthorName(e.target.value)}
                           className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] pl-8 pr-2.5 py-1.5 sm:py-2 text-xs text-[#1C1917] placeholder:text-[#57534E]/60 focus:bg-white focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
                         />
@@ -1025,7 +1025,7 @@ Official Website: https://etims2027.nsiterp.in
                           type="email"
                           required
                           placeholder="author@institution.edu"
-                          value={email}
+                          aria-label="Email address" value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] pl-8 pr-2.5 py-1.5 sm:py-2 text-xs text-[#1C1917] placeholder:text-[#57534E]/60 focus:bg-white focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
                         />
@@ -1047,7 +1047,7 @@ Official Website: https://etims2027.nsiterp.in
                           maxLength={10}
                           required
                           placeholder="9876543210"
-                          value={phone}
+                          aria-label="Phone" value={phone}
                           onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                           className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] pl-8 pr-2.5 py-1.5 sm:py-2 font-mono text-xs text-[#1C1917] placeholder:font-sans placeholder:text-[#57534E]/60 focus:bg-white focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
                         />
@@ -1063,8 +1063,8 @@ Official Website: https://etims2027.nsiterp.in
                         <input
                           type="text"
                           required
-                          placeholder="e.g. Dept. of CSE, NSIT Bihta"
-                          value={institution}
+                          placeholder="Department and institution"
+                          aria-label="Institution" value={institution}
                           onChange={(e) => setInstitution(e.target.value)}
                           className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] pl-8 pr-2.5 py-1.5 sm:py-2 text-xs text-[#1C1917] placeholder:text-[#57534E]/60 focus:bg-white focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
                         />
@@ -1093,8 +1093,9 @@ Official Website: https://etims2027.nsiterp.in
                     <label className="text-[11px] font-semibold text-[#1C1917] mb-0.5 block">
                       Target Thematic Track *
                     </label>
+                    <div className="track-choice">
                     <select
-                      value={trackId}
+                      aria-label="Research track" value={trackId}
                       onChange={(e) => setTrackId(e.target.value)}
                       className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3 py-1.5 sm:py-2 text-xs text-[#1C1917] focus:bg-white focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
                     >
@@ -1104,6 +1105,10 @@ Official Website: https://etims2027.nsiterp.in
                         </option>
                       ))}
                     </select>
+                    <span className="sm:hidden" aria-hidden="true">
+                      {PROVISIONAL_TRACKS.find(t=>t.id===trackId)?.title || 'Select a research track'}
+                    </span>
+                    </div>
                   </div>
 
                   <div className="mt-2">
@@ -1113,8 +1118,8 @@ Official Website: https://etims2027.nsiterp.in
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Deep Reinforcement Learning for Adaptive Renewable Power Dispatch"
-                      value={paperTitle}
+                      placeholder="Full manuscript title"
+                      aria-label="Manuscript title" value={paperTitle}
                       onChange={(e) => setPaperTitle(e.target.value)}
                       className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3 py-1.5 sm:py-2 text-xs text-[#1C1917] placeholder:text-[#57534E]/60 focus:bg-white focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
                     />
@@ -1140,8 +1145,8 @@ Official Website: https://etims2027.nsiterp.in
                     <textarea
                       required
                       rows={3}
-                      placeholder="Summary outlining research objectives, experimental methodology, and key results (150–250 words)..."
-                      value={abstract}
+                      placeholder="Summarise your aims, methods and findings."
+                      aria-label="Abstract" value={abstract}
                       onChange={(e) => setAbstract(e.target.value)}
                       className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] p-2.5 text-xs text-[#1C1917] placeholder:text-[#57534E]/60 focus:bg-white focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123] leading-relaxed resize-none"
                     />

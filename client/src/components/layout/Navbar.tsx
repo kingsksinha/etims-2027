@@ -127,7 +127,7 @@ export default function Navbar() {
                     aria-current={isActive?'page':undefined}
                     to={tab.path}
                     onClick={handleNavClick}
-                    className={`relative whitespace-nowrap rounded-lg px-2 xl:px-2.5 py-2 text-[13px] font-semibold transition-all duration-200 cursor-pointer ${
+                    className={`relative whitespace-nowrap rounded-lg px-1.5 min-[1450px]:px-2.5 py-2 text-sm font-semibold transition-all duration-200 cursor-pointer ${
                       isActive
                         ? 'text-white bg-white/15 border border-[#BF982E]/40 font-bold shadow-xs'
                         : 'text-[#F5EFEB]/85 hover:text-white hover:bg-white/10'
