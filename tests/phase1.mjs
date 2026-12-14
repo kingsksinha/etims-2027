@@ -264,9 +264,9 @@ try {
   assert.ok(paid.data.delegate.verifiedAtIso);
   assert.equal((await change({ action: 'email_pass' }, 'delegates', 'POST')).code, 200);
   globalThis.notices = [];
-  const issuance = (action, expectedId = '') =>
+  const issuance = (action, expectedId = '', template) =>
     post(
-      { action, delegateId: pass, expectedId, registeredAt: paid.data.delegate.registeredAt },
+      { action, template, delegateId: pass, expectedId, registeredAt: paid.data.delegate.registeredAt },
       '',
       (req, res) => {
         req.headers.cookie =
@@ -311,8 +311,22 @@ try {
   assert.equal((await issuance('revoke_certificate', cert.id)).code, 200);
   assert.equal((await verifyCert(cert.id)).code, 404);
   assert.deepEqual(globalThis.notices,[cert.id]);
+  const artwork = {image:'data:image/jpeg;base64,/9j/AAAA',x:85,y:42,bottom:18,color:'#581227'};
+  assert.equal((await change({action:'save_template',template:artwork},'delegates','POST')).code,403);
+  assert.equal((await issuance('save_template','',{...artwork,x:125})).code,400);
+  assert.equal((await issuance('save_template','',artwork)).code,200);
   const renewed = await issuance('issue_certificate', cert.id);
   assert.equal(renewed.code, 200);
+  const version=renewed.data.delegate.certificate.templateId;
+  assert.match(version,/^[a-f0-9]{32}$/);
+  assert.equal((await issuance('save_template','',null)).code,200);
+  assert.equal((await verifyCert(renewed.data.delegate.certificate.id)).data.certificate.templateId,version);
+  const saved=await post({},'certificate-template',(req,res)=>{
+    req.method='GET';
+    req.query.id=version;
+    return contact(req,res);
+  });
+  assert.deepEqual(saved.data.template,artwork);
   assert.notEqual(renewed.data.delegate.certificate.id, cert.id);
   assert.equal((await verifyCert(cert.id)).code, 404);
   assert.equal((await change({ checkedInDay1: false }, 'checkin')).code, 200);

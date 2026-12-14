@@ -577,3 +577,16 @@
 }
 
 @media(max-width:800px){.hub .hub-head label.hub-select{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:2px;white-space:normal}.hub-ticket>div:first-of-type{background:linear-gradient(90deg,#490b21c9,#490b2155)}}
+.award-sheet.custom-certificate {
+  padding: 0;
+  border: none;
+  outline: none;
+  background: white;
+  box-shadow: none;
+  margin: 0 auto;
+}
+.award-sheet.custom-certificate::before,
+.award-sheet.custom-certificate::after { display:none; }
+@media print {
+  .award-sheet.custom-certificate { max-width: 265mm; }
+}

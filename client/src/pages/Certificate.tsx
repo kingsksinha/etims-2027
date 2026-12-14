@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams, useLocation, Link } from 'react-router-dom';
+import { CustomAward } from './CustomAward';
 import QRCode from 'qrcode';
 import { ShieldCheck, Printer } from 'lucide-react';
 import './hub.css';
@@ -8,8 +9,10 @@ export interface AwardRecord {
   fullName: string;
   institution: string;
   issuedAt: string;
+  templateId?: string;
 }
 export function AwardSheet({ award, sample = false }: { award: AwardRecord; sample?: boolean }) {
+  const [ready,setReady]=useState('');
   const [qr, setQr] = useState('');
   const url =
     window.location.origin +
@@ -27,7 +30,7 @@ export function AwardSheet({ award, sample = false }: { award: AwardRecord; samp
   }, [url]);
   return (
     <section className="award-wrap">
-      <div className="award-sheet">
+      {award.templateId ? <CustomAward key={award.id} award={award} qr={qr} onReady={()=>setReady(award.id)} endpoint={'/api/contact?resource=certificate-template&id='+award.templateId}/> : <div className="award-sheet">
         <div className="award-brand">
           <img src="/assets/nsit-logo.png" alt="NSIT" />
           ETIMS 2027
@@ -64,14 +67,14 @@ export function AwardSheet({ award, sample = false }: { award: AwardRecord; samp
             />
           )}
         </div>
-      </div>
+      </div>}
       {sample && (
         <a className="hub-link" href={url} target="_blank" rel="noreferrer">
           Try sample verification ↗
         </a>
       )}
       {!sample && (
-        <button className="hub-action" disabled={!qr} onClick={() => window.print()}>
+        <button className="hub-action" disabled={!qr || (!!award.templateId && ready!==award.id)} onClick={() => window.print()}>
           <Printer size={17} />
           Print or save PDF
         </button>

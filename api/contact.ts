@@ -710,7 +710,7 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
 function publicCertificate(d:any) {
   const cert=d?.certificate;
   if(!cert?.id || cert.revokedAt || !d.utrVerified) return null;
-  return {id:cert.id,fullName:cert.fullName,institution:cert.institution,issuedAt:cert.issuedAt};
+  return {id:cert.id,...(cert.templateId ? {templateId:cert.templateId}:{}),fullName:cert.fullName,institution:cert.institution,issuedAt:cert.issuedAt};
 }
 
 export default async function handler(req: any, res: any) {
@@ -762,6 +762,15 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
+  if(resource==='certificate-template' && req.method==='GET'){
+    const id=getQueryParam(req,'id');
+    if(!/^[a-f0-9]{32}$/.test(id)) return res.status(400).json({success:false});
+    try {
+      const {result}=await kvRequest('/get/'+encodeURIComponent('etims2027:certificate_template:'+id));
+      const template=typeof result==='string'?JSON.parse(result):result;
+      return res.status(template?200:404).json({success:!!template,template});
+    } catch { return res.status(503).json({success:false}); }
+  }
   if (resource === 'certificate' && req.method === 'GET') {
     const id=getQueryParam(req,'id').trim().toUpperCase();
     if(!/^ET27-[A-F0-9]{32}$/.test(id)) return res.status(400).json({success:false});
