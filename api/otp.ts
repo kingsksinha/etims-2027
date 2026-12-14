@@ -253,21 +253,21 @@ function buildOtpEmailHtml(otp: string, purpose: 'registration' | 'submission' |
 
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8" /></head>
-<body style="margin:0;padding:24px;background:#FAF8F5;font-family:'Segoe UI',Arial,sans-serif;color:#1C1917;">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px 10px;background:#F5F1EB;font-family:'Segoe UI',Arial,sans-serif;color:#1C1917;">
   <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #E7E0D6;border-radius:16px;overflow:hidden;">
-    <div style="background:#7B1123;padding:20px 24px;color:#FFFFFF;">
+    <div style="background:#551126;border-bottom:4px solid #D7AC53;padding:25px 24px;color:#FFFFFF;">
       <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#F3D993;font-weight:700;">
         ETIMS 2027 &bull; NSIT Bihta, Patna
       </div>
-      <h1 style="margin:6px 0 0;font-size:20px;font-weight:800;">Email Verification Code</h1>
+      <h1 style="margin:6px 0 0;font:bold 26px/1.2 Georgia,serif;">Email Verification Code</h1>
     </div>
     <div style="padding:24px;">
       <p style="margin:0 0 14px;font-size:14px;line-height:1.5;color:#57534E;">
         ${actionLine}
       </p>
       <div style="margin:20px 0;padding:16px;background:#FAF8F5;border:1px dashed #BF982E;border-radius:12px;text-align:center;">
-        <span style="font-family:Consolas,monospace;font-size:32px;font-weight:900;letter-spacing:8px;color:#7B1123;">
+        <span style="font-family:Consolas,monospace;font-size:32px;font-weight:900;letter-spacing:5px;color:#7B1123;">
           ${otp}
         </span>
       </div>
@@ -308,21 +308,21 @@ export async function sendConfirmationEmail(
       type === 'registration'
         ? `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8" /></head>
-<body style="margin:0;padding:24px;background:#FAF8F5;font-family:'Segoe UI',Arial,sans-serif;color:#1C1917;">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px 10px;background:#F5F1EB;font-family:'Segoe UI',Arial,sans-serif;color:#1C1917;">
   <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #E7E0D6;border-radius:16px;overflow:hidden;">
-    <div style="background:#7B1123;padding:20px 24px;color:#FFFFFF;">
+    <div style="background:#551126;border-bottom:4px solid #D7AC53;padding:25px 24px;color:#FFFFFF;">
       <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#F3D993;font-weight:700;">
         ETIMS 2027 &bull; NSIT Bihta, Patna
       </div>
-      <h1 style="margin:6px 0 0;font-size:20px;font-weight:800;">Thank You for Registering!</h1>
+      <h1 style="margin:6px 0 0;font:bold 26px/1.2 Georgia,serif;">Your registration is confirmed</h1>
     </div>
     <div style="padding:24px;font-size:14px;line-height:1.6;color:#44403C;">
       <p style="margin:0 0 12px;">Dear <strong>${escapeHtml(data.fullName || 'Delegate')}</strong>,</p>
-      <p style="margin:0 0 14px;">Thank you for registering for <strong>ETIMS 2027</strong>! You have successfully registered your delegate seat.</p>
-      <p style="margin:0 0 16px;">Our Finance Desk is currently verifying your payment details. Once verified, your <strong>official Payment Receipt</strong> will be sent directly to this email.</p>
+      <p style="margin:0 0 14px;">Welcome to <strong>ETIMS 2027</strong>. Keep your pass ID handy for paper submission and check-in.</p>
+      <p style="margin:0 0 16px;">${/desk|cash/i.test(String(data.paymentMode)) ? 'Please pay at the NSIT registration desk. Your receipt will be available after payment is confirmed.' : 'The finance team will check your payment and email your receipt after verification.'}</p>
       <div style="background:#FAF8F5;border:1px solid #BF982E;border-radius:12px;padding:16px;margin-bottom:16px;">
-        <div style="font-size:11px;text-transform:uppercase;color:#78716C;font-weight:700;">Delegate Pass ID</div>
+        <div style="font-size:12px;text-transform:uppercase;color:#715519;font-weight:700;">Delegate Pass ID</div>
         <div style="font-family:Consolas,monospace;font-size:20px;font-weight:900;color:#7B1123;margin:4px 0 10px;">${escapeHtml(data.delegateId)}</div>
         <div style="font-size:13px;"><strong>Category:</strong> ${escapeHtml(data.category)}</div>
         <div style="font-size:13px;"><strong>Tariff:</strong> ${escapeHtml(data.feeAmount)}</div>
@@ -335,7 +335,7 @@ export async function sendConfirmationEmail(
       </table>
       <p style="margin:0 0 18px;font-size:13px;text-align:center;color:#57534E;">Enter your registered email or pass ID, then use the code sent to your email to access your pass, payment status and documents.</p>
       <p style="margin:0;font-size:13px;color:#57534E;">
-        <strong>Venue:</strong> Netaji Subhas Institute of Technology (NSIT), Amhara, Bihta, Patna, Bihar &bull; <strong>Dates:</strong> 23–24 July 2027.
+        <strong>Venue:</strong> Netaji Subhas Institute of Technology (NSIT), Amhara, Bihta, Patna, Bihar &bull; <strong>Dates:</strong> 23–24 July 2027 (tentative).
       </p>
     </div>
     <div style="background:#FAF8F5;border-top:1px solid #E7E0D6;padding:14px 24px;font-size:12px;color:#57534E;">
@@ -346,26 +346,26 @@ export async function sendConfirmationEmail(
 </html>`
         : `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8" /></head>
-<body style="margin:0;padding:24px;background:#FAF8F5;font-family:'Segoe UI',Arial,sans-serif;color:#1C1917;">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px 10px;background:#F5F1EB;font-family:'Segoe UI',Arial,sans-serif;color:#1C1917;">
   <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #E7E0D6;border-radius:16px;overflow:hidden;">
-    <div style="background:#7B1123;padding:20px 24px;color:#FFFFFF;">
+    <div style="background:#551126;border-bottom:4px solid #D7AC53;padding:25px 24px;color:#FFFFFF;">
       <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#F3D993;font-weight:700;">
         ETIMS 2027 &bull; Technical Program Committee
       </div>
-      <h1 style="margin:6px 0 0;font-size:20px;font-weight:800;">Manuscript Submission Received</h1>
+      <h1 style="margin:6px 0 0;font:bold 26px/1.2 Georgia,serif;">We received your manuscript</h1>
     </div>
     <div style="padding:24px;font-size:14px;line-height:1.6;color:#44403C;">
       <p style="margin:0 0 12px;">Dear <strong>${escapeHtml(data.authorName || 'Author')}</strong>,</p>
-      <p style="margin:0 0 16px;">Your manuscript has been logged for peer review at <strong>ETIMS 2027</strong>:</p>
+      <p style="margin:0 0 16px;">Your paper is in the ETIMS 2027 review queue. Use the tracking ID below to follow its progress.</p>
       <div style="background:#FAF8F5;border:1px solid #BF982E;border-radius:12px;padding:16px;margin-bottom:16px;">
-        <div style="font-size:11px;text-transform:uppercase;color:#78716C;font-weight:700;">Tracking ID</div>
+        <div style="font-size:12px;text-transform:uppercase;color:#715519;font-weight:700;">Tracking ID</div>
         <div style="font-family:Consolas,monospace;font-size:20px;font-weight:900;color:#7B1123;margin:4px 0 10px;">${escapeHtml(data.trackingId)}</div>
         <div style="font-size:13px;"><strong>Paper Title:</strong> ${escapeHtml(data.paperTitle)}</div>
         <div style="font-size:13px;"><strong>Track:</strong> ${escapeHtml(data.trackTitle)}</div>
       </div>
       <p style="margin:0;font-size:13px;color:#57534E;">
-        <strong>Review Timeline:</strong> Full Paper Deadline 30 Mar 2027 &bull; Acceptance Notification 31 May 2027 &bull; Camera-Ready 20 Jun 2027.
+        <a href="https://etims--2027.vercel.app/submission?tab=status#paper-tools" style="display:inline-block;background:#72172e;color:white;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold">Track my paper</a> &nbsp; <a style="color:#72172e" href="https://etims--2027.vercel.app/dates">Review timeline</a>
       </p>
     </div>
     <div style="background:#FAF8F5;border-top:1px solid #E7E0D6;padding:14px 24px;font-size:12px;color:#57534E;">

@@ -61,7 +61,7 @@ const { default: contact } = await import(pathToFileURL(join(temp, 'contact.js')
 const { default: legacy } = await import(pathToFileURL(join(temp, 'registrations.js')));
 writeFileSync(
   join(temp, '_delegateMail.js'),
-  'export async function sendDelegateReceiptEmail(){return {ok:true}}',
+  'export async function sendDelegateReceiptEmail(){return {ok:true}} export async function sendCertificateEmail(d){globalThis.notices.push(d.certificate.id);return {ok:d.delegateId!=="another"}}',
 );
 const { default: finance } = await import(pathToFileURL(join(temp, 'delegates.js')));
 const admin = await import(pathToFileURL(join(temp, '_utils.js')));
@@ -263,6 +263,7 @@ try {
   assert.equal(paid.code, 200);
   assert.ok(paid.data.delegate.verifiedAtIso);
   assert.equal((await change({ action: 'email_pass' }, 'delegates', 'POST')).code, 200);
+  globalThis.notices = [];
   const issuance = (action, expectedId = '') =>
     post(
       { action, delegateId: pass, expectedId, registeredAt: paid.data.delegate.registeredAt },
@@ -309,6 +310,7 @@ try {
   assert.equal((await dashboard(login)).code, 400);
   assert.equal((await issuance('revoke_certificate', cert.id)).code, 200);
   assert.equal((await verifyCert(cert.id)).code, 404);
+  assert.deepEqual(globalThis.notices,[cert.id]);
   const renewed = await issuance('issue_certificate', cert.id);
   assert.equal(renewed.code, 200);
   assert.notEqual(renewed.data.delegate.certificate.id, cert.id);
@@ -326,6 +328,10 @@ try {
   })));
   const batches=await Promise.all([issuance('issue_certificates'),issuance('issue_certificates')]);
   assert.deepEqual(batches.map(r=>r.data.issued).sort(),[0,2]);
+  assert.equal(globalThis.notices.length,4);
+  assert.equal(new Set(globalThis.notices).size,4);
+  assert.equal(batches.reduce((n,r)=>n+r.data.failed,0),1);
+  assert.equal(batches.reduce((n,r)=>n+r.data.sent,0),1);
   const finalRows=await get(delegates);
   assert.deepEqual(finalRows[0],renewed.data.delegate);
   assert.deepEqual(finalRows.slice(2,6),fixture.slice(1,5));
