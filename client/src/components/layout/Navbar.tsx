@@ -72,7 +72,7 @@ export default function Navbar() {
       >
         <nav
           aria-label="Main Navigation"
-          className="mx-auto flex max-w-7xl items-center justify-between px-3.5 sm:px-6 lg:px-8 w-full min-w-0"
+          className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 xl:gap-5 px-3.5 sm:px-6 lg:px-8 w-full min-w-0"
         >
           {/* Brand Identity: Official NSIT Seal + ETIMS 2027 Official Conference Logo */}
           <Link
@@ -147,41 +147,43 @@ export default function Navbar() {
             })}
           </ul>
 
-          <Link to="/dashboard" onClick={handleNavClick} className="shrink-0 rounded-lg border border-[#f5d384]/50 px-2 py-2 text-xs font-bold text-[#ffdf96] hover:bg-white/10 max-[359px]:hidden">My ETIMS</Link>
-          <SearchMenu/>
-          {/* Desktop Header CTA Buttons (Brochure PDF & Paper Submission) */}
-          <div className="hidden xl:flex items-center gap-2 xl:gap-2.5 shrink-0">
-            <a
-              href="/NSIT_Conference_Brochure_Final.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden xl:inline-flex items-center gap-1.5 rounded-xl border border-[#BF982E]/40 bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-bold text-white transition-all cursor-pointer shadow-xs whitespace-nowrap"
-              title="Open Official Conference Brochure (PDF)"
-            >
-              <Download className="h-3.5 w-3.5 text-[#F3D993]" />
-              <span className="max-[1340px]:sr-only">Brochure</span>
-            </a>
+          <div className="flex items-center gap-2 xl:gap-2.5 shrink-0">
+            <Link to="/dashboard" onClick={handleNavClick} className="shrink-0 whitespace-nowrap rounded-lg border border-[#f5d384]/50 px-2.5 py-2 text-xs font-bold text-[#ffdf96] hover:bg-white/10 max-[359px]:hidden">My ETIMS</Link>
+            <SearchMenu/>
+            {/* Desktop Header CTA Buttons (Brochure PDF & Paper Submission) */}
+            <div className="hidden xl:flex items-center gap-2 xl:gap-2.5 shrink-0">
+              <a
+                href="/NSIT_Conference_Brochure_Final.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden xl:inline-flex items-center gap-1.5 rounded-xl border border-[#BF982E]/40 bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-bold text-white transition-all cursor-pointer shadow-xs whitespace-nowrap"
+                title="Open Official Conference Brochure (PDF)"
+              >
+                <Download className="h-3.5 w-3.5 text-[#F3D993]" />
+                <span className="max-[1340px]:sr-only">Brochure</span>
+              </a>
 
-            <Link
-              to="/submission"
-              onClick={handleNavClick}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#f5d384] px-3.5 xl:px-4 py-2 text-xs font-extrabold text-[#450F1D] shadow-md hover:brightness-105 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+              <Link
+                to="/submission"
+                onClick={handleNavClick}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#f5d384] px-3.5 xl:px-4 py-2 text-xs font-extrabold text-[#450F1D] shadow-md hover:brightness-105 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+              >
+                <span>{submissionStatus.isOpen?'Submit paper':'Guidelines'}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            {/* Mobile Hamburger Toggle Button */}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="flex items-center justify-center rounded-xl p-2.5 text-white hover:bg-white/10 border border-[#BF982E]/30 xl:hidden transition-colors cursor-pointer"
+              aria-label="Open Navigation Menu"
+              aria-expanded={mobileOpen}
             >
-              <span>{submissionStatus.isOpen?'Submit paper':'Guidelines'}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
+              <Menu className="h-6 w-6 text-[#F3D993]" />
+            </button>
           </div>
-
-          {/* Mobile Hamburger Toggle Button */}
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="flex items-center justify-center rounded-xl p-2.5 text-white hover:bg-white/10 border border-[#BF982E]/30 xl:hidden transition-colors cursor-pointer"
-            aria-label="Open Navigation Menu"
-            aria-expanded={mobileOpen}
-          >
-            <Menu className="h-6 w-6 text-[#F3D993]" />
-          </button>
         </nav>
 
         {/* Hairline Gold Reading Progress Bar */}
