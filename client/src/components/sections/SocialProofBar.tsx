@@ -26,7 +26,7 @@ function useCountUp(target: number, durationMs = 700, disabled = false): number 
 
 export default function SocialProofBar() {
   const reduced = useReducedMotion();
-  const { isEarlyFeeActive, terms } = useSiteConfig();
+  const { isEarlyFeeActive, terms, registrationStatus } = useSiteConfig();
   const [counts, setCounts] = useState<{ delegates: number; submissions: number } | null>(null);
 
   useEffect(() => {
@@ -50,7 +50,8 @@ export default function SocialProofBar() {
   const [nowMs] = useState(() => Date.now());
   const daysLeft = useMemo(() => {
     const rawDeadline = isEarlyFeeActive ? terms.earlyDeadline : terms.finalDeadline;
-    const iso = parseDeadlineToIsoDate(rawDeadline) || (isEarlyFeeActive ? '2027-06-20' : '2027-07-10');
+    const iso = parseDeadlineToIsoDate(rawDeadline);
+    if (!iso) return 0;
     return Math.max(
       0,
       Math.ceil((new Date(`${iso}T23:59:59+05:30`).getTime() - nowMs) / (1000 * 60 * 60 * 24)),
@@ -94,8 +95,17 @@ export default function SocialProofBar() {
             <span className="inline-flex items-center gap-2">
               <Hourglass className="h-4 w-4 text-[#F3D993]" />
               <span>
-                {isEarlyFeeActive ? 'Early Bird Ends in ' : 'Regular Registration Ends in '}
-                <strong className="font-mono font-black text-[#F3D993] tabular-nums">{animDays}</strong> Days
+                {!registrationStatus.isOpen ? (
+                  'Registration · ' + registrationStatus.label
+                ) : !daysLeft ? (
+                  'Registration open'
+                ) : (
+                  <>
+                    {isEarlyFeeActive ? 'Early registration ends in ' : 'Registration ends in '}
+                    <strong className="font-mono font-black text-[#F3D993] tabular-nums">{animDays}</strong>
+                    {daysLeft === 1 ? ' day' : ' days'}
+                  </>
+                )}
               </span>
             </span>
           </div>

@@ -1,10 +1,13 @@
+import { useState } from 'react';
+import ConferencePlan from '../components/sections/ConferencePlan';
 import CampusGallery from '../components/sections/CampusGallery';
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
   CalendarDays,
   MapPin,
-  Download,
+  ChevronLeft,
+  ChevronRight,
   Layers,
   BookOpen,
   Award,
@@ -43,6 +46,7 @@ export default function HeroSection() {
     submissionStatus,
     isEarlyFeeActive,
   } = useSiteConfig();
+  const [hall, setHall] = useState(false);
   const fee = Math.min(...categories.map((c) => (isEarlyFeeActive ? c.earlyFee : c.regularFee)));
   const features = [
     {
@@ -64,10 +68,11 @@ export default function HeroSection() {
     <>
       <section className="summit" aria-labelledby="summit-name">
         <img
+          key={String(hall)}
           className="summit-campus"
           fetchPriority="high"
-          src="/assets/nsit-building-real.jpg"
-          alt="Academic building at NSIT Bihta, Patna"
+          src={hall ? '/assets/nsit-auditorium-real.jpg' : '/assets/nsit-building-real.jpg'}
+          alt={hall ? 'Campus auditorium at NSIT Bihta' : 'Academic building at NSIT Bihta, Patna'}
         />
         <Container className="relative">
           <div className="summit-copy">
@@ -94,11 +99,16 @@ export default function HeroSection() {
               <Link to="/registration">
                 {registrationStatus.isOpen ? 'Register now' : 'Registration info'}
               </Link>
-              <a href="/NSIT_Conference_Brochure_Final.pdf" target="_blank" rel="noopener noreferrer">
-                <Download size={16} />
-                Brochure (PDF)
-              </a>
-              <CampusGallery />
+              <ConferencePlan />
+              <div className="campus-control">
+                <button aria-label="Previous campus view" onClick={() => setHall((v) => !v)}>
+                  <ChevronLeft size={19} />
+                </button>
+                <CampusGallery hall={hall} />
+                <button aria-label="Next campus view" onClick={() => setHall((v) => !v)}>
+                  <ChevronRight size={19} />
+                </button>
+              </div>
             </div>
           </div>
           <div className="summit-base">

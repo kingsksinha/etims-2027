@@ -17,7 +17,7 @@ export interface CalendarEventOptions {
 function escapeIcsText(value: string): string {
   return value
     .replace(/\\/g, '\\\\')
-    .replace(/\r?\n/g, '\\n')
+    .replace(/\r\n?|\n/g, '\\n')
     .replace(/,/g, '\\,')
     .replace(/;/g, '\\;');
 }
@@ -31,7 +31,7 @@ function nextDayCompact(dateIso: string): string {
   return `${yy}${mm}${dd}`;
 }
 
-export function downloadCalendarIcs(opts: CalendarEventOptions): void {
+function eventLines(opts: CalendarEventOptions, stamp: string) {
   const dateLines =
     opts.startUtc && opts.endUtc
       ? [`DTSTART:${opts.startUtc}`, `DTEND:${opts.endUtc}`]
@@ -40,27 +40,43 @@ export function downloadCalendarIcs(opts: CalendarEventOptions): void {
           `DTEND;VALUE=DATE:${nextDayCompact(opts.dateIso || '2027-07-23')}`,
         ];
 
-  const icsContent = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//ETIMS 2027//NSIT Bihta//EN',
+  return [
     'BEGIN:VEVENT',
     `UID:${opts.uid}@nsiterp.in`,
-    'DTSTAMP:20261113T000000Z',
+    'DTSTAMP:' + stamp,
     ...dateLines,
     `SUMMARY:${escapeIcsText(opts.summary)}`,
     `DESCRIPTION:${escapeIcsText(opts.description)}`,
     `LOCATION:${escapeIcsText(opts.location)}`,
     'STATUS:CONFIRMED',
     'END:VEVENT',
+  ];
+}
+
+export function downloadCalendarIcs(opts: CalendarEventOptions): void {
+  downloadAgenda([opts], opts.filename);
+}
+
+export function downloadAgenda(events: CalendarEventOptions[], filename: string): void {
+  if (!events.length) return;
+  const stamp = new Date()
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d+Z$/, 'Z');
+  const icsContent = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//ETIMS 2027//NSIT Bihta//EN',
+    ...events.flatMap((event) => eventLines(event, stamp)),
     'END:VCALENDAR',
+    '',
   ].join('\r\n');
 
   const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
   const url = window.URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.setAttribute('download', opts.filename);
+  link.setAttribute('download', filename);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

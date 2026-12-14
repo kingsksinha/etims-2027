@@ -181,7 +181,7 @@ export default function CircularsTicker() {
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
-                className="text-left text-xs sm:text-sm font-semibold text-[#1C1917] hover:text-[#7B1123] transition-colors truncate cursor-pointer min-w-0 flex-1"
+                className="text-left text-xs sm:text-sm font-semibold text-[#1C1917] hover:text-[#7B1123] transition-colors min-h-12 line-clamp-3 sm:min-h-0 sm:line-clamp-none sm:truncate cursor-pointer min-w-0 flex-1"
                 title={current.title}
               >
                 {current.title}

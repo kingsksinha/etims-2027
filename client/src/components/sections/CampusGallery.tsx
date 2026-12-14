@@ -8,7 +8,7 @@ const photos = [
   { src: '/assets/nsit-auditorium-real.jpg', title: 'Campus auditorium' },
 ];
 
-export default function CampusGallery() {
+export default function CampusGallery({ hall }: { hall: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState<number | null>(null);
   const { hostInstitution } = useSiteConfig();
@@ -19,13 +19,18 @@ export default function CampusGallery() {
       <button
         type="button"
         className="venue-trigger"
+        aria-label="View campus"
         aria-haspopup="dialog"
         onClick={() => {
-          setIndex(0);
+          setIndex(hall ? 1 : 0);
           dialog.current?.showModal();
         }}
       >
-        <Images size={17} /> View campus
+        <Images size={17} />
+        <span className="lg:hidden">View campus</span>
+        <span className="hidden lg:block" aria-live="polite">
+          {photos[hall ? 1 : 0].title}
+        </span>
       </button>
       <dialog
         ref={dialog}

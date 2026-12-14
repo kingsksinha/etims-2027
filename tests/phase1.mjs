@@ -74,14 +74,20 @@ async function post(body, resource = 'registrations', handler = contact) {
     json(data) {
       this.data = data;
     },
-    setHeader() {},
+    headers: {},
+    setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
   };
   await handler(
     { method: 'POST', headers: { 'x-forwarded-for': 'test' + ++n }, query: { resource }, body },
     res,
   );
+  assert.match(res.headers['cache-control'], /no-store/);
   return res;
 }
+const adminHeaders = {};
+admin.setAdminCors({ headers: {} }, { setHeader(key, value) { adminHeaders[key] = value; } });
+assert.equal(adminHeaders['Cache-Control'], 'private, no-store');
+assert.equal(adminHeaders.Vary, 'Origin');
 const otp = (email) => 'etims2027:otp:' + email;
 async function form(id) {
   const email = id + '@example.test',

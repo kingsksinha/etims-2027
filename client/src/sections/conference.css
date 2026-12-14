@@ -142,15 +142,15 @@
   border: 1px solid #ffffff99;
   background: #ffffff0a;
 }
-.summit-actions a:last-of-type {
+.summit-actions .plan-open {
   padding: 0 10px;
   font-weight: 500;
 }
-.summit-actions a:not(:last-of-type):hover {
+.summit-actions a:hover {
   background: white;
   color: #5c1324;
 }
-.summit-actions a:last-of-type:hover,
+.summit-actions .plan-open:hover,
 .summit-info a:hover,
 .summit-host:hover {
   color: var(--gold);
@@ -375,6 +375,7 @@ body:has(.venue-dialog[open]) {
   .milestones {
     grid-template-columns: 1fr;
     margin: 25px 0 0 7px;
+    padding-right: 54px;
   }
   .milestones li {
     flex-direction: row;
@@ -504,7 +505,7 @@ body:has(.venue-dialog[open]) {
   .summit-actions a:nth-child(2) {
     background: #ffffff08;
   }
-  .summit-actions a:last-of-type,
+  .summit-actions .plan-open,
   .summit-actions .venue-trigger {
     position: static;
     gap: 7px;
@@ -614,5 +615,316 @@ body:has(.venue-dialog[open]) {
     to {
       transform: scale(1);
     }
+  }
+}
+
+.summit-actions .plan-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  color: #fff0c8;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.campus-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #240914b5;
+  border: 1px solid #fff6;
+  backdrop-filter: blur(15px);
+  border-radius: 14px;
+  position: absolute;
+  bottom: 136px;
+  right: 32px;
+  padding: 4px;
+}
+.campus-control > button {
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+}
+.campus-control > button:hover {
+  color: #46091c;
+  background: #f5d384;
+}
+.campus-control .venue-trigger {
+  position: static;
+  border: none;
+  backdrop-filter: none;
+  background: transparent;
+  padding: 0 12px;
+}
+@media (min-width: 1024px) {
+  .campus-control .venue-trigger {
+    min-width: 200px;
+  }
+  .campus-control .venue-trigger svg {
+    color: #f4cf7e;
+  }
+  .campus-control .venue-trigger:hover svg {
+    color: inherit;
+  }
+  .summit-actions a:first-child {
+    background: linear-gradient(118deg, #ffe5a1, #efbe58);
+    box-shadow: 0 5px 23px #24081136;
+  }
+  .summit-edition:before {
+    background: linear-gradient(90deg, #bf982e, transparent);
+    height: 7px;
+    mask: repeating-linear-gradient(115deg, black 0px 3px, transparent 3px 6px);
+  }
+}
+@media (max-height: 850px) and (min-width: 1024px) {
+  .campus-control {
+    bottom: 114px;
+  }
+}
+@media (max-width: 1023px) {
+  .campus-control > button:not(.venue-trigger) {
+    display: none;
+  }
+  .campus-control {
+    right: 20px;
+    bottom: 118px;
+  }
+}
+@media (max-width: 767px) {
+  .campus-control {
+    position: static;
+    background: none;
+    border: 0;
+    padding: 0;
+    backdrop-filter: none;
+  }
+  .summit-actions .plan-open {
+    font-size: 12px;
+  }
+  .summit-actions .venue-trigger {
+    min-height: 44px;
+  }
+}
+body:has(.etims-plan[open]) {
+  overflow: hidden;
+}
+.etims-plan {
+  margin: auto;
+  width: min(94vw, 490px);
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fffdfa;
+  color: #351724;
+  border: none;
+  border-radius: 21px;
+  box-shadow: 0 26px 85px #1d031d57;
+}
+.etims-plan::backdrop {
+  background: #200712a6;
+  backdrop-filter: blur(5px);
+}
+.etims-plan header {
+  padding: 26px 26px 22px;
+  position: relative;
+  color: white;
+  background: radial-gradient(ellipse at top right, #932641, transparent 75%), #490e21;
+}
+.etims-plan header > button {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+}
+.etims-plan button,
+.etims-plan label {
+  cursor: pointer;
+}
+.etims-plan header p {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffdf9b;
+  padding-right: 21px;
+}
+.etims-plan h2 {
+  font: 600 clamp(23px, 5.7vw, 31px)/1.2 var(--font-heading);
+  margin: 9px 0 21px;
+}
+.plan-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  background: #1f021750;
+  border: 1px solid #ffffff3d;
+  border-radius: 12px;
+}
+.plan-options button {
+  min-height: 40px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.plan-options button[aria-pressed='true'] {
+  background: #f9db93;
+  color: #490e21;
+}
+.etims-plan section {
+  padding: 21px 26px 24px;
+}
+.plan-meter,
+.etims-plan li,
+.etims-plan label,
+.etims-plan a {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.plan-meter {
+  font-size: 12px;
+  font-weight: 700;
+  color: #71182a;
+  margin-bottom: 10px;
+}
+.plan-meter progress {
+  height: 7px;
+  flex: 1;
+  min-width: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  accent-color: #78112a;
+}
+.plan-meter progress::-webkit-progress-bar {
+  background: #eee5d8;
+}
+.plan-meter progress::-webkit-progress-value {
+  background: #78112a;
+}
+.etims-plan li {
+  border-bottom: 1px solid #ebe1d4;
+  gap: 4px;
+}
+.etims-plan label {
+  font-size: 15px;
+  font-weight: 550;
+  position: relative;
+  flex: 1;
+  min-height: 50px;
+}
+.etims-plan input {
+  position: absolute;
+  opacity: 0;
+  width: 22px;
+  height: 22px;
+  cursor: pointer;
+}
+.etims-plan label span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 21px;
+  height: 21px;
+  border: 1px solid #b4a495;
+  border-radius: 6px;
+}
+.etims-plan input:focus-visible + span {
+  outline: 3px solid #bf982e;
+  outline-offset: 2px;
+}
+.etims-plan input:checked + span {
+  background: #17634e;
+  color: white;
+  border-color: #17634e;
+}
+.etims-plan a {
+  color: #78112a;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.etims-plan li a {
+  width: 44px;
+  justify-content: center;
+  border-radius: 50%;
+}
+.etims-plan a:hover {
+  background: #f7ede3;
+}
+.etims-plan section p {
+  margin: 16px 0 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #655954;
+}
+@media (max-width: 450px) {
+  .etims-plan section,
+  .etims-plan header {
+    padding: 19px 16px;
+  }
+  .etims-plan label {
+    font-size: 14px;
+    gap: 9px;
+  }
+  .plan-options button {
+    font-size: 13px;
+  }
+}
+
+.calendar-ribbon,
+.calendar-ribbon > div,
+.calendar-ribbon button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.calendar-ribbon {
+  margin-top: 22px;
+  padding: 16px 22px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-radius: 15px;
+  background: linear-gradient(111deg, #461021, #76142b);
+  color: #f9d88a;
+  font-size: 14px;
+}
+.calendar-ribbon strong {
+  margin-left: 14px;
+  color: white;
+  font-size: 16px;
+}
+.calendar-ribbon button {
+  min-height: 44px;
+  justify-content: center;
+  border-radius: 9px;
+  padding: 8px 16px;
+  color: #440b1d;
+  background: #ffdfa0;
+  font-weight: 650;
+  cursor: pointer;
+}
+.calendar-ribbon button:hover {
+  background: white;
+}
+.calendar-ribbon svg {
+  flex: none;
+}
+@media (max-width: 640px) {
+  .calendar-ribbon {
+    padding: 17px;
+  }
+  .calendar-ribbon strong {
+    display: block;
+    margin: 2px 0 0;
+  }
+  .calendar-ribbon button {
+    width: 100%;
   }
 }

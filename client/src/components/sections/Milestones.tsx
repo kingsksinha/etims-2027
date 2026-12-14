@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { CalendarPlus, ArrowUpRight } from 'lucide-react';
+import { Clock3, CalendarPlus, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSiteConfig } from '../../context/SiteConfigContext';
-import { downloadCalendarIcs } from '../../utils/calendar';
+import { downloadAgenda, downloadCalendarIcs } from '../../utils/calendar';
 import Container from '../common/Container';
 
 function istDay() {
@@ -20,6 +20,22 @@ export default function Milestones() {
     .filter((t) => t.dateRaw && /^\d{4}-\d{2}-\d{2}$/.test(t.dateRaw))
     .sort((a, b) => a.dateRaw!.localeCompare(b.dateRaw!));
   const next = milestones.find((item) => item.dateRaw! >= today);
+  function eventFor(item: (typeof milestones)[number]) {
+    const day = item.dateRaw!;
+    const slug = item.milestone
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .slice(0, 32);
+    return {
+      uid: 'etims-2027-milestone-' + (timeline.indexOf(item) + 1) + '-' + slug,
+      dateIso: day,
+      summary: 'ETIMS 2027: ' + item.milestone,
+      description: item.note || item.milestone,
+      location: hostInstitution.name,
+      filename: 'ETIMS-2027-' + slug + '.ics',
+    };
+  }
+  const upcoming = milestones.filter((item) => item.dateRaw! >= today);
   if (!milestones.length) return null;
   return (
     <section aria-labelledby="milestone-heading" className="bg-[#fffdf8] py-12 lg:py-16">
@@ -35,13 +51,26 @@ export default function Milestones() {
             Full timeline <ArrowUpRight size={16} />
           </Link>
         </div>
+        {next && (
+          <div className="calendar-ribbon">
+            <div>
+              <Clock3 size={23} />
+              <span>
+                Next up <strong>{next.milestone}</strong>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => downloadAgenda(upcoming.map(eventFor), 'ETIMS-2027-key-dates.ics')}
+            >
+              <CalendarPlus size={17} />
+              Save {upcoming.length === 1 ? 'date' : 'all ' + upcoming.length + ' dates'} (.ics)
+            </button>
+          </div>
+        )}
         <ol className="milestones">
           {milestones.map((item) => {
             const day = item.dateRaw!;
-            const slug = item.milestone
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, '-')
-              .slice(0, 32);
             return (
               <li className={next === item ? 'next-date' : ''} key={item.phase}>
                 <div>
@@ -59,16 +88,7 @@ export default function Milestones() {
                   <button
                     aria-label={'Add ' + item.milestone + ' to calendar'}
                     title="Download calendar event (.ics)"
-                    onClick={() =>
-                      downloadCalendarIcs({
-                        uid: 'etims-2027-milestone-' + (timeline.indexOf(item) + 1) + '-' + slug,
-                        dateIso: day,
-                        summary: 'ETIMS 2027: ' + item.milestone,
-                        description: item.note || item.milestone,
-                        location: hostInstitution.name,
-                        filename: 'ETIMS-2027-' + slug + '.ics',
-                      })
-                    }
+                    onClick={() => downloadCalendarIcs(eventFor(item))}
                   >
                     <CalendarPlus size={16} />
                     <span>Add to calendar</span>
