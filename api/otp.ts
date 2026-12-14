@@ -97,9 +97,10 @@ function getOtpPepper(): string {
 }
 
 function getClientIp(req: any): string {
+  const realIp = typeof req.headers?.['x-real-ip'] === 'string' ? req.headers['x-real-ip'] : '';
   const fwd = req.headers?.['x-forwarded-for'];
   const first = Array.isArray(fwd) ? fwd[0] : typeof fwd === 'string' ? fwd.split(',')[0] : '';
-  return (first || req.socket?.remoteAddress || 'unknown').trim();
+  return (realIp || first || req.socket?.remoteAddress || 'unknown').trim();
 }
 
 async function kvRequest(path: string, init?: { method?: string; body?: string }): Promise<any> {
