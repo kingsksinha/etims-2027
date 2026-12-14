@@ -72,7 +72,7 @@ export default function Milestones() {
           {milestones.map((item) => {
             const day = item.dateRaw!;
             return (
-              <li className={next === item ? 'next-date' : ''} key={item.phase}>
+              <li className={day < today ? 'past-date' : next === item ? 'next-date' : ''} key={item.phase}>
                 <div>
                   <time dateTime={day}>
                     {new Date(day + 'T00:00:00Z').toLocaleDateString('en-GB', {
@@ -83,6 +83,8 @@ export default function Milestones() {
                     })}
                   </time>
                   <h3>{item.milestone}</h3>
+                  {day < today && <small>Passed</small>}
+                  {day === today && <small>Today · IST</small>}
                 </div>
                 {day >= today && (
                   <button

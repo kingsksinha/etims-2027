@@ -27,7 +27,9 @@ interface VerifiedCredential {
   registeredAt: string | null;
 }
 
+import { useSiteConfig } from '../context/SiteConfigContext';
 export default function VerifyPage() {
+  const {conference}=useSiteConfig();
   const [searchParams, setSearchParams] = useSearchParams();
   const [retry,setRetry]=useState(0);
   const initialId = (searchParams.get('id') || '').trim().toUpperCase();
@@ -229,7 +231,7 @@ export default function VerifyPage() {
               <div className="rounded-xl bg-midnight border border-surface-border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-text">
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="h-3.5 w-3.5 text-maroon" />
-                  23–24 July 2027
+                  {conference.dateDisplay}{conference.datesTentative?' (tentative)':''}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="h-3.5 w-3.5 text-maroon" />

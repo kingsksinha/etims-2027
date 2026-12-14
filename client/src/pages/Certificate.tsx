@@ -74,10 +74,18 @@ export function AwardSheet({ award, sample = false }: { award: AwardRecord; samp
         </a>
       )}
       {!sample && (
+        <>
         <button className="hub-action" disabled={!qr || (!!award.templateId && ready!==award.id)} onClick={() => window.print()}>
           <Printer size={17} />
           Print or save PDF
         </button>
+        <a className="hub-link" target="_blank" rel="noreferrer" href={'https://www.linkedin.com/profile/add?'+new URLSearchParams({
+          startTask:'CERTIFICATION_NAME',name:'ETIMS 2027 · Certificate of Participation',
+          organizationName:'Netaji Subhas Institute of Technology, Bihta',certId:award.id,certUrl:url,
+          issueYear:new Date(award.issuedAt).toLocaleDateString('en-US',{year:'numeric',timeZone:'Asia/Kolkata'}),
+          issueMonth:new Date(award.issuedAt).toLocaleDateString('en-US',{month:'numeric',timeZone:'Asia/Kolkata'})
+        })}>Add to LinkedIn ↗</a>
+        </>
       )}
     </section>
   );

@@ -1,3 +1,4 @@
+import { Estimate } from '../components/sections/Visitor';
 import PageIntro, { Jump } from '../components/common/PageIntro';
 import { useState, useEffect, useCallback } from 'react';
 import { CheckCircle2, ArrowRight, Calendar, QrCode, Printer, BellRing, Clock, AlertTriangle, Search, Loader2, ShieldCheck, Receipt } from 'lucide-react';
@@ -312,6 +313,7 @@ export default function RegistrationPage() {
           </span>
         </div>
 
+        <Estimate register={handleOpenModal}/>
         {/* Categories Table / Cards */}
         <div id="fees" tabIndex={-1} className="overflow-hidden rounded-2xl sm:rounded-3xl border border-[#E7E0D6] bg-white shadow-md">
           <div className="hidden lg:grid grid-cols-12 gap-4 px-8 py-4 bg-[#5C1324] text-white text-xs font-mono font-bold uppercase tracking-wider">

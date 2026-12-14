@@ -1,0 +1,338 @@
+.visitor {
+  color: #421123;
+  scroll-margin-top: 105px;
+}
+.visitor :is(h2, h3) {
+  font-weight: 700;
+  line-height: 1.15;
+}
+.visitor h2 {
+  font-size: clamp(28px, 3vw, 44px);
+  letter-spacing: -0.035em;
+  margin: 10px 0 18px;
+}
+.visitor h3 {
+  margin: 26px 0 10px;
+  font-size: 21px;
+}
+.visitor small {
+  color: #8a4c21;
+  text-transform: uppercase;
+  font: 700 11px/1.5 var(--font-body);
+  letter-spacing: 0.11em;
+}
+.visitor p {
+  color: #5b4b47;
+  font-size: 15px;
+  line-height: 1.75;
+  max-width: 54ch;
+}
+.visitor a,
+.add-app {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #79132b;
+  font-weight: 700;
+  font-size: 14px;
+  margin-top: 18px;
+  min-height: 40px;
+}
+.visitor a:hover {
+  text-decoration: underline;
+}
+.visitor button,
+.visitor summary {
+  cursor: pointer;
+}
+.journey,
+.guide {
+  padding-block: clamp(38px, 5vw, 80px);
+  background: #f8f1e6;
+}
+.journey > div,
+.guide > div {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  gap: clamp(32px, 6vw, 104px);
+}
+.journey > div {
+  align-items: center;
+}
+.journey-options {
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #e0cdb7;
+}
+.journey-options button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  width: 100%;
+  font-weight: 700;
+  padding: 16px 21px;
+  border-top: 1px solid #efdfce;
+}
+.journey-options button span {
+  margin-left: auto;
+}
+.journey-options button[aria-expanded='true'] {
+  color: #ffe5ae;
+  background: #581327;
+}
+.journey-options ol {
+  list-style: decimal inside;
+  padding: 9px 22px;
+  color: #975926;
+  font-size: 13px;
+}
+.journey-options li a {
+  width: 90%;
+  justify-content: space-between;
+  margin: 0;
+  padding-left: 10px;
+}
+.guide {
+  background: #fffaf1;
+  border-top: 1px solid #e3d8ca;
+}
+.guide label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: white;
+  border: 1px solid #d8bfaa;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.guide input {
+  width: 100%;
+  min-width: 0;
+}
+.guide #faq {
+  scroll-margin-top: 110px;
+}
+.visitor details {
+  border-bottom: 1px solid #e4d8c8;
+  padding: 14px 0;
+  font-size: 14px;
+}
+.visitor summary {
+  font-weight: 650;
+}
+.visitor details p {
+  margin-top: 10px;
+}
+.programme-row {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  border-bottom: 1px solid #eadfce;
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.programme-row img {
+  width: 68px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.programme-row b {
+  max-width: 34%;
+  font-size: 14px;
+}
+.add-app {
+  display: flex;
+}
+.estimate {
+  margin-block: 24px;
+  padding: 22px;
+  border: 1px solid #e2d3c2;
+  border-radius: 16px;
+  background: white;
+}
+.estimate-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.estimate-row label {
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 0;
+}
+.estimate-row select {
+  display: block;
+  font-size: 16px;
+  padding: 10px;
+  background: #faf6f0;
+  border-radius: 8px;
+  margin-top: 5px;
+  width: 100%;
+}
+.estimate-row strong {
+  display: block;
+  font-size: 25px;
+}
+.estimate-row button {
+  padding: 12px 16px;
+  border-radius: 9px;
+  color: white;
+  background: #651329;
+  font-size: 14px;
+  font-weight: 700;
+}
+.estimate details {
+  border: 0;
+  padding-bottom: 0;
+}
+.draft-actions,
+.authors {
+  padding: 12px;
+  background: #fff7e8;
+  border-radius: 10px;
+  font-size: 13px;
+  grid-column: 1/-1;
+  color: #541421;
+}
+.draft-actions button,
+.authors button {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 7px 10px;
+  border: 1px solid #d8c0ab;
+  border-radius: 7px;
+  background: white;
+  margin: 3px;
+}
+.authors input {
+  padding: 9px;
+  border: 1px solid #decdbb;
+  background: white;
+  border-radius: 7px;
+  width: 70%;
+}
+.review-line {
+  margin: 12px 0;
+  font-size: 13px;
+  padding-left: 12px;
+  border-left: 2px solid #d6b67b;
+}
+.review-line li {
+  padding: 4px 0;
+  color: #705a51;
+}
+.review-line li[aria-current] {
+  color: #78132b;
+  font-weight: bold;
+}
+.milestones .past-date {
+  color: #736259;
+}
+.milestones .past-date time {
+  color: #776964;
+}
+.visit-actions {
+  display: none;
+}
+@media (max-width: 800px) {
+  .journey > div,
+  .guide > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .visitor p {
+    font-size: 14px;
+  }
+  .journey-options button {
+    font-size: 15px;
+  }
+  .estimate {
+    padding: 15px;
+  }
+  .estimate-row label {
+    width: 100%;
+  }
+  .estimate-row {
+    gap: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .visit-actions {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    background: #3e0b1c;
+    z-index: 29;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .visit-actions a {
+    flex: 1;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 12px 0;
+    border-radius: 8px;
+    color: white;
+  }
+  .visit-actions a:first-child {
+    background: #ffdc8d;
+    color: #471323;
+  }
+  body:has(.visit-actions) footer {
+    padding-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+  body:has(.visit-actions) button[aria-label='Scroll back to top'] {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+  body:has(:is(dialog[open], [aria-modal='true'], input:focus, select:focus, textarea:focus)) .visit-actions {
+    display: none;
+  }
+  .visitor summary {
+    padding: 4px 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .journey-options ol,
+  .visitor details[open] p,
+  .draft-actions [role='status'],
+  .hub-ok {
+    animation: visitor-open 0.25s ease-out;
+  }
+  @keyframes visitor-open {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}
+
+.invitation input {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  background: white;
+  padding: 12px;
+  border: 1px solid #decdbb;
+  border-radius: 8px;
+  font-size: 16px;
+}
+.visitor .invitation {
+  border-bottom: 0;
+  color: #79132b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .visitor .programme-row img {
+    transition: transform 0.2s ease-out;
+  }
+  .visitor .programme-row img:hover {
+    transform: scale(1.12);
+  }
+}

@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Images, X, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 
-const photos = [
+const basePhotos = [
   { src: '/assets/nsit-building-real.jpg', title: 'Academic building' },
   { src: '/assets/nsit-auditorium-real.jpg', title: 'Campus auditorium' },
 ];
@@ -11,8 +11,13 @@ const photos = [
 export default function CampusGallery({ hall }: { hall: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState<number | null>(null);
-  const { hostInstitution } = useSiteConfig();
-  const current = photos[index ?? 0];
+  const { hostInstitution,galleryList } = useSiteConfig();
+  const photos=[...basePhotos,...(galleryList||'').split('\n').map(row=>{
+    const [title,src]=row.split('|').map(part=>part.trim());
+    return {title,src};
+  }).filter(item=>item.title&&/^https:\/\//i.test(item.src))];
+  const [unavailable,setUnavailable]=useState('');
+  const current = photos[index ?? 0] || photos[0];
   const move = (step: number) => setIndex((n) => ((n ?? 0) + photos.length + step) % photos.length);
   return (
     <>
@@ -53,7 +58,9 @@ export default function CampusGallery({ hall }: { hall: boolean }) {
             <X size={20} />
           </button>
           {index !== null && (
-            <img
+            unavailable===current.src ? <p className="p-10 text-center text-white">Photo unavailable. Try the next view.</p> : <img
+              referrerPolicy="no-referrer"
+              onError={()=>setUnavailable(current.src)}
               src={current.src}
               alt={current.title + ' at NSIT Bihta'}
               className="h-[min(62dvh,62vw)] w-full bg-black object-contain"

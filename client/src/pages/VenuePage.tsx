@@ -177,6 +177,7 @@ export default function VenuePage() {
             </div>
             <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-4 space-y-1.5">
               <div className="font-heading text-sm font-bold text-[#1C1917]">Bihta &amp; Danapur Hotels</div>
+              <a className="my-2 inline-block font-semibold text-[#781529] underline" href="https://www.google.com/maps/search/?api=1&query=hotels+near+NSIT+Bihta+Patna" target="_blank" rel="noreferrer">Explore nearby hotels on Maps ↗</a>
               <p>
                 Budget and business hotels are located within 10–25 minutes along NH-922 (Bihta Chowk) and Bailey Road / Danapur, with frequent auto and cab connectivity.
               </p>

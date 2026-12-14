@@ -128,6 +128,11 @@ export function isEarlyBirdActive(earlyDeadline: string): boolean {
 
 export interface LiveSiteConfig {
   refresh: () => Promise<boolean>;
+  galleryList?: string;
+  speakerList?: string;
+  sessionList?: string;
+  publicationPolicy?: string;
+  refundPolicy?: string;
   announcementEnabled: boolean;
   announcementText: string;
   submissionsDemoMode: boolean;
@@ -229,7 +234,7 @@ const DEFAULT_VALUE: LiveSiteConfig = {
   },
   submissionPolicy: {
     submissionNote:
-      'Manuscripts must be original, unpublished work formatted in IEEE two-column style (max 6 pages, PDF/DOCX up to 3 MB, abstract ~250–300 words).',
+      'Manuscripts must be original, unpublished work formatted in IEEE two-column style (max 6 pages, PDF/DOCX up to 3 MB, abstract 150–250 words).',
     plagiarismLimit: '15% similarity index (Turnitin / iThenticate)',
   },
 };
@@ -354,6 +359,11 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
 
     return {
       refresh,
+      galleryList: typeof rawOverride.galleryList === 'string' ? rawOverride.galleryList.trim() : '',
+      speakerList: typeof rawOverride.speakerList === 'string' ? rawOverride.speakerList.trim() : '',
+      sessionList: typeof rawOverride.sessionList === 'string' ? rawOverride.sessionList.trim() : '',
+      publicationPolicy: typeof rawOverride.publicationPolicy === 'string' ? rawOverride.publicationPolicy.trim() : '',
+      refundPolicy: typeof rawOverride.refundPolicy === 'string' ? rawOverride.refundPolicy.trim() : '',
       announcementEnabled: Boolean(rawOverride.announcementEnabled),
       announcementText:
         typeof rawOverride.announcementText === 'string' ? rawOverride.announcementText.trim() : '',

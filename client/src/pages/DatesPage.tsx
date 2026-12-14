@@ -32,7 +32,8 @@ function getPhaseIcon(phase: string) {
 
 export default function DatesPage() {
   const [nowMs] = useState(() => Date.now());
-  const { conference: CONFERENCE, timeline: CONFERENCE_TIMELINE } = useSiteConfig();
+  const { conference: CONFERENCE, timeline: CONFERENCE_TIMELINE,sessionList } = useSiteConfig();
+  const sessions=(sessionList||'').split('\n').map(row=>row.split('|').map(v=>v.trim())).filter(row=>row[0]&&row[1]);
 
   const downloadCalendarEvent = () => {
     downloadCalendarIcs({
@@ -215,7 +216,7 @@ export default function DatesPage() {
                 Conference Program Outline
               </span>
               <h3 className="font-heading text-xl font-bold text-[#1C1917] mt-0.5">
-                Tentative 2-Day Schedule (23–24 July 2027)
+                {sessions.length?'Conference schedule':'Tentative two-day outline'} · {CONFERENCE.dateDisplay}{sessions.length>0 && CONFERENCE.datesTentative?' (tentative)':''}
               </h3>
             </div>
             <span className="rounded-full bg-[#FAF8F5] border border-[#E7E0D6] px-3 py-1 font-mono text-[11px] font-bold text-[#8C6D1F]">
@@ -223,6 +224,8 @@ export default function DatesPage() {
             </span>
           </div>
 
+          {sessions.length ? sessions.map(([time,title,room],i)=>
+            <div key={i} className="programme-row"><b>{time}</b><div>{title}<p>{room}</p></div></div>) :
           <div className="grid gap-5 md:grid-cols-2 text-xs">
             <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-5 space-y-3">
               <div className="font-mono text-[11px] font-bold uppercase text-[#7B1123]">
@@ -248,6 +251,7 @@ export default function DatesPage() {
               </ul>
             </div>
           </div>
+          }
         </div>
 
         {/* Action Link */}

@@ -33,6 +33,7 @@ interface SubmittedPaperRecord {
   confirmationSent?: boolean;
   trackingId: string;
   authorName: string;
+  coAuthors?: string[];
   email: string;
   phone: string;
   institution: string;
@@ -51,6 +52,7 @@ export default function PaperSubmissionModal({
   defaultTrackId,
 }: PaperSubmissionModalProps) {
   const [delegateId, setDelegateId] = useState('');
+  const [coAuthors,setCoAuthors]=useState<string[]>([]);
   const [authorName, setAuthorName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -376,6 +378,7 @@ export default function PaperSubmissionModal({
     const record: SubmittedPaperRecord = {
       trackingId,
       authorName: authorName.trim(),
+      ...(coAuthors.length ? {coAuthors:coAuthors.map(name=>name.trim()).filter(Boolean)} : {}),
       email: verifiedEmail,
       phone: phone.trim() || 'Not Provided',
       institution: institution.trim() || 'Independent Researcher',
@@ -571,6 +574,7 @@ Official Website: https://etims2027.nsiterp.in
   const resetForm = () => {
     setSubmittedRecord(null);
     setStep(1);
+    setCoAuthors([]);
     setAuthorName('');
     setEmail('');
     setPrefillToken('');
@@ -1009,6 +1013,8 @@ Official Website: https://etims2027.nsiterp.in
                       </div>
                     </div>
 
+
+
                     <div>
                       <label className="text-[11px] font-semibold text-[#1C1917] mb-0.5 block">
                         Email Address *
@@ -1064,6 +1070,16 @@ Official Website: https://etims2027.nsiterp.in
                         />
                       </div>
                     </div>
+                    <fieldset className="authors">
+                      <legend className="font-semibold">Co-authors (optional)</legend>
+                      {coAuthors.map((name,i)=><div key={i}>
+                        <input aria-label={'Co-author '+(i+1)} placeholder="Full name" maxLength={120} required pattern=".*\S.*" value={name}
+                          onChange={e=>setCoAuthors(coAuthors.map((n,j)=>i===j?e.target.value:n))}/>
+                        <button type="button" onClick={()=>setCoAuthors(coAuthors.filter((_,j)=>i!==j))}>Remove</button>
+                      </div>)}
+                      {coAuthors.length<20 && <button type="button" onClick={()=>setCoAuthors([...coAuthors,''])}>+ Add co-author</button>}
+                      <p>Enter names in manuscript order. Each attending co-author registers separately.</p>
+                    </fieldset>
                   </div>
                 </div>
 

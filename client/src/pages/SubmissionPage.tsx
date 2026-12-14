@@ -38,7 +38,7 @@ interface SavedSubmission {
 }
 
 export default function SubmissionPage() {
-  const { submissionStatus } = useSiteConfig();
+  const { submissionStatus,conference,publicationPolicy } = useSiteConfig();
   const [searchParams] = useSearchParams();
   const initialTrack = searchParams.get('track') || undefined;
   const [activeTab, setActiveTab] = useState<'guidelines' | 'publication' | 'templates' | 'plagiarism' | 'faq' | 'status'>(
@@ -566,7 +566,7 @@ export default function SubmissionPage() {
                 Is in-person attendance mandatory for accepted authors?
               </h4>
               <p className="text-xs text-[#57534E] leading-relaxed">
-                At least one author must register and present the paper in person during the conference technical sessions at NSIT Bihta, Patna on 23–24 July 2027.
+                At least one author must register and present the paper in person during the conference technical sessions at NSIT Bihta, Patna on {conference.dateDisplay}{conference.datesTentative?' (tentative)':''}.
               </p>
             </div>
 
@@ -575,7 +575,7 @@ export default function SubmissionPage() {
                 Will papers be published in conference proceedings?
               </h4>
               <p className="text-xs text-[#57534E] leading-relaxed">
-                All registered and presented papers meeting academic standards will be included in the official conference proceedings with ISBN / DOI attribution.
+                {publicationPolicy||'Publication and indexing are not guaranteed. Publisher arrangements and any additional charges will be announced by the secretariat.'}
               </p>
             </div>
           </div>

@@ -148,7 +148,7 @@ export default function Navbar() {
           </ul>
 
           <div className="flex items-center gap-2 xl:gap-2.5 shrink-0">
-            <Link to="/dashboard" onClick={handleNavClick} className="shrink-0 whitespace-nowrap rounded-lg border border-[#f5d384]/50 px-2.5 py-2 text-xs font-bold text-[#ffdf96] hover:bg-white/10 max-[359px]:hidden">My ETIMS</Link>
+            <Link to="/dashboard" onClick={handleNavClick} className="shrink-0 whitespace-nowrap rounded-lg border border-[#f5d384] bg-[#ffedc6] px-2.5 py-2 text-xs font-bold text-[#581123] hover:bg-white max-[359px]:hidden">My ETIMS</Link>
             <SearchMenu/>
             {/* Desktop Header CTA Buttons (Brochure PDF & Paper Submission) */}
             <div className="hidden xl:flex items-center gap-2 xl:gap-2.5 shrink-0">

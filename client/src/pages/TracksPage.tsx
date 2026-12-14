@@ -33,7 +33,7 @@ const TRACK_ICON_ITEMS = [
 ];
 
 export default function TracksPage() {
-  const { tracks: RESEARCH_TRACKS } = useSiteConfig();
+  const { tracks: RESEARCH_TRACKS,conference } = useSiteConfig();
   const [params]=useSearchParams();
   const [selectedTrackIdx, setSelectedTrackIdx] = useState(()=>Math.max(0,RESEARCH_TRACKS.findIndex(track=>track.id===params.get('topic'))));
 
@@ -277,7 +277,7 @@ export default function TracksPage() {
               {/* Track Submission CTA */}
               <div className="pt-4 border-t border-[#E7E0D6] flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="text-xs text-[#57534E]">
-                  <span>Oral & Poster Presentations &bull; 23–24 July 2027</span>
+                  <span>Oral & Poster Presentations &bull; {conference.dateDisplay}{conference.datesTentative?' (tentative)':''}</span>
                 </div>
                 <Link
                   to={`/submission?track=${encodeURIComponent(activeTrack.id)}`}

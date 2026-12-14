@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import '../../styles/site.css';
-import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { ArrowUp, Megaphone } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -22,7 +22,7 @@ export default function Layout() {
     return () => cancelAnimationFrame(frame);
   }, [key, hash, navigation]);
   const [showTopBtn, setShowTopBtn] = useState(false);
-  const { announcementEnabled, announcementText } = useSiteConfig();
+  const { registrationStatus, submissionStatus, announcementEnabled, announcementText } = useSiteConfig();
 
   useEffect(() => {
     const onScroll = () => {
@@ -59,6 +59,12 @@ export default function Layout() {
         />
       </main>
       <Footer />
+      {showTopBtn && ['/','/about','/tracks','/venue','/committees','/dates'].includes(pathname) &&
+        <nav aria-label="Quick participation" className="visit-actions">
+          <Link to="/registration">{registrationStatus.isOpen?'Register':'Fees'}</Link>
+          <Link to="/submission">{submissionStatus.isOpen?'Submit paper':'Papers'}</Link>
+          <Link to="/dashboard">My ETIMS</Link>
+        </nav>}
 
       {/* Floating Back-to-Top Pill */}
       {showTopBtn && (

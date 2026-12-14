@@ -599,6 +599,10 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
     const body = req.body || {};
     const delegateId = String(body.delegateId || body.trackingId || '').trim().toUpperCase();
     const authorName = String(body.authorName || '').trim();
+    const coAuthors=body.coAuthors??[];
+    if(!Array.isArray(coAuthors) || coAuthors.length>20 || coAuthors.some(n=>typeof n!=='string'||!n.trim()||n.length>120||/[\r\n]/.test(n))){
+      return res.status(400).json({success:false,message:'Enter up to 20 co-author names, each up to 120 characters.'});
+    }
     const email = String(body.email || '').trim();
     const phone = String(body.phone || '').trim();
     const paperTitle = String(body.paperTitle || '').trim();
@@ -677,6 +681,7 @@ async function handleSubmissions(req: any, res: any): Promise<void> {
     const record = {
       trackingId,
       authorName,
+      ...(coAuthors.length ? {coAuthors:coAuthors.map(n=>n.trim())}:{}),
       email,
       phone: body.phone ? String(body.phone).trim() : 'Not Provided',
       institution: String(body.institution || 'Independent Researcher').trim(),
@@ -949,7 +954,7 @@ export default async function handler(req: any, res: any) {
             const paper=papers?.find(s=>s.trackingId===d.delegateId &&
               String(s.email||'').trim().toLowerCase()===String(d.email).trim().toLowerCase());
             return {...mapDelegate(d),
-              certificate:publicCertificate(d),paper:paper?{title:paper.paperTitle,track:paper.trackTitle,status:paper.reviewStatus||'Submitted'}:null};
+              certificate:publicCertificate(d),paper:paper?{...(Array.isArray(paper.coAuthors)?{coAuthors:paper.coAuthors}:{}),title:paper.paperTitle,track:paper.trackTitle,status:paper.reviewStatus||'Submitted'}:null};
           });
           return res.status(200).json({success:true,delegates,papersUnavailable:papers===null});
         }

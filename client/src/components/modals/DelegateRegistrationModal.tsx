@@ -106,6 +106,33 @@ export default function DelegateRegistrationModal({
   );
 
   // Step 1 fields
+  const draftKey='etims.registration.draft.v1';
+  const [draftMsg,setDraftMsg]=useState('');
+  const [hasDraft,setHasDraft]=useState(()=>{
+    try{return !!sessionStorage.getItem(draftKey)}catch{return false}
+  });
+  function clearDraft(){
+    try{sessionStorage.removeItem(draftKey);setHasDraft(false);setDraftMsg('Draft removed.')}
+    catch{setDraftMsg('Browser storage is unavailable.')}
+  }
+  function saveDraft(){
+    try{
+      sessionStorage.setItem(draftKey,JSON.stringify({fullName,email,phone,institution,presentationType,category:selectedCat.category}));
+      setHasDraft(true);setDraftMsg('Saved in this tab. Save again after editing.');
+    }catch{setDraftMsg('Unable to save. Check browser storage settings.')}
+  }
+  function resumeDraft(){
+    try{
+      const d=JSON.parse(sessionStorage.getItem(draftKey)||'null');
+      const idx=REGISTRATION_CATEGORIES.findIndex(c=>c.category===d.category);
+      if(idx<0 || ![d.fullName,d.email,d.phone,d.institution].every(v=>typeof v==='string'))throw Error();
+      setFullName(d.fullName);setEmail(d.email);setPhone(d.phone);setInstitution(d.institution);
+      setPresentationType(d.presentationType==='attendee'?'attendee':'presenting');
+      setSelectedCategoryIdx(idx);setPhotoDataUrl('');setPhotoName('');setVerificationToken('');setVerifiedEmail('');
+      setOtpDigits(['','','','','','']);setUtrNumber('');setPayerName('');setPaymentProof(null);
+      setDraftMsg('Draft restored. Check current fees and reattach your photo.');
+    }catch{setDraftMsg('Draft unavailable or category changed. Please start again.')}
+  }
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -158,14 +185,15 @@ export default function DelegateRegistrationModal({
     onClose();
   }, [submittedRecord, step, onClose]);
 
+  const exact=REGISTRATION_CATEGORIES.findIndex(c=>c.category===defaultCategory);
   useEffect(() => {
     if (isOpen) {
       if (defaultCategory) {
-        setSelectedCategoryIdx(matchCategoryIndex(defaultCategory));
+        setSelectedCategoryIdx(exact>=0 ? exact : matchCategoryIndex(defaultCategory));
       }
       setValidationError(null);
     }
-  }, [isOpen, defaultCategory]);
+  }, [isOpen, defaultCategory, exact]);
 
   // Focus management on step change
   useEffect(() => {
@@ -584,6 +612,8 @@ export default function DelegateRegistrationModal({
     }
 
     setSubmitting(false);
+    if(hasDraft)clearDraft();
+    setDraftMsg('');
     setSubmittedRecord(newRecord);
   };
 
@@ -876,6 +906,15 @@ export default function DelegateRegistrationModal({
               {/* STEP 1: DETAILS */}
               {step === 1 && (
                 <form onSubmit={handleStep1Submit} className="space-y-4">
+                  <div className="draft-actions">
+                    <p>Save contact and category details in this tab only. Avoid shared devices. Files, OTPs and payment details are excluded.</p>
+                    <button type="button" onClick={saveDraft}>Save draft</button>
+                    {hasDraft && <>
+                      <button type="button" onClick={resumeDraft}>Resume draft</button>
+                      <button type="button" onClick={clearDraft}>Delete draft</button>
+                    </>}
+                    <p role="status">{draftMsg}</p>
+                  </div>
                   <div>
                     <label className="block text-xs font-mono uppercase text-[#78716C] mb-2 font-bold">
                       1. Select Registration Category:

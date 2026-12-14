@@ -42,6 +42,7 @@ const cmd = (...args) =>
 let fail = false;
 global.fetch = async (url, init) => {
   if (!url.startsWith('http://mock/')) throw Error('external request blocked');
+  if(url==='http://mock/pipeline')return Response.json(await Promise.all(JSON.parse(init.body).map(args=>cmd(...args))));
   if (url.startsWith('http://mock/set/')) {
     const u = new URL(url);
     const args = ['SET', decodeURIComponent(u.pathname.slice(5)), init.body];
@@ -194,12 +195,15 @@ try {
     trackingId: id,
     authorName: 'Test',
     paperTitle: 'Test',
+    coAuthors:[' Test Coauthor '],
     abstract: 'word '.repeat(151),
     fileData: 'AAAA'.repeat(30),
   };
   assert.equal((await post({ ...paper, fileData: '' }, 'submissions')).code, 400);
   assert.ok(await get(otp(b.email)));
+  assert.equal((await post({...paper,coAuthors:['']}, 'submissions')).code, 400);
   assert.equal((await post(paper, 'submissions')).code, 201);
+  assert.deepEqual((await get(papers)).find(row=>row.trackingId===id).coAuthors,['Test Coauthor']);
   assert.equal((await post(paper, 'submissions')).code, 200);
   assert.equal((await get(papers)).length, 501);
   assert.ok(await get('etims2027:file:' + id));
@@ -282,6 +286,8 @@ try {
     });
   assert.equal((await change({ action: 'issue_certificate' }, 'delegates', 'POST')).code, 403);
   assert.equal((await change({ checkedInDay1: false }, 'checkin')).code, 200);
+  assert.equal((await issuance('issue_certificate')).code,409);
+  await set(papers,[{trackingId:pass,email:paid.data.delegate.email,paperTitle:'Test',coAuthors:['Sample']}]);
   const issued = await Promise.all([issuance('issue_certificate'), issuance('issue_certificate')]);
   assert.deepEqual(issued.map((r) => r.code).sort(), [200, 409]);
   const cert = issued.find((r) => r.code === 200).data.delegate.certificate;

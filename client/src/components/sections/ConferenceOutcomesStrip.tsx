@@ -7,9 +7,9 @@ const OUTCOMES = [
     icon: BookOpen,
     accent: 'maroon',
     badge: 'PUBLICATION PATHWAY',
-    title: 'Peer-Reviewed Proceedings',
+    title: 'Manuscript review',
     description:
-      'Double-blind evaluated manuscripts across 8 multidisciplinary tracks prepared to standardized IEEE/Springer guidelines.',
+      'Follow your paper through peer review. Check the publication policy below for current arrangements.',
   },
   {
     icon: Award,
@@ -33,7 +33,7 @@ const OUTCOMES = [
     badge: 'CREDENTIALS',
     title: 'Verified Certificates',
     description:
-      'Official physical & QR-verifiable Certificate of Paper Presentation or Participation issued to all registered delegates.',
+      'Access issued certificates in My ETIMS and verify them using the printed QR code.',
   },
 ];
 

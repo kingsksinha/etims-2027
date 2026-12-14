@@ -28,7 +28,7 @@ type Pass = Parameters<typeof printDelegatePass>[0] & {
   utrVerifiedAt?: string;
   rejectionReason?: string;
   certificate: AwardRecord | null;
-  paper: { title: string; track: string; status: string } | null;
+  paper: { coAuthors?: string[]; title: string; track: string; status: string } | null;
 };
 const sample: Pass = {
   delegateId: 'SAMPLE-01',
@@ -83,6 +83,35 @@ function Records({
   const [i, select] = useState(0);
   const [opened, open] = useState(false);
   const pass = passes[i];
+  const [latest,setLatest]=useState<{id:string;status:string}|null>(null);
+  const [notice,setNotice]=useState('');
+  const [refresh,setRefresh]=useState(0);
+  const id=pass.delegateId;
+  const title=pass.paper?.title;
+  const status=latest?.id===id ? latest.status : pass.paper?.status;
+  useEffect(()=>{
+    if(demo||!title)return;
+    const ctrl=new AbortController();
+    let loading=false;
+    async function update(){
+      if(loading||document.hidden)return;
+      loading=true;
+      setNotice('Checking status…');
+      try{
+        const res=await fetch('/api/contact?resource=submissions&trackingId='+encodeURIComponent(id),{signal:ctrl.signal,cache:'no-store'});
+        const {submission}=await res.json();
+        if(!res.ok||submission?.trackingId!==id||submission.paperTitle!==title||!submission.reviewStatus)throw Error();
+        if(!ctrl.signal.aborted){
+          setLatest({id,status:submission.reviewStatus});
+          setNotice('Checked '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}));
+        }
+      }catch{if(!ctrl.signal.aborted)setNotice('Showing last known status.')}
+      finally{loading=false}
+    }
+    void update();
+    const timer=window.setInterval(update,90000);
+    return ()=>{ctrl.abort();clearInterval(timer)};
+  },[id,title,demo,refresh]);
   return (
     <>
       <div className="hub-head">
@@ -160,9 +189,20 @@ function Records({
             <FileText />
             Manuscript
           </h3>
-          <h2>{unavailable ? 'Status unavailable' : pass.paper?.status || 'No linked paper'}</h2>
+          <h2>{unavailable ? 'Status unavailable' : status || 'No linked paper'}</h2>
           <p>{pass.paper?.title || 'Use your delegate pass ID for submission.'}</p>
-          {pass.paper && <p>{pass.paper.track}</p>}
+          {pass.paper && <>
+            <p>{pass.paper.track}</p>
+            {!!pass.paper.coAuthors?.length && <p>Co-authors · {pass.paper.coAuthors.join(', ')}</p>}
+            <ol aria-label="Manuscript review stages" className="review-line">
+              {['Submitted','Plagiarism Check','Under Review','Accepted'].map(stage=>
+                <li key={stage} aria-current={stage===status?'step':undefined}>
+                  {stage}{stage===status?' · Current':''}
+                </li>)}
+            </ol>
+            <small aria-live="polite">{demo?'Example status':notice}</small>
+            {!demo && <button className="hub-link" disabled={notice==='Checking status…'} onClick={()=>setRefresh(v=>v+1)}>Refresh review status</button>}
+          </>}
           {!demo && (
             <Link
               className="hub-link"
@@ -193,7 +233,7 @@ function Records({
               {opened ? 'Hide certificate' : demo ? 'View sample certificate' : 'View certificate & QR'}
             </button>
           ) : (
-            <p>The secretariat issues certificates after payment verification.</p>
+            <p>The secretariat issues participation certificates after verified payment and paper submission.</p>
           )}
         </section>
       </div>

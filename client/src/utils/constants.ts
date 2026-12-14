@@ -399,7 +399,7 @@ export const CONFERENCE_TIMELINE: TimelineItem[] = [
     dateRaw: '2027-03-30',
     isConfirmed: true,
     phase: 'Submission Phase',
-    note: 'Submission of original, unpublished full-length papers (abstract ~250–300 words)',
+    note: 'Submission of original, unpublished full-length papers (abstract 150–250 words)',
   },
   {
     milestone: 'Acceptance Notification',
@@ -673,8 +673,8 @@ export const SPONSORSHIP = {
 
 export const SUBMISSION_INSTRUCTIONS = {
   howToSubmit:
-    'Submit original, unpublished full-length papers through the official submission portal once announced. Include an abstract of approximately 250-300 words, subject to the final publisher template. At least one author of each accepted paper must register and present in person.',
-  abstractRequirement: 'Approximately 250–300 words',
+    'Submit original, unpublished full-length papers through the official submission portal once announced. Include an abstract of 150–250 words, subject to the final publisher template. At least one author of each accepted paper must register and present in person.',
+  abstractRequirement: '150–250 words',
   authorRequirement: 'At least one author of each accepted paper must register and present in person.',
 } as const;
 
@@ -987,7 +987,7 @@ export const SUBMISSION_GUIDELINES = [
   {
     title: 'Abstract Requirement',
     detail:
-      'Include an abstract of approximately 250-300 words, subject to the final publisher template. Papers must clearly articulate the problem statement, methodology, results, and multidisciplinary relevance.',
+      'Include an abstract of 150–250 words, subject to the final publisher template. Papers must clearly articulate the problem statement, methodology, results, and multidisciplinary relevance.',
   },
   {
     title: 'Preliminary Screening & Double-Blind Review',
