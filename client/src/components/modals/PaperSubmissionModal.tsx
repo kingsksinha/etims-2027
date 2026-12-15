@@ -23,10 +23,25 @@ import { CONVENOR, PROVISIONAL_TRACKS } from '../../utils/constants';
 import { printSubmissionPass } from '../../utils/printPass';
 import { guardedFetch } from '../../utils/apiGuard';
 
+function SessionTime({expiresAt}:{expiresAt:number}){
+  const remaining=()=>Math.max(0,Math.ceil((expiresAt-Date.now())/1000));
+  const [seconds,setSeconds]=useState(remaining);
+  useEffect(()=>{
+    const timer=window.setInterval(()=>setSeconds(remaining()),1000);
+    return ()=>clearInterval(timer);
+  },[expiresAt]);
+  return <span className={seconds<=120?'text-red-700':'text-stone-600'}>
+    Sign-out in {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}
+  </span>;
+}
+
 interface PaperSubmissionModalProps {
   isOpen: boolean;
   onClose: () => void;
   defaultTrackId?: string;
+  expiresAt?: number;
+  dashboardPass?: {delegateId:string;fullName:string;email:string;phone:string;institution:string;submissionGrant?:string};
+  onSubmitted?: (paper:SubmittedPaperRecord)=>void;
 }
 
 interface SubmittedPaperRecord {
@@ -50,13 +65,16 @@ export default function PaperSubmissionModal({
   isOpen,
   onClose,
   defaultTrackId,
+  expiresAt,
+  dashboardPass,
+  onSubmitted,
 }: PaperSubmissionModalProps) {
-  const [delegateId, setDelegateId] = useState('');
+  const [delegateId, setDelegateId] = useState(dashboardPass?.delegateId || '');
   const [coAuthors,setCoAuthors]=useState<string[]>([]);
-  const [authorName, setAuthorName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [institution, setInstitution] = useState('');
+  const [authorName, setAuthorName] = useState(dashboardPass?.fullName || '');
+  const [email, setEmail] = useState(dashboardPass?.email || '');
+  const [phone, setPhone] = useState(dashboardPass?.phone==='Not Provided'?'':dashboardPass?.phone || '');
+  const [institution, setInstitution] = useState(dashboardPass?.institution || '');
   const [trackId, setTrackId] = useState(defaultTrackId || 'track-1');
   const [paperTitle, setPaperTitle] = useState('');
   const [abstract, setAbstract] = useState('');
@@ -70,15 +88,15 @@ export default function PaperSubmissionModal({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [lookupStatus, setLookupStatus] = useState<
     'idle' | 'loading' | 'verify_required' | 'found' | 'not_found'
-  >('idle');
+  >(dashboardPass ? 'found' : 'idle');
   const [maskedEmail, setMaskedEmail] = useState('');
   const [prefillOtpSent, setPrefillOtpSent] = useState(false);
   const [prefillOtpInput, setPrefillOtpInput] = useState('');
   const [prefillOtpBusy, setPrefillOtpBusy] = useState(false);
   const [prefillOtpError, setPrefillOtpError] = useState<string | null>(null);
   const [prefillDemoOtp, setPrefillDemoOtp] = useState<string | null>(null);
-  const [prefillToken, setPrefillToken] = useState('');
-  const [prefillVerifiedEmail, setPrefillVerifiedEmail] = useState('');
+  const [prefillToken, setPrefillToken] = useState(dashboardPass?.submissionGrant || '');
+  const [prefillVerifiedEmail, setPrefillVerifiedEmail] = useState(dashboardPass?.email.trim().toLowerCase() || '');
 
   const [step, setStep] = useState<1 | 2>(1);
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
@@ -131,7 +149,7 @@ export default function PaperSubmissionModal({
 
   // Auto-fetch & fill author details when a valid Delegate Pass ID is entered
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || dashboardPass) return;
     const cleanId = delegateId.trim().toUpperCase();
     if (!/^ETIMS27-[A-Z0-9]+-[0-9]{4}$/.test(cleanId)) return;
 
@@ -164,7 +182,7 @@ export default function PaperSubmissionModal({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [isOpen, delegateId]);
+  }, [isOpen, delegateId, dashboardPass]);
 
   const handleSendPrefillOtp = async () => {
     const cleanId = delegateId.trim().toUpperCase();
@@ -422,19 +440,20 @@ export default function PaperSubmissionModal({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.submission?.trackingId) {
-        setOtpError(data?.message || 'Submission failed. Please try again.');
+        if(data?.code==='EMAIL_NOT_VERIFIED')setPrefillToken('');
+        (step===1 ? setValidationError : setOtpError)(data?.message || 'Submission failed. Please try again.');
         setSubmitting(false);
         return;
       }
       record.submittedAt = data.submission.submittedAt;
       record.confirmationSent = data.confirmationSent;
     } catch {
-      setOtpError('Unable to reach Secretariat server. Please try again.');
+      (step===1 ? setValidationError : setOtpError)('Unable to reach Secretariat server. Please try again.');
       setSubmitting(false);
       return;
     }
 
-    try {
+    if(!dashboardPass) try {
       const raw = JSON.parse(localStorage.getItem('etims_submissions') || '[]');
       const existing = Array.isArray(raw) ? raw : [];
       existing.unshift(record);
@@ -444,6 +463,7 @@ export default function PaperSubmissionModal({
     }
 
     setSubmittedRecord(record);
+    onSubmitted?.(record);
     setSubmitting(false);
   };
 
@@ -633,7 +653,7 @@ Official Website: https://etims2027.nsiterp.in
                   Submit a paper
                 </h3>
                 <span className="text-[9px] sm:text-[10px] font-mono text-[#7B1123] uppercase tracking-wider block font-semibold truncate">
-                  ETIMS 2027 · NSIT Bihta
+                  {expiresAt ? <SessionTime expiresAt={expiresAt}/> : 'ETIMS 2027 · NSIT Bihta'}
                 </span>
               </div>
             </div>
@@ -738,10 +758,10 @@ Official Website: https://etims2027.nsiterp.in
 
                   <button
                     type="button"
-                    onClick={resetForm}
+                    onClick={dashboardPass ? onClose : resetForm}
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] px-3.5 py-2.5 text-xs font-bold text-[#1C1917] hover:border-[#7B1123] cursor-pointer"
                   >
-                    <span>Submit Another</span>
+                    <span>{dashboardPass?'Back to My ETIMS':'Submit Another'}</span>
                   </button>
                 </div>
               </motion.div>
@@ -878,18 +898,18 @@ Official Website: https://etims2027.nsiterp.in
                     <label className="text-[11px] font-mono font-bold uppercase text-[#7B1123]">
                       Registered Delegate Pass ID *
                     </label>
-                    <Link
+                    {!dashboardPass && <Link
                       to="/registration"
                       onClick={onClose}
                       className="text-[11px] font-bold text-[#7B1123] hover:underline"
                     >
                       Not registered yet? Register first &rarr;
-                    </Link>
+                    </Link>}
                   </div>
                   <input
                     type="text"
                     required
-                    aria-label="Registered delegate pass ID" value={delegateId}
+                    readOnly={!!dashboardPass} aria-label="Registered delegate pass ID" value={delegateId}
                     onChange={(e) => {
                       const next = e.target.value.toUpperCase();
                       setDelegateId(next);
@@ -979,7 +999,7 @@ Official Website: https://etims2027.nsiterp.in
                   {lookupStatus === 'found' && (
                     <p className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-emerald-700">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Verified — author details auto-filled.</span>
+                      <span>{dashboardPass?'My ETIMS · Details filled from your pass.':'Verified — author details auto-filled.'}</span>
                     </p>
                   )}
                   {lookupStatus === 'not_found' && (
@@ -1025,7 +1045,7 @@ Official Website: https://etims2027.nsiterp.in
                           type="email"
                           required
                           placeholder="author@institution.edu"
-                          aria-label="Email address" value={email}
+                          readOnly={!!dashboardPass} aria-label="Email address" value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] pl-8 pr-2.5 py-1.5 sm:py-2 text-xs text-[#1C1917] placeholder:text-[#57534E]/60 focus:bg-white focus:border-[#7B1123] focus:outline-none focus:ring-1 focus:ring-[#7B1123]"
                         />

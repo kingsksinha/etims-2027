@@ -303,6 +303,8 @@ try {
   assert.equal((await verifyCert('SAMPLE-ONLY')).code, 400);
   const address = paid.data.delegate.email;
   const dashboard = (body) => post({ purpose: 'dashboard', email: address, ...body }, 'delegate-prefill');
+  const extra=['ETIMS27-FAC-9123','ETIMS27-FAC-9124'];
+  await set(delegates,[...await get(delegates),...extra.map(delegateId=>({delegateId,email:address,fullName:'Test'}))]);
   const before = await get(otp(address));
   const sent = await dashboard({ action: 'send_otp' });
   assert.equal(sent.code, 200, JSON.stringify(sent.data));
@@ -310,6 +312,15 @@ try {
   const dash = await dashboard(login);
   assert.equal(dash.code, 200, JSON.stringify(dash.data));
   assert.ok(!dash.data.verificationToken);
+  const grantFor=id=>dash.data.delegates.find(d=>d.delegateId===id).submissionGrant;
+  assert.equal(grantFor(pass),undefined);
+  assert.ok(grantFor(extra[0]));
+  const direct={...paper,email:address,verifiedEmail:address,emailVerificationToken:grantFor(extra[0]),delegateId:extra[0],trackingId:extra[0]};
+  assert.equal((await post({...direct,delegateId:extra[1],trackingId:extra[1]},'submissions')).code,403);
+  assert.equal((await post(direct,'submissions')).code,201);
+  assert.equal((await post(direct,'submissions')).code,200);
+  assert.equal((await post({...direct,paperTitle:'Another'},'submissions')).code,409);
+  console.log('PASS dashboard submission, per-pass authorization, retries and duplicate protection');
   assert.ok(dash.data.delegates.every((d) => d.email === address));
   assert.equal(dash.data.delegates.find((d) => d.delegateId === pass).certificate.id, cert.id);
   assert.deepEqual(await get(otp(address)), before);
