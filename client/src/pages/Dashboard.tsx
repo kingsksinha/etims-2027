@@ -223,12 +223,23 @@ function Records({
                 </li>)}
             </ol>
             <small aria-live="polite">{demo?'Example status':notice}</small>
-            {!demo && <button className="hub-link" disabled={notice==='Checking status…'} onClick={()=>setRefresh(v=>v+1)}>Refresh review status</button>}
           </>}
-          {!demo && !pass.paper && !unavailable && (
-            <button className="hub-action" disabled={!submissionStatus.isOpen} onClick={()=>setWriting(true)}>
-              <FileText size={17}/>{submissionStatus.isOpen?'Submit paper':submissionStatus.label}
-            </button>
+          {!demo && (
+            <div className="hub-manuscript-actions">
+              {pass.paper && (
+                <button className="hub-link" disabled={notice==='Checking status…'} onClick={()=>setRefresh(v=>v+1)}>
+                  Refresh review status
+                </button>
+              )}
+              {!pass.paper && !unavailable && (
+                <button className="hub-action" disabled={!submissionStatus.isOpen} onClick={()=>setWriting(true)}>
+                  <FileText size={17}/>{submissionStatus.isOpen?'Submit paper':submissionStatus.label}
+                </button>
+              )}
+              <Link className="hub-link" to={pass.paper || unavailable ? '/submission?tab=status#paper-tools' : '/submission'}>
+                {pass.paper || unavailable ? 'Track manuscript' : 'Author guidelines'}
+              </Link>
+            </div>
           )}
           {!demo && writing && <Suspense fallback={<Loading message="Opening submission form…"/>}>
             <PaperForm isOpen expiresAt={expiresAt} dashboardPass={selected} onClose={()=>setWriting(false)}
@@ -236,14 +247,6 @@ function Records({
                 title:record.paperTitle,track:record.trackTitle,status:'Submitted',coAuthors:record.coAuthors
               }}))}/>
           </Suspense>}
-          {!demo && (
-            <Link
-              className="hub-link"
-              to={pass.paper || unavailable ? '/submission?tab=status#paper-tools' : '/submission'}
-            >
-              {pass.paper || unavailable ? 'Track manuscript' : 'Author guidelines'}
-            </Link>
-          )}
         </section>
         <section>
           <h3>
