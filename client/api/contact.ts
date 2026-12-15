@@ -1,4 +1,4 @@
-import { createHash, randomInt } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import {
   sendConfirmationEmail,
   sendInquiryEmails,
@@ -287,6 +287,23 @@ const insertScript = `
   return 'saved'
 `;
 
+// A dashboard grant is valid only for the authenticated email and the selected
+// pass. The same atomic insert that stores the paper consumes this separate key.
+function paperGrantKey(email:string, id:string, token:string) {
+  const digest=createHash('sha256').update(JSON.stringify([email.trim().toLowerCase(),id,token])).digest('hex');
+  return 'etims2027:paper_grant:'+digest;
+}
+
+async function grantPaperSubmission(email:string,id:string) {
+  const token='paper_'+randomBytes(32).toString('hex');
+  const key=paperGrantKey(email,id,token);
+  const value=JSON.stringify({verifiedAt:new Date().toISOString()});
+  const {result}=await kvRequest('/',{
+    method:'POST',body:JSON.stringify(['SET',key,value,'EX',900])
+  });
+  return result==='OK' || result===true ? token : undefined;
+}
+
 async function commit(req: any, res: any, kind: 'delegate' | 'submission',
   record: any, files: Record<string, unknown>, revision?: string) {
   const registration = kind === 'delegate';
@@ -330,7 +347,16 @@ async function commit(req: any, res: any, kind: 'delegate' | 'submission',
     } else if (rows.some(row => row.trackingId === record.trackingId)) {
       return res.status(409).json({ success: false, message: 'Tracking ID already exists.' });
     }
-    const check = await verifyAndConsumeRegistrationToken(email, token, provider === 'kv');
+    const grant = !registration && provider==='kv' && /^paper_[a-f0-9]{64}$/.test(token);
+    const verificationKey = grant ? paperGrantKey(email,record.trackingId,token) : 'etims2027:otp:'+email;
+    let check:{ok:boolean;verifiedAt?:string};
+    if(grant){
+      const {result}=await kvRequest('/get/'+encodeURIComponent(verificationKey));
+      const verifiedAt=(typeof result==='string'?JSON.parse(result):result)?.verifiedAt;
+      check={ok:typeof verifiedAt==='string',verifiedAt};
+    } else {
+      check=await verifyAndConsumeRegistrationToken(email, token, provider === 'kv');
+    }
     if (!check.ok) {
       // A competing identical request may have just consumed the token.
       if (provider === 'kv') {
@@ -342,7 +368,7 @@ async function commit(req: any, res: any, kind: 'delegate' | 'submission',
     if (registration) record.emailVerifiedAt = check.verifiedAt;
     if (provider === 'kv') {
       record.requestHash = requestHash;
-      const keys = [key, 'etims2027:otp:' + email, KV_SITE_CONFIG_KEY,
+      const keys = [key, verificationKey, KV_SITE_CONFIG_KEY,
         ...Object.keys(files).map(name => 'etims2027:' + name + ':' + record[field])];
       const command = ['EVAL', insertScript, keys.length, ...keys, raw ?? '', revision,
         check.verifiedAt, JSON.stringify(record), ...Object.values(files).map(value => JSON.stringify(value))];
@@ -951,12 +977,29 @@ export default async function handler(req: any, res: any) {
           : all.filter((d: any) => String(d?.email || '').trim().toLowerCase() === emailQuery);
         if(dashboard){
           const papers = await listKvArray(KV_SUBMISSIONS_KEY,'etims_submissions').catch(()=>null);
-          const delegates = matchingList.map((d:any)=>{
+          const delegates = await Promise.all(matchingList.map(async (d:any)=>{
             const paper=papers?.find(s=>s.trackingId===d.delegateId &&
               String(s.email||'').trim().toLowerCase()===String(d.email).trim().toLowerCase());
-            return {...mapDelegate(d),
+            const [submissionGrant, photoRaw] = await Promise.all([
+              papers && !paper && hasCloudConfig()==='kv'
+                ? grantPaperSubmission(d.email,d.delegateId).catch(()=>undefined)
+                : Promise.resolve(undefined),
+              d.hasPhoto && hasCloudConfig()==='kv'
+                ? kvRequest('/get/' + encodeURIComponent('etims2027:delegate_photo:' + d.delegateId)).catch(()=>null)
+                : Promise.resolve(null),
+            ]);
+            let photoDataUrl: string | undefined = typeof d.photoDataUrl === 'string' ? d.photoDataUrl : undefined;
+            if (!photoDataUrl && photoRaw?.result) {
+              try {
+                const parsedPhoto = typeof photoRaw.result === 'string' ? JSON.parse(photoRaw.result) : photoRaw.result;
+                if (typeof parsedPhoto?.photoDataUrl === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(parsedPhoto.photoDataUrl)) {
+                  photoDataUrl = parsedPhoto.photoDataUrl;
+                }
+              } catch {}
+            }
+            return {...mapDelegate(d),submissionGrant,photoDataUrl,
               certificate:publicCertificate(d),paper:paper?{...(Array.isArray(paper.coAuthors)?{coAuthors:paper.coAuthors}:{}),title:paper.paperTitle,track:paper.trackTitle,status:paper.reviewStatus||'Submitted'}:null};
-          });
+          }));
           return res.status(200).json({success:true,delegates,papersUnavailable:papers===null});
         }
         res.status(200).json({

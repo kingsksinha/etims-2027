@@ -17,16 +17,22 @@ function PassCode({ id, demo }: { id: string; demo: boolean }) {
   }, [id, demo]);
   return code ? <img src={code} alt={demo ? 'Open the sample dashboard' : 'Verify delegate pass'} /> : null;
 }
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { useSiteConfig } from '../context/SiteConfigContext';
+import Loading from '../components/common/Loading';
 import { Link } from 'react-router-dom';
 import { Award, FileText, Wallet, Printer, ArrowRight, LockKeyhole } from 'lucide-react';
 import { printDelegatePass, printFeeReceipt } from '../utils/printPass';
 import { AwardSheet, type AwardRecord } from './Certificate';
 import './hub.css';
 
+const PaperForm=lazy(()=>import('../components/modals/PaperSubmissionModal'));
+
 type Pass = Parameters<typeof printDelegatePass>[0] & {
   utrVerifiedAt?: string;
   rejectionReason?: string;
+  submissionGrant?: string;
+  photoDataUrl?: string;
   certificate: AwardRecord | null;
   paper: { coAuthors?: string[]; title: string; track: string; status: string } | null;
 };
@@ -70,11 +76,13 @@ const examples = [
   },
 ];
 function Records({
+  expiresAt,
   passes,
   demo,
   unavailable,
   exit,
 }: {
+  expiresAt: number;
   passes: Pass[];
   demo: boolean;
   unavailable: boolean;
@@ -82,7 +90,11 @@ function Records({
 }) {
   const [i, select] = useState(0);
   const [opened, open] = useState(false);
-  const pass = passes[i];
+  const {submissionStatus}=useSiteConfig();
+  const [writing,setWriting]=useState(false);
+  const [submitted,setSubmitted]=useState<Record<string,Pass['paper']>>({});
+  const selected=passes[i];
+  const pass={...selected,paper:submitted[selected.delegateId] || selected.paper};
   const [latest,setLatest]=useState<{id:string;status:string}|null>(null);
   const [notice,setNotice]=useState('');
   const [refresh,setRefresh]=useState(0);
@@ -141,7 +153,12 @@ function Records({
         )}
       </div>
       <div className="hub-ticket" key={pass.delegateId}>
-        <img className="hub-crest" src="/assets/etims-logo.png" alt="ETIMS" />
+        <img
+          className="hub-crest"
+          src={pass.photoDataUrl || '/assets/etims-logo.png'}
+          alt={pass.photoDataUrl ? pass.fullName : 'ETIMS'}
+          style={pass.photoDataUrl ? { objectFit: 'cover' } : undefined}
+        />
         <div>
           <p>ETIMS 2027 · {pass.category}</p>
           <h2>{pass.fullName}</h2>
@@ -190,7 +207,7 @@ function Records({
             Manuscript
           </h3>
           <h2>{unavailable ? 'Status unavailable' : status || 'No linked paper'}</h2>
-          <p>{pass.paper?.title || 'Use your delegate pass ID for submission.'}</p>
+          <p>{pass.paper?.title || (unavailable?'Check your submission status before trying again.':demo?'Use your delegate pass ID for submission.':'Your pass and author details will be filled in automatically.')}</p>
           {pass.paper && <>
             <p>{pass.paper.track}</p>
             {!!pass.paper.coAuthors?.length && <p>Co-authors · {pass.paper.coAuthors.join(', ')}</p>}
@@ -203,12 +220,23 @@ function Records({
             <small aria-live="polite">{demo?'Example status':notice}</small>
             {!demo && <button className="hub-link" disabled={notice==='Checking status…'} onClick={()=>setRefresh(v=>v+1)}>Refresh review status</button>}
           </>}
+          {!demo && !pass.paper && !unavailable && (
+            <button className="hub-action" disabled={!submissionStatus.isOpen} onClick={()=>setWriting(true)}>
+              <FileText size={17}/>{submissionStatus.isOpen?'Submit paper':submissionStatus.label}
+            </button>
+          )}
+          {!demo && writing && <Suspense fallback={<Loading message="Opening submission form…"/>}>
+            <PaperForm isOpen expiresAt={expiresAt} dashboardPass={selected} onClose={()=>setWriting(false)}
+              onSubmitted={record=>setSubmitted(prev=>({...prev,[record.trackingId]:{
+                title:record.paperTitle,track:record.trackTitle,status:'Submitted',coAuthors:record.coAuthors
+              }}))}/>
+          </Suspense>}
           {!demo && (
             <Link
               className="hub-link"
               to={pass.paper || unavailable ? '/submission?tab=status#paper-tools' : '/submission'}
             >
-              {pass.paper || unavailable ? 'Track manuscript' : 'Submission portal'}
+              {pass.paper || unavailable ? 'Track manuscript' : 'Author guidelines'}
             </Link>
           )}
         </section>
@@ -250,6 +278,7 @@ export default function Dashboard({ demo = false }: { demo?: boolean }) {
   const [identity, setIdentity] = useState('');
   const [otp, setOtp] = useState('');
   const [sent, setSent] = useState('');
+  const [expiresAt,setExpiresAt]=useState(0);
   const [passes, setPasses] = useState<Pass[]>([]);
   const [unavailable, setUnavailable] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -263,11 +292,11 @@ export default function Dashboard({ demo = false }: { demo?: boolean }) {
   }
   useEffect(() => {
     if (!passes.length) return;
-    const deadline = Date.now() + 900000;
+    const deadline = expiresAt;
     function expire() {
       if (Date.now() >= deadline) exit();
     }
-    const timer = setTimeout(exit, 900000);
+    const timer = setTimeout(exit, Math.max(0,deadline-Date.now()));
     document.addEventListener('visibilitychange', expire);
     window.addEventListener('pagehide', exit);
     return () => {
@@ -275,7 +304,7 @@ export default function Dashboard({ demo = false }: { demo?: boolean }) {
       document.removeEventListener('visibilitychange', expire);
       window.removeEventListener('pagehide', exit);
     };
-  }, [passes.length]);
+  }, [passes.length, expiresAt]);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy || demo) return;
@@ -303,6 +332,7 @@ export default function Dashboard({ demo = false }: { demo?: boolean }) {
         setSent(data.maskedEmail || 'your email');
         if (import.meta.env.DEV && data.demoOtp) setOtp(data.demoOtp);
       } else if (data.delegates?.length) {
+        setExpiresAt(Date.now()+900000);
         setPasses(data.delegates);
         setUnavailable(!!data.papersUnavailable);
         setOtp('');
@@ -335,7 +365,7 @@ export default function Dashboard({ demo = false }: { demo?: boolean }) {
       {demo && <div className="hub-demo">ETIMS 2027 · Presentation mode · Fictional records only</div>}
       <div className="hub-inner">
         {demo || passes.length ? (
-          <Records demo={demo} passes={demo ? examples : passes} unavailable={unavailable} exit={exit} />
+          <Records expiresAt={expiresAt} demo={demo} passes={demo ? examples : passes} unavailable={unavailable} exit={exit} />
         ) : (
           <div className="hub-login">
             <div>
