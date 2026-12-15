@@ -305,6 +305,8 @@ try {
   const dashboard = (body) => post({ purpose: 'dashboard', email: address, ...body }, 'delegate-prefill');
   const extra=['ETIMS27-FAC-9123','ETIMS27-FAC-9124'];
   await set(delegates,[...await get(delegates),...extra.map(delegateId=>({delegateId,email:address,fullName:'Test'}))]);
+  const portrait = 'data:image/png;base64,iVBORw0KGgo=';
+  await set('etims2027:delegate_photo:'+extra[0], {photoDataUrl:portrait});
   const before = await get(otp(address));
   const sent = await dashboard({ action: 'send_otp' });
   assert.equal(sent.code, 200, JSON.stringify(sent.data));
@@ -312,6 +314,8 @@ try {
   const dash = await dashboard(login);
   assert.equal(dash.code, 200, JSON.stringify(dash.data));
   assert.ok(!dash.data.verificationToken);
+  assert.equal(dash.data.delegates.find(d=>d.delegateId===extra[0]).photoDataUrl,portrait);
+  assert.equal(dash.data.delegates.find(d=>d.delegateId===extra[1]).photoDataUrl,undefined);
   const grantFor=id=>dash.data.delegates.find(d=>d.delegateId===id).submissionGrant;
   assert.equal(grantFor(pass),undefined);
   assert.ok(grantFor(extra[0]));

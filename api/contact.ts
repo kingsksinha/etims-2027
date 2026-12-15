@@ -984,7 +984,8 @@ export default async function handler(req: any, res: any) {
               papers && !paper && hasCloudConfig()==='kv'
                 ? grantPaperSubmission(d.email,d.delegateId).catch(()=>undefined)
                 : Promise.resolve(undefined),
-              d.hasPhoto && hasCloudConfig()==='kv'
+              // Older registrations can have a stored portrait without a hasPhoto flag.
+              !d.photoDataUrl && d.delegateId && hasCloudConfig()==='kv'
                 ? kvRequest('/get/' + encodeURIComponent('etims2027:delegate_photo:' + d.delegateId)).catch(()=>null)
                 : Promise.resolve(null),
             ]);

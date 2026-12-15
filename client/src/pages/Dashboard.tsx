@@ -36,6 +36,16 @@ type Pass = Parameters<typeof printDelegatePass>[0] & {
   certificate: AwardRecord | null;
   paper: { coAuthors?: string[]; title: string; track: string; status: string } | null;
 };
+function DelegatePortrait({ pass }: { pass: Pass }) {
+  const [failed, setFailed] = useState(false);
+  if (pass.photoDataUrl && !failed) {
+    return <img className="hub-portrait" src={pass.photoDataUrl} alt={pass.fullName} onError={() => setFailed(true)} />;
+  }
+  const names = pass.fullName.trim().split(/\s+/);
+  const initials = (names[0].slice(0, 1) + (names.length > 1 ? names[names.length - 1].slice(0, 1) : '')).toUpperCase();
+  return <span className="hub-portrait" aria-hidden="true">{initials || '•'}</span>;
+}
+
 const sample: Pass = {
   delegateId: 'SAMPLE-01',
   fullName: 'Asha Rao',
@@ -153,12 +163,7 @@ function Records({
         )}
       </div>
       <div className="hub-ticket" key={pass.delegateId}>
-        <img
-          className="hub-crest"
-          src={pass.photoDataUrl || '/assets/etims-logo.png'}
-          alt={pass.photoDataUrl ? pass.fullName : 'ETIMS'}
-          style={pass.photoDataUrl ? { objectFit: 'cover' } : undefined}
-        />
+        <DelegatePortrait pass={pass} />
         <div>
           <p>ETIMS 2027 · {pass.category}</p>
           <h2>{pass.fullName}</h2>

@@ -425,9 +425,17 @@
   font-size: 14px;
   min-height: 38px;
 }
-.hub-crest {
-  width: 76px;
-  background: white;
+.hub-portrait {
+  width: 84px;
+  aspect-ratio: 1;
+  flex: none;
+  object-fit: cover;
+  object-position: center 35%;
+  display: grid;
+  place-items: center;
+  color: #5c1324;
+  font: bold 24px Georgia, serif;
+  background: #fff5da;
   border: 3px solid #e4b763;
   border-radius: 50%;
   margin-left: 4%;
@@ -546,8 +554,9 @@
     padding: 32px 16px;
     background: linear-gradient(90deg, #490b21c9, transparent);
   }
-  .hub-crest {
-    width: 48px;
+  .hub-portrait {
+    width: 56px;
+    font-size: 18px;
   }
   .hub-ticket > div:last-child {
     width: 100%;
