@@ -289,9 +289,11 @@
   body:has(.visit-actions) footer {
     padding-bottom: calc(90px + env(safe-area-inset-bottom));
   }
-  body:has(.visit-actions) button[aria-label='Scroll back to top'] {
-    bottom: calc(74px + env(safe-area-inset-bottom));
-  }
+  body:has(.visit-actions) button[aria-label='Scroll back to top'] {display:none}
+  .visit-actions button {display:grid;place-items:center;min-width:40px;color:#ffdc8d}
+  html:has(.visit-actions) {scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  body:has(section[aria-labelledby='track-heading']:is(:focus-within,:active)) .visit-actions {display:none}
+  body:has(.visit-actions) main :is(button,a,input,select) {scroll-margin-bottom:80px}
   body:has(:is(dialog[open], [aria-modal='true'], input:focus, select:focus, textarea:focus)) .visit-actions {
     display: none;
   }

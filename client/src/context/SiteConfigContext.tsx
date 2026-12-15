@@ -126,6 +126,12 @@ export function isEarlyBirdActive(earlyDeadline: string): boolean {
   return todayIst <= iso;
 }
 
+// Older CMS defaults predate the 150–250 word limit enforced on submission.
+function abstractGuidance(text:string) {
+  return text.replace(/(abstract\s*)~?250\s*[-–]\s*300 words/gi,
+    (_match:string,prefix:string)=>prefix+'150–250 words');
+}
+
 export interface LiveSiteConfig {
   refresh: () => Promise<boolean>;
   galleryList?: string;
@@ -301,7 +307,8 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
             milestone: typeof ov.milestone === 'string' && ov.milestone.trim() ? ov.milestone : base.milestone,
             statusText: typeof ov.statusText === 'string' && ov.statusText.trim() ? ov.statusText : base.statusText,
             dateRaw: typeof ov.dateRaw === 'string' && ov.dateRaw.trim() ? ov.dateRaw : base.dateRaw,
-            note: typeof ov.note === 'string' && ov.note.trim() ? ov.note : base.note,
+            note: typeof ov.note === 'string' && ov.note.trim()
+              ? abstractGuidance(ov.note) : base.note,
           };
         })
       : CONFERENCE_TIMELINE;
@@ -421,7 +428,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
         description: pickStr('hostDescription', HOST_INSTITUTION.description),
       },
       submissionPolicy: {
-        submissionNote: pickStr('submissionNote', DEFAULT_VALUE.submissionPolicy.submissionNote),
+        submissionNote: abstractGuidance(pickStr('submissionNote', DEFAULT_VALUE.submissionPolicy.submissionNote)),
         plagiarismLimit: pickStr('plagiarismLimit', DEFAULT_VALUE.submissionPolicy.plagiarismLimit),
       },
     };

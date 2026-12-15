@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import Loading from '../common/Loading';
+import { warmLink } from '../../routeLoaders';
+import { Suspense, useState, useEffect } from 'react';
 import '../../styles/site.css';
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { ArrowUp, Megaphone } from 'lucide-react';
@@ -6,7 +8,7 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 
-export default function Layout() {
+function PageContent() {
   const { pathname, search, hash, key } = useLocation();
   const navigation = useNavigationType();
   useEffect(() => {
@@ -21,6 +23,21 @@ export default function Layout() {
     });
     return () => cancelAnimationFrame(frame);
   }, [key, hash, navigation]);
+  return (
+    <Outlet
+      key={
+        pathname === '/verify'
+          ? search
+          : pathname === '/submission' || pathname === '/tracks'
+            ? pathname + search
+            : pathname
+      }
+    />
+  );
+}
+
+export default function Layout() {
+  const { pathname } = useLocation();
   const [showTopBtn, setShowTopBtn] = useState(false);
   const { registrationStatus, submissionStatus, announcementEnabled, announcementText } = useSiteConfig();
 
@@ -34,7 +51,12 @@ export default function Layout() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-text-dark">
+    <div
+      onPointerOver={(e) => warmLink(e.target)}
+      onFocus={(e) => warmLink(e.target)}
+      onPointerDown={(e) => warmLink(e.target)}
+      className="flex min-h-screen flex-col overflow-x-clip bg-background text-text-dark"
+    >
       {announcementEnabled && announcementText && (
         <div className="bg-[#5C1324] text-[#F3D993] border-b border-[#BF982E]/40 px-4 py-2 text-center text-xs font-medium">
           <span className="inline-flex items-center justify-center gap-2">
@@ -48,23 +70,25 @@ export default function Layout() {
       </a>
       <Navbar />
       <main id="content" tabIndex={-1} className="flex-1 overflow-x-clip">
-        <Outlet
-          key={
-            pathname === '/verify'
-              ? search
-              : pathname === '/submission' || pathname === '/tracks'
-                ? pathname + search
-                : pathname
-          }
-        />
+        <Suspense key={pathname} fallback={<Loading message="Opening page…" className="min-h-[60vh]" />}>
+          <PageContent />
+        </Suspense>
       </main>
       <Footer />
-      {showTopBtn && ['/','/about','/tracks','/venue','/committees','/dates'].includes(pathname) &&
+      {showTopBtn && ['/', '/about', '/tracks', '/venue', '/committees', '/dates'].includes(pathname) && (
         <nav aria-label="Quick participation" className="visit-actions">
-          <Link to="/registration">{registrationStatus.isOpen?'Register':'Fees'}</Link>
-          <Link to="/submission">{submissionStatus.isOpen?'Submit paper':'Papers'}</Link>
+          <Link to="/registration">{registrationStatus.isOpen ? 'Register' : 'Fees'}</Link>
+          <Link to="/submission">{submissionStatus.isOpen ? 'Submit paper' : 'Papers'}</Link>
           <Link to="/dashboard">My ETIMS</Link>
-        </nav>}
+          <button
+            type="button"
+            aria-label="Back to top"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
+            <ArrowUp size={17} />
+          </button>
+        </nav>
+      )}
 
       {/* Floating Back-to-Top Pill */}
       {showTopBtn && (

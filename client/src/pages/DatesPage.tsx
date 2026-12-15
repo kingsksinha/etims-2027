@@ -1,5 +1,6 @@
 import PageIntro, { Jump } from '../components/common/PageIntro';
-import { useState } from 'react';
+import './dates.css';
+import { useState, useEffect } from 'react';
 import {
   Calendar,
   ArrowRight,
@@ -10,14 +11,18 @@ import {
   CheckCircle2,
   Camera,
   CreditCard,
-  Clock,
+  CalendarPlus,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Container from '../components/common/Container';
 import CountdownTimer from '../components/ui/CountdownTimer';
-import { type TimelineItem } from '../utils/constants';
+
 import { useSiteConfig } from '../context/SiteConfigContext';
-import { downloadCalendarIcs } from '../utils/calendar';
+import { downloadAgenda, downloadCalendarIcs } from '../utils/calendar';
+
+function istDay() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
 
 function getPhaseIcon(phase: string) {
   const p = phase.toLowerCase();
@@ -31,9 +36,16 @@ function getPhaseIcon(phase: string) {
 }
 
 export default function DatesPage() {
-  const [nowMs] = useState(() => Date.now());
-  const { conference: CONFERENCE, timeline: CONFERENCE_TIMELINE,sessionList } = useSiteConfig();
-  const sessions=(sessionList||'').split('\n').map(row=>row.split('|').map(v=>v.trim())).filter(row=>row[0]&&row[1]);
+  const [today, setToday] = useState(istDay);
+  useEffect(() => {
+    const timer = setInterval(() => setToday(istDay()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const { conference: CONFERENCE, timeline: CONFERENCE_TIMELINE, sessionList } = useSiteConfig();
+  const sessions = (sessionList || '')
+    .split('\n')
+    .map((row) => row.split('|').map((v) => v.trim()))
+    .filter((row) => row[0] && row[1]);
 
   const downloadCalendarEvent = () => {
     downloadCalendarIcs({
@@ -48,21 +60,46 @@ export default function DatesPage() {
     });
   };
 
-  const downloadMilestoneIcs = (idx: number, milestone: string, dateRaw: string, note: string) => {
-    const slug = milestone.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32);
-    downloadCalendarIcs({
-      uid: `etims-2027-milestone-${idx + 1}-${slug}`,
-      dateIso: dateRaw,
-      summary: `ETIMS 2027: ${milestone}`,
-      description: `${note} | Netaji Subhas Institute of Technology (NSIT), Bihta, Patna.`,
-      location: 'Netaji Subhas Institute of Technology, Bihta, Patna, Bihar, India',
-      filename: `ETIMS-2027-${slug}.ics`,
-    });
-  };
+  const entries = CONFERENCE_TIMELINE.map((item, idx) => {
+    const day = item.dateRaw || '';
+    const valid = /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day));
+    const monthOnly = /^[a-z]+\s+\d{4}$/i.test(item.statusText.trim());
+    const conference = item.phase === 'Conference Days';
+    const end = conference && valid ? new Date(Date.parse(day) + 86400000).toISOString().slice(0, 10) : day;
+    const past = valid && (monthOnly ? day.slice(0, 7) < today.slice(0, 7) : end < today);
+    const slug = item.milestone
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .slice(0, 32);
+    const event = valid
+      ? {
+          uid: 'etims-2027-milestone-' + (idx + 1) + '-' + slug,
+          dateIso: day,
+          summary: 'ETIMS 2027: ' + item.milestone + (monthOnly ? ' (month reminder)' : ''),
+          description: item.note || item.milestone,
+          location: CONFERENCE.venueShort,
+          filename: 'ETIMS-2027-' + slug + '.ics',
+        }
+      : null;
+    return { item, idx, day, past, monthOnly, conference, event };
+  });
+  const deadlines = entries
+    .filter((e) => e.event && !e.past && !e.monthOnly && !e.conference)
+    .sort((a, b) => a.day.localeCompare(b.day));
+  const next = deadlines[0];
+  const [filter, setFilter] = useState('All');
+  const visible = entries.filter(
+    (e) =>
+      filter === 'All' ||
+      (filter === 'Registration' ? e.item.phase.toLowerCase().includes('registration') : !e.past),
+  );
 
   return (
     <div className="relative min-h-screen bg-[#FAF8F5] pb-14 text-[#1C1917]">
-      <PageIntro section="dates"><Jump id="deadlines">Deadlines</Jump><Jump id="programme">Two-day programme</Jump></PageIntro>
+      <PageIntro section="dates">
+        <Jump id="deadlines">Deadlines</Jump>
+        <Jump id="programme">Two-day programme</Jump>
+      </PageIntro>
       <Container className="relative min-w-0">
         {/* Confirmed Summit Dates Hero Card with Integrated Countdown */}
         <div className="rounded-3xl bg-white/80 backdrop-blur-md border border-white/20 p-6 sm:p-8 shadow-lg">
@@ -81,7 +118,8 @@ export default function DatesPage() {
                 {CONFERENCE.dateDisplay}
               </h2>
               <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed">
-                Technical oral paper sessions, plenary keynotes, and academic exhibitions hosted on campus at Netaji Subhas Institute of Technology, Bihta, Patna, Bihar.
+                Technical oral paper sessions, plenary keynotes, and academic exhibitions hosted on campus at
+                Netaji Subhas Institute of Technology, Bihta, Patna, Bihar.
               </p>
 
               <div className="pt-1.5">
@@ -112,111 +150,85 @@ export default function DatesPage() {
           className="my-8 sm:my-10 h-px w-full bg-gradient-to-r from-transparent via-[#BF982E]/50 to-transparent"
         />
 
-        {/* Milestone Timeline Grid */}
-        <div id="deadlines" tabIndex={-1} className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h3 className="font-heading text-xl font-bold text-[#1C1917]">
-              Submission &amp; Review Timeline (Official)
-            </h3>
-            <span className="rounded-full bg-[#7B1123]/10 border border-[#7B1123]/20 px-3 py-1 font-mono text-xs text-[#7B1123] font-bold">
-              {CONFERENCE_TIMELINE.length} Key Milestones
-            </span>
+        <section id="deadlines" className="date-book" tabIndex={-1} aria-labelledby="timeline-title">
+          <div className="date-tools">
+            <h2 id="timeline-title">Conference timeline</h2>
+            {next && (
+              <button
+                onClick={() =>
+                  downloadAgenda(
+                    deadlines.flatMap((e) => (e.event ? [e.event] : [])),
+                    'ETIMS-2027-key-dates.ics',
+                  )
+                }
+              >
+                <Download size={16} /> Save {deadlines.length} upcoming dates
+              </button>
+            )}
           </div>
-
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {CONFERENCE_TIMELINE.map((item: TimelineItem, idx) => {
-              const PhaseIcon = getPhaseIcon(item.phase);
-              const isMaroonPhase = idx % 2 === 0;
-              const isCompleted = item.dateRaw ? new Date(item.dateRaw).getTime() < nowMs : false;
-
+          <div className="date-tools">
+            <div className="date-filters">
+              {['All', 'Upcoming', 'Registration'].map((label) => (
+                <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <small aria-live="polite">{visible.length} milestones · India time (IST)</small>
+          </div>
+          <ol>
+            {visible.map((entry) => {
+              const { item, idx, day, past, monthOnly, conference, event } = entry;
+              const Icon = getPhaseIcon(item.phase);
+              const highlight = next === entry;
               return (
-                <div
-                  key={idx}
-                  className={`rounded-3xl p-6 bg-white/80 backdrop-blur-md border border-[#E7E0D6] border-l-4 ${
-                    isMaroonPhase ? 'border-l-[#7B1123]' : 'border-l-[#BF982E]'
-                  } shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-between`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 border-b border-[#E7E0D6] pb-3">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                            isMaroonPhase
-                              ? 'bg-[#7B1123]/10 text-[#7B1123]'
-                              : 'bg-[#BF982E]/15 text-[#8C6D1F]'
-                          }`}
-                        >
-                          <PhaseIcon className="h-3.5 w-3.5" />
-                        </span>
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#57534E] font-bold truncate">
-                          {item.phase}
-                        </span>
-                      </div>
-
-                      <span className="rounded-full bg-[#7B1123]/10 text-[#7B1123] font-mono px-2.5 py-0.5 text-[10px] font-bold shrink-0">
-                        Milestone 0{idx + 1}
-                      </span>
-                    </div>
-
-                    <h4 className="font-heading text-base font-bold text-[#1C1917] mt-3">
-                      {item.milestone}
-                    </h4>
-
-                    <div className="mt-3 rounded-xl border border-[#E7E0D6] bg-[#FAF8F5] p-3 flex items-center justify-between gap-2">
-                      <div>
-                        <span className="text-[10px] font-mono text-[#BF982E] font-bold uppercase block">
-                          Official Date
-                        </span>
-                        <p className="font-heading text-base font-extrabold text-[#7B1123] mt-0.5">
-                          {item.statusText}
-                        </p>
-                      </div>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-mono font-bold border ${
-                          isCompleted
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-amber-50 text-amber-800 border-amber-200'
-                        }`}
-                      >
-                        {isCompleted ? (
-                          <CheckCircle2 className="h-2.5 w-2.5" />
-                        ) : (
-                          <Clock className="h-2.5 w-2.5" />
-                        )}
-                        <span>{isCompleted ? 'Completed' : 'Upcoming'}</span>
-                      </span>
-                    </div>
-
-                    <p className="mt-3 text-xs text-[#57534E] leading-snug">
-                      {item.note}
-                    </p>
+                <li key={idx} className={highlight ? 'date-next' : past ? 'date-past' : ''}>
+                  <div className="date-stamp">
+                    <time dateTime={monthOnly ? day.slice(0, 7) : day}>{item.statusText}</time>
+                    {highlight && <strong>{day === today ? 'Due today' : 'Next key date'}</strong>}
+                    {past && <small>Passed</small>}
+                    {conference && CONFERENCE.datesTentative && <small>Tentative</small>}
                   </div>
-
-                  {item.dateRaw && (
+                  <div className="date-info">
+                    <span>
+                      <Icon size={15} />
+                      {item.phase}
+                    </span>
+                    <h3>{item.milestone}</h3>
+                    <p>{item.note}</p>
+                  </div>
+                  {event && (
                     <button
-                      type="button"
-                      onClick={() => downloadMilestoneIcs(idx, item.milestone, item.dateRaw as string, item.note)}
-                      className="mt-4 self-start inline-flex items-center gap-1.5 rounded-lg border border-[#E7E0D6] bg-white hover:border-[#7B1123]/40 hover:text-[#7B1123] px-3 py-1.5 text-[11px] font-mono font-bold text-[#57534E] transition-colors cursor-pointer"
+                      aria-label={'Add ' + item.milestone + ' to calendar'}
+                      title="Download calendar file (.ics)"
+                      onClick={() => (conference ? downloadCalendarEvent() : downloadCalendarIcs(event))}
                     >
-                      <Download className="h-3 w-3" />
-                      <span>Add Milestone (.ics)</span>
+                      <CalendarPlus size={17} />
+                      {monthOnly ? 'Month reminder' : 'Add to calendar'}
                     </button>
                   )}
-                </div>
+                </li>
               );
             })}
-          </div>
-        </div>
+          </ol>
+          {!visible.length && <p>No upcoming milestones. Select All to see the full timeline.</p>}
+        </section>
 
         {/* Tentative 2-Day Program Schedule */}
-        <div id="programme" tabIndex={-1} className="mt-10 rounded-3xl border border-[#E7E0D6] bg-white p-6 sm:p-8 shadow-sm space-y-5">
+        <div
+          id="programme"
+          tabIndex={-1}
+          className="mt-10 rounded-3xl border border-[#E7E0D6] bg-white p-6 sm:p-8 shadow-sm space-y-5"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E0D6] pb-3">
             <div>
               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7B1123]">
                 Conference Program Outline
               </span>
               <h3 className="font-heading text-xl font-bold text-[#1C1917] mt-0.5">
-                {sessions.length?'Conference schedule':'Tentative two-day outline'} · {CONFERENCE.dateDisplay}{sessions.length>0 && CONFERENCE.datesTentative?' (tentative)':''}
+                {sessions.length ? 'Conference schedule' : 'Tentative two-day outline'} ·{' '}
+                {CONFERENCE.dateDisplay}
+                {sessions.length > 0 && CONFERENCE.datesTentative ? ' (tentative)' : ''}
               </h3>
             </div>
             <span className="rounded-full bg-[#FAF8F5] border border-[#E7E0D6] px-3 py-1 font-mono text-[11px] font-bold text-[#8C6D1F]">
@@ -224,34 +236,67 @@ export default function DatesPage() {
             </span>
           </div>
 
-          {sessions.length ? sessions.map(([time,title,room],i)=>
-            <div key={i} className="programme-row"><b>{time}</b><div>{title}<p>{room}</p></div></div>) :
-          <div className="grid gap-5 md:grid-cols-2 text-xs">
-            <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-5 space-y-3">
-              <div className="font-mono text-[11px] font-bold uppercase text-[#7B1123]">
-                Day 01 &bull; Friday, 23 July 2027
+          {sessions.length ? (
+            sessions.map(([time, title, room], i) => (
+              <div key={i} className="programme-row">
+                <b>{time}</b>
+                <div>
+                  {title}
+                  <p>{room}</p>
+                </div>
               </div>
-              <ul className="space-y-2 text-[#57534E]">
-                <li><strong className="text-[#1C1917] font-mono">08:30 – 09:30</strong> &mdash; On-Site Registration, Kit &amp; I-Card Distribution</li>
-                <li><strong className="text-[#1C1917] font-mono">09:30 – 11:00</strong> &mdash; Inaugural Ceremony &amp; Lamp Lighting</li>
-                <li><strong className="text-[#1C1917] font-mono">11:15 – 13:00</strong> &mdash; Keynote Addresses (Track Plenary)</li>
-                <li><strong className="text-[#1C1917] font-mono">14:00 – 17:00</strong> &mdash; Parallel Technical Track Sessions (I &amp; II)</li>
-              </ul>
-            </div>
+            ))
+          ) : (
+            <div className="grid gap-5 md:grid-cols-2 text-xs">
+              <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-5 space-y-3">
+                <div className="font-mono text-[11px] font-bold uppercase text-[#7B1123]">
+                  Day 01 &bull; Friday, 23 July 2027
+                </div>
+                <ul className="space-y-2 text-[#57534E]">
+                  <li>
+                    <strong className="text-[#1C1917] font-mono">08:30 – 09:30</strong> &mdash; On-Site
+                    Registration, Kit &amp; I-Card Distribution
+                  </li>
+                  <li>
+                    <strong className="text-[#1C1917] font-mono">09:30 – 11:00</strong> &mdash; Inaugural
+                    Ceremony &amp; Lamp Lighting
+                  </li>
+                  <li>
+                    <strong className="text-[#1C1917] font-mono">11:15 – 13:00</strong> &mdash; Keynote
+                    Addresses (Track Plenary)
+                  </li>
+                  <li>
+                    <strong className="text-[#1C1917] font-mono">14:00 – 17:00</strong> &mdash; Parallel
+                    Technical Track Sessions (I &amp; II)
+                  </li>
+                </ul>
+              </div>
 
-            <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-5 space-y-3">
-              <div className="font-mono text-[11px] font-bold uppercase text-[#7B1123]">
-                Day 02 &bull; Saturday, 24 July 2027
+              <div className="rounded-2xl border border-[#E7E0D6] bg-[#FAF8F5] p-5 space-y-3">
+                <div className="font-mono text-[11px] font-bold uppercase text-[#7B1123]">
+                  Day 02 &bull; Saturday, 24 July 2027
+                </div>
+                <ul className="space-y-2 text-[#57534E]">
+                  <li>
+                    <strong className="text-[#1C1917] font-mono">09:30 – 11:00</strong> &mdash; Invited
+                    Industry &amp; Academic Talks
+                  </li>
+                  <li>
+                    <strong className="text-[#1C1917] font-mono">11:15 – 13:30</strong> &mdash; Parallel
+                    Technical &amp; Poster Sessions (III &amp; IV)
+                  </li>
+                  <li>
+                    <strong className="text-[#1C1917] font-mono">14:30 – 15:45</strong> &mdash; Best Paper
+                    Evaluations &amp; Panel Discussion
+                  </li>
+                  <li>
+                    <strong className="text-[#1C1917] font-mono">16:00 – 17:00</strong> &mdash; Valedictory
+                    Function &amp; Certificate Distribution
+                  </li>
+                </ul>
               </div>
-              <ul className="space-y-2 text-[#57534E]">
-                <li><strong className="text-[#1C1917] font-mono">09:30 – 11:00</strong> &mdash; Invited Industry &amp; Academic Talks</li>
-                <li><strong className="text-[#1C1917] font-mono">11:15 – 13:30</strong> &mdash; Parallel Technical &amp; Poster Sessions (III &amp; IV)</li>
-                <li><strong className="text-[#1C1917] font-mono">14:30 – 15:45</strong> &mdash; Best Paper Evaluations &amp; Panel Discussion</li>
-                <li><strong className="text-[#1C1917] font-mono">16:00 – 17:00</strong> &mdash; Valedictory Function &amp; Certificate Distribution</li>
-              </ul>
             </div>
-          </div>
-          }
+          )}
         </div>
 
         {/* Action Link */}

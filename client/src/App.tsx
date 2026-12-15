@@ -1,4 +1,5 @@
-import { Suspense, lazy, type ComponentType } from 'react';
+import { pages, readyPage } from './routeLoaders';
+import { Suspense, lazy, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -7,10 +8,8 @@ import RouteMeta from './components/common/RouteMeta';
 import { SiteConfigProvider } from './context/SiteConfigContext';
 import HomePage from './pages/HomePage';
 
-function lazyWithRetry<T extends ComponentType<unknown>>(
-  importer: () => Promise<{ default: T }>
-) {
-  return lazy(async () => {
+function lazyWithRetry(importer: (typeof pages)[keyof typeof pages]) {
+  const LazyPage = lazy(async () => {
     const storageKey = 'etims_chunk_reload';
     try {
       const mod = await importer();
@@ -26,50 +25,62 @@ function lazyWithRetry<T extends ComponentType<unknown>>(
       throw err;
     }
   });
+  // Avoid suspending for a resolved import. Keep the same component for this visit.
+  return function RoutePage() {
+    const [Page] = useState(() => readyPage(importer) ?? LazyPage);
+    return <Page />;
+  };
 }
 
-const AboutPage = lazyWithRetry(() => import('./pages/AboutPage'));
-const CommitteesPage = lazyWithRetry(() => import('./pages/CommitteesPage'));
-const TracksPage = lazyWithRetry(() => import('./pages/TracksPage'));
-const DatesPage = lazyWithRetry(() => import('./pages/DatesPage'));
-const SubmissionPage = lazyWithRetry(() => import('./pages/SubmissionPage'));
-const RegistrationPage = lazyWithRetry(() => import('./pages/RegistrationPage'));
-const VenuePage = lazyWithRetry(() => import('./pages/VenuePage'));
-const ContactPage = lazyWithRetry(() => import('./pages/ContactPage'));
-const VerifyPage = lazyWithRetry(() => import('./pages/VerifyPage'));
-const Dashboard = lazy(() => import('./pages/Dashboard'));
-const Certificate = lazyWithRetry(() => import('./pages/Certificate'));
+const AboutPage = lazyWithRetry(pages.about);
+const CommitteesPage = lazyWithRetry(pages.committees);
+const TracksPage = lazyWithRetry(pages.tracks);
+const DatesPage = lazyWithRetry(pages.dates);
+const SubmissionPage = lazyWithRetry(pages.submission);
+const RegistrationPage = lazyWithRetry(pages.registration);
+const VenuePage = lazyWithRetry(pages.venue);
+const ContactPage = lazyWithRetry(pages.contact);
+const VerifyPage = lazyWithRetry(pages.verify);
+const Dashboard = lazy(pages.dashboard);
+const DashboardRoute = lazyWithRetry(pages.dashboard);
+const Certificate = lazyWithRetry(pages.certificate);
 const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
 
 export default function App() {
   if (window.location.pathname.replace(/\/+$/, '') === '/demo') {
-    return <ErrorBoundary><Suspense fallback={null}><Dashboard demo /></Suspense></ErrorBoundary>;
+    return (
+      <ErrorBoundary>
+        <Suspense fallback={<Loading />}>
+          <Dashboard demo />
+        </Suspense>
+      </ErrorBoundary>
+    );
   }
   return (
     <ErrorBoundary>
       <SiteConfigProvider>
         <BrowserRouter>
           <RouteMeta />
-        <Suspense fallback={<Loading message="Loading ETIMS 2027 portal..." className="min-h-[60vh]" />}>
-          <Routes>
-            <Route path="/" element={<Layout />}>
-              <Route index element={<HomePage />} />
-              <Route path="about" element={<AboutPage />} />
-              <Route path="committees" element={<CommitteesPage />} />
-              <Route path="tracks" element={<TracksPage />} />
-              <Route path="dates" element={<DatesPage />} />
-              <Route path="submission" element={<SubmissionPage />} />
-              <Route path="registration" element={<RegistrationPage />} />
-              <Route path="venue" element={<VenuePage />} />
-              <Route path="contact" element={<ContactPage />} />
-              <Route path="dashboard" element={<Dashboard />} />
-              <Route path="certificate" element={<Certificate />} />
-              <Route path="verify"  element={<VerifyPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
+          <Suspense fallback={<Loading message="Loading ETIMS 2027 portal..." className="min-h-[60vh]" />}>
+            <Routes>
+              <Route path="/" element={<Layout />}>
+                <Route index element={<HomePage />} />
+                <Route path="about" element={<AboutPage />} />
+                <Route path="committees" element={<CommitteesPage />} />
+                <Route path="tracks" element={<TracksPage />} />
+                <Route path="dates" element={<DatesPage />} />
+                <Route path="submission" element={<SubmissionPage />} />
+                <Route path="registration" element={<RegistrationPage />} />
+                <Route path="venue" element={<VenuePage />} />
+                <Route path="contact" element={<ContactPage />} />
+                <Route path="dashboard" element={<DashboardRoute />} />
+                <Route path="certificate" element={<Certificate />} />
+                <Route path="verify" element={<VerifyPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
       </SiteConfigProvider>
     </ErrorBoundary>
   );

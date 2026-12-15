@@ -1,9 +1,8 @@
 import { Journey, VisitorGuide } from '../components/sections/Visitor';
 import Milestones from '../components/sections/Milestones';
-import Loading from '../components/common/Loading';
-import { lazy, Suspense, useState, useCallback, type ReactNode } from 'react';
+import { useState, useCallback, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion, useScroll, useSpring, useReducedMotion } from 'framer-motion';
+import { motion, useScroll, useSpring, useReducedMotion } from 'framer-motion';
 
 import Container from '../components/common/Container';
 import HeroSection from '../sections/HeroSection';
@@ -17,13 +16,13 @@ import RegistrationTab from '../components/home-tabs/RegistrationTab';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { CONVENOR, HOST_INSTITUTION, TAB_NAV_ITEMS, FACULTY_TASK_TEAMS } from '../utils/constants';
 
-const AboutTab = lazy(()=>import('../components/home-tabs/AboutTab'));
-const CommitteesTab = lazy(()=>import('../components/home-tabs/CommitteesTab'));
-const TracksTab = lazy(()=>import('../components/home-tabs/TracksTab'));
-const DatesTab = lazy(()=>import('../components/home-tabs/DatesTab'));
-const SubmissionTab = lazy(()=>import('../components/home-tabs/SubmissionTab'));
-const VenueTab = lazy(()=>import('../components/home-tabs/VenueTab'));
-const ContactTab = lazy(()=>import('../components/home-tabs/ContactTab'));
+import AboutTab from '../components/home-tabs/AboutTab';
+import CommitteesTab from '../components/home-tabs/CommitteesTab';
+import TracksTab from '../components/home-tabs/TracksTab';
+import DatesTab from '../components/home-tabs/DatesTab';
+import SubmissionTab from '../components/home-tabs/SubmissionTab';
+import VenueTab from '../components/home-tabs/VenueTab';
+import ContactTab from '../components/home-tabs/ContactTab';
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -124,7 +123,7 @@ export default function HomePage() {
             className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#E7E0D6] bg-white p-5 sm:p-8 md:p-10 shadow-lg max-w-5xl mx-auto"
           >
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#7B1123] via-[#BF982E] to-[#7B1123]" />
-            <Suspense fallback={<Loading message="Loading conference guide…"/>}><AnimatePresence mode="wait">{tabContent[activeTab]}</AnimatePresence></Suspense>
+            {tabContent[activeTab]}
           </motion.div>
         </Container>
       </section>
