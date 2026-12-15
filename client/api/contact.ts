@@ -294,9 +294,14 @@ function paperGrantKey(email:string, id:string, token:string) {
   return 'etims2027:paper_grant:'+digest;
 }
 
-async function grantPaperSubmission(email:string,id:string) {
-  const token='paper_'+randomBytes(32).toString('hex');
-  const key=paperGrantKey(email,id,token);
+function stayKey(email:string, id:string, token:string) {
+  const digest=createHash('sha256').update(JSON.stringify([email.trim().toLowerCase(),id,token])).digest('hex');
+  return 'etims2027:stay_grant:'+digest;
+}
+
+async function dashboardGrant(email:string,id:string,kind:'paper'|'stay') {
+  const token=kind+'_'+randomBytes(32).toString('hex');
+  const key=kind==='paper' ? paperGrantKey(email,id,token) : stayKey(email,id,token);
   const value=JSON.stringify({verifiedAt:new Date().toISOString()});
   const {result}=await kvRequest('/',{
     method:'POST',body:JSON.stringify(['SET',key,value,'EX',900])
@@ -794,6 +799,41 @@ export default async function handler(req: any, res: any) {
   }
 
   const resource = getQueryParam(req, 'resource');
+  if (resource === 'accommodation' && req.method === 'POST') {
+    res.setHeader('Cache-Control','no-store');
+    const {delegateId, email, token, requested} = req.body || {};
+    if (typeof requested !== 'boolean' || typeof delegateId !== 'string' || typeof email !== 'string' ||
+        typeof token !== 'string' || !/^stay_[a-f0-9]{64}$/.test(token)) {
+      return res.status(400).json({success:false,message:'Choose Yes or No from My ETIMS.'});
+    }
+    if (hasCloudConfig() !== 'kv') return res.status(503).json({success:false});
+    const expired=()=>res.status(403).json({success:false,message:'Please sign in again to update your request.'});
+    const key=stayKey(email,delegateId,token);
+    try {
+      if (!(await kvRequest('/get/'+encodeURIComponent(key))).result) return expired();
+      // Recheck the pass grant and write only if the delegate list is still current.
+      const script=`
+        if redis.call('EXISTS', KEYS[2]) == 0 then return -1 end
+        if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+        redis.call('SET', KEYS[1], ARGV[2])
+        return 1`;
+      for (let attempt=0; attempt<3; attempt++) {
+        const raw=(await kvRequest('/get/'+encodeURIComponent(KV_DELEGATES_KEY))).result;
+        const rows=JSON.parse(raw);
+        const owner=rows.find((d:any)=>d.delegateId===delegateId &&
+          String(d.email).trim().toLowerCase()===email.trim().toLowerCase());
+        if (!owner) return expired();
+        owner.accommodationRequested=requested;
+        const command=['EVAL',script,2,KV_DELEGATES_KEY,key,raw,JSON.stringify(rows)];
+        const {result}=await kvRequest('/',{method:'POST',body:JSON.stringify(command)});
+        if (result===1) return res.status(200).json({success:true,requested});
+        if (result===-1) return expired();
+      }
+      return res.status(409).json({success:false,message:'Records changed. Please try again.'});
+    } catch {
+      return res.status(503).json({success:false,message:'Unable to save your preference. Please try again.'});
+    }
+  }
   if (resource === 'stats' && req.method === 'GET') {
     res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
     const provider = hasCloudConfig();
@@ -980,14 +1020,15 @@ export default async function handler(req: any, res: any) {
           const delegates = await Promise.all(matchingList.map(async (d:any)=>{
             const paper=papers?.find(s=>s.trackingId===d.delegateId &&
               String(s.email||'').trim().toLowerCase()===String(d.email).trim().toLowerCase());
-            const [submissionGrant, photoRaw] = await Promise.all([
+            const [submissionGrant, photoRaw, stayGrant] = await Promise.all([
               papers && !paper && hasCloudConfig()==='kv'
-                ? grantPaperSubmission(d.email,d.delegateId).catch(()=>undefined)
+                ? dashboardGrant(d.email,d.delegateId,'paper').catch(()=>undefined)
                 : Promise.resolve(undefined),
               // Older registrations can have a stored portrait without a hasPhoto flag.
               !d.photoDataUrl && d.delegateId && hasCloudConfig()==='kv'
                 ? kvRequest('/get/' + encodeURIComponent('etims2027:delegate_photo:' + d.delegateId)).catch(()=>null)
                 : Promise.resolve(null),
+              hasCloudConfig()==='kv' ? dashboardGrant(d.email,d.delegateId,'stay').catch(()=>undefined) : undefined,
             ]);
             let photoDataUrl: string | undefined = typeof d.photoDataUrl === 'string' ? d.photoDataUrl : undefined;
             if (!photoDataUrl && photoRaw?.result) {
@@ -998,7 +1039,8 @@ export default async function handler(req: any, res: any) {
                 }
               } catch {}
             }
-            return {...mapDelegate(d),submissionGrant,photoDataUrl,
+            return {...mapDelegate(d),submissionGrant,photoDataUrl,stayGrant,
+              accommodationRequested:typeof d.accommodationRequested==='boolean' ? d.accommodationRequested : undefined,
               certificate:publicCertificate(d),paper:paper?{...(Array.isArray(paper.coAuthors)?{coAuthors:paper.coAuthors}:{}),title:paper.paperTitle,track:paper.trackTitle,status:paper.reviewStatus||'Submitted'}:null};
           }));
           return res.status(200).json({success:true,delegates,papersUnavailable:papers===null});

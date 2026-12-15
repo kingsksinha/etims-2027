@@ -484,8 +484,29 @@
   background: #e7eef8;
   color: #345582;
 }
+.stay-options {
+  display: flex;
+  gap: 12px;
+  margin: 16px 0 10px;
+}
+.stay-options button {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 10px;
+  border: 1px solid #cbb8ae;
+  font-weight: 700;
+  color: #69142a;
+}
+.stay-options button[aria-pressed="true"] {
+  background: #69142a;
+  border-color: #69142a;
+  color: white;
+}
+.stay-options button[aria-pressed="true"]::before {
+  content: '✓ ';
+}
+.hub-stay p[role="status"] { font-size: 14px; }
 .hub-cards section:last-child {
-  grid-column: 1 / -1;
   background: radial-gradient(circle at 99% 90%, #f4d89b, transparent 60%), #fff9e9;
   border-color: #ddc68f;
 }

@@ -316,6 +316,20 @@ try {
   assert.ok(!dash.data.verificationToken);
   assert.equal(dash.data.delegates.find(d=>d.delegateId===extra[0]).photoDataUrl,portrait);
   assert.equal(dash.data.delegates.find(d=>d.delegateId===extra[1]).photoDataUrl,undefined);
+  const stayToken=dash.data.delegates.find(d=>d.delegateId===pass).stayGrant;
+  const stay=(requested,delegateId=pass,token=stayToken)=>post({delegateId,email:address,token,requested},'accommodation');
+  const original=await get(delegates);
+  assert.equal((await stay('yes')).code,400);
+  assert.equal((await stay(true,extra[0])).code,403);
+  assert.equal((await stay(true,pass,'stay_'+'0'.repeat(64))).code,403);
+  assert.deepEqual(await get(delegates),original);
+  for(const requested of [true,false]){
+    const response=await stay(requested);
+    assert.equal(response.code,200,JSON.stringify(response.data));
+    assert.equal(response.data.requested,requested);
+    assert.deepEqual(await get(delegates),original.map(d=>d.delegateId===pass?{...d,accommodationRequested:requested}:d));
+  }
+  console.log('PASS accommodation updates, unrelated fields preserved and pass isolation');
   const grantFor=id=>dash.data.delegates.find(d=>d.delegateId===id).submissionGrant;
   assert.equal(grantFor(pass),undefined);
   assert.ok(grantFor(extra[0]));

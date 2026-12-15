@@ -21,7 +21,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import Loading from '../components/common/Loading';
 import { Link } from 'react-router-dom';
-import { Award, FileText, Wallet, Printer, ArrowRight, LockKeyhole } from 'lucide-react';
+import { BedDouble, Award, FileText, Wallet, Printer, ArrowRight, LockKeyhole } from 'lucide-react';
 import { printDelegatePass, printFeeReceipt } from '../utils/printPass';
 import { AwardSheet, type AwardRecord } from './Certificate';
 import './hub.css';
@@ -32,6 +32,8 @@ type Pass = Parameters<typeof printDelegatePass>[0] & {
   utrVerifiedAt?: string;
   rejectionReason?: string;
   submissionGrant?: string;
+  stayGrant?: string;
+  accommodationRequested?: boolean;
   photoDataUrl?: string;
   certificate: AwardRecord | null;
   paper: { coAuthors?: string[]; title: string; track: string; status: string } | null;
@@ -85,6 +87,56 @@ const examples = [
     paper: null,
   },
 ];
+function Accommodation({pass, demo, active}: {pass: Pass; demo: boolean; active: boolean}) {
+  const [answer, setAnswer] = useState(pass.accommodationRequested);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  async function save(requested: boolean) {
+    if (saving || answer === requested) return;
+    setSaving(true);
+    setError('');
+    try {
+      if (!demo) {
+        const response = await fetch('/api/contact?resource=accommodation', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({delegateId:pass.delegateId, email:pass.email, token:pass.stayGrant, requested}),
+          signal: AbortSignal.timeout(15000),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success || data.requested !== requested) {
+          setError(data.message || 'Could not save. Please try again.');
+          return;
+        }
+      }
+      setAnswer(requested);
+    } catch {
+      setError('Could not confirm your response. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+  if (!active) return null;
+  const unavailable = !demo && !pass.stayGrant;
+  return (
+    <section className="hub-stay">
+      <h3><BedDouble />Accommodation request</h3>
+      <h2 id="stay-question">Do you need accommodation?</h2>
+      <p>A request does not guarantee a room.</p>
+      <div role="group" aria-labelledby="stay-question" className="stay-options">
+        {[true,false].map(value => (
+          <button key={String(value)} type="button" aria-pressed={answer===value}
+            disabled={saving || unavailable} onClick={()=>save(value)}>
+            {value ? 'Yes' : 'No'}
+          </button>
+        ))}
+      </div>
+      <p role="status">{unavailable ? 'Sign in again to update your response.' : saving ? 'Saving…' :
+        error || (answer === undefined ? 'Select an option to save your response.' :
+        (demo ? 'Sample response' : 'Saved') + (answer ? ' · Accommodation requested' : ' · No accommodation needed'))}</p>
+    </section>
+  );
+}
+
 function Records({
   expiresAt,
   passes,
@@ -248,6 +300,9 @@ function Records({
               }}))}/>
           </Suspense>}
         </section>
+        {passes.map((entry,index)=>(
+          <Accommodation key={entry.delegateId} pass={entry} demo={demo} active={index===i} />
+        ))}
         <section>
           <h3>
             <Award />
