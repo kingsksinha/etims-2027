@@ -301,59 +301,65 @@
   }
 }
 @media print {
+  @page participation {
+    size: landscape;
+    margin: 0;
+  }
   body:has(.award-sheet) {
     page: participation;
+    background: white;
   }
-  @page participation {
-    size: A4 landscape;
-    margin: 10mm;
-  }
-  body:has(.award-sheet)
-    :is(
-      header,
-      footer,
-      nav,
-      button,
-      .hub-demo,
-      .hub-note,
-      .hub-head,
-      .hub-ticket,
-      .hub-cards,
-      .hub-links,
-      .hub-select,
-      .hub-login,
-      .hub-search,
-      .hub-ok,
-      .hub-link,
-      .hub-inner > h1,
-      .hub-inner > p
-    ) {
+  /* Only the certificate and its ancestors participate in print layout. */
+  body:has(.award-sheet) :not(:has(.award-sheet), .award-sheet, .award-sheet *) {
     display: none !important;
   }
-  body:has(.award-sheet) :is(.hub-inner, .hub, .award-wrap) {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    min-height: 0;
+  body:has(.award-sheet) :has(.award-sheet) {
+    display: contents;
   }
-  .award-sheet {
+  .award-wrap .award-sheet {
+    position: fixed;
+    inset: 9mm;
+    box-sizing: border-box;
     margin: 0;
-    padding: 7mm 14mm;
+    box-shadow: none;
     break-inside: avoid;
   }
-  .award-sheet h2 {
-    margin: 10px auto;
-    font-size: 30px;
+  .award-sheet:not(.custom-certificate) {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    padding: 6mm 14mm;
   }
-  .award-sheet strong {
-    font-size: 32px;
+  .award-sheet .award-brand {
+    width: 110mm;
+    max-width: 100%;
+    margin: 0 auto;
   }
-  .award-sheet p {
-    margin: 5px auto;
+  .award-sheet .award-brand img {
+    width: 16mm;
+  }
+  .hub .award-sheet h2 {
+    margin: 0 auto;
+    font-size: 26pt;
+  }
+  .award-wrap .award-sheet strong {
+    margin: 0 auto;
+    padding-bottom: 2mm;
+    font-size: 28pt;
+  }
+  .hub .award-sheet p {
+    margin: 0 auto;
+    line-height: 1.35;
   }
   .award-foot {
-    margin-top: 12px;
-    padding-top: 6px;
+    margin-top: 1mm;
+    padding-top: 2mm;
+  }
+  .award-foot img {
+    width: 26mm;
+  }
+  .award-sheet.custom-certificate svg {
+    height: 100% !important;
   }
 }
 
@@ -617,6 +623,3 @@
 }
 .award-sheet.custom-certificate::before,
 .award-sheet.custom-certificate::after { display:none; }
-@media print {
-  .award-sheet.custom-certificate { max-width: 265mm; }
-}
